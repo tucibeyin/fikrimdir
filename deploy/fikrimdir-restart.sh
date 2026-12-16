@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fikrimdir-restart — nodeD üzerinde fikrimdir.com için güvenli GitOps dağıtımı
+# fikrimdir-restart — nodeDE üzerinde fikrimdir.com için güvenli GitOps dağıtımı
 # Kurulum: /usr/local/sbin/fikrimdir-restart (chmod +x)
 # Kullanım: fikrimdir-restart [--force]
 set -euo pipefail
