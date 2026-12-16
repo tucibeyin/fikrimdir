@@ -1,0 +1,44 @@
+# fikrimdir.com — Küme Topoloji Haritası (SSOT)
+# nodeD = PROD Web & App Hosting (10.10.0.21 / 31.56.7.48 / Almanya)
+
+project:
+  id: fikrimdir
+  name: fikrimdir.com
+  type: static_landing
+  description: "Fikir paylaşım + e-patent platformu için statik landing sayfası"
+
+environments:
+  production:
+    node: nodeD
+    ip_internal: 10.10.0.21
+    ip_public: 31.56.7.48
+    webroot: /var/www/fikrimdir.com
+    domain: fikrimdir.com
+    aliases:
+      - www.fikrimdir.com
+
+services:
+  - name: nginx
+    config: /etc/nginx/sites-available/fikrimdir.com
+    deploy_script: /usr/local/sbin/fikrimdir-restart
+    ssl: certbot (managed)
+
+edge:
+  provider: cloudflare
+  zone: fikrimdir.com
+  records:
+    - type: A
+      name: "@"
+      value: 31.56.7.48
+      proxied: true
+    - type: CNAME
+      name: www
+      value: fikrimdir.com
+      proxied: true
+  security:
+    ssl_mode: full(strict)
+    always_use_https: true
+
+monitoring:
+  uptime_kuma: true
+  target: https://fikrimdir.com

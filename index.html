@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fikrimdir — Fikirlerini Zaman Damgala, Geleceğe Güvenle Taşı</title>
+    <meta name="description" content="fikrimdir; fikirlerini paylaş, topluluktan geri bildirim al ve e-patent süreciyle fikri mülkiyetini koru. Blockchain destekli zaman damgası ile fikrinin ilk sahibi sen ol.">
+    <meta name="keywords" content="fikir paylaşım, e-patent, zaman damgası, fikri mülkiyet, blockchain, TÜRKPATENT, inovasyon">
+    <meta name="author" content="fikrimdir">
+    <meta name="robots" content="index, follow">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="fikrimdir">
+    <meta property="og:title" content="fikrimdir — Fikrini Zaman Damgala, Geleceğe Güvenle Taşı">
+    <meta property="og:description" content="Fikir paylaşımı ve e-patent platformu. Blockchain zaman damgası ile fikrinin ilk sahibi sen ol.">
+    <meta property="og:url" content="https://fikrimdir.com/">
+    <meta property="og:locale" content="tr_TR">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="fikrimdir — Fikrini Zaman Damgala">
+    <meta name="twitter:description" content="Fikir paylaşımı ve e-patent platformu.">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter + Source Serif 4 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Source Serif 4', 'serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfeff',
+                            100: '#cffafe',
+                            200: '#a5f3fc',
+                            300: '#67e8f9',
+                            400: '#22d3ee',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        navy: {
+                            50: '#f0f6fc',
+                            100: '#d9e7f5',
+                            200: '#b3cfe9',
+                            300: '#7fa9d4',
+                            400: '#4a7daf',
+                            500: '#2b5a8a',
+                            600: '#1e4268',
+                            700: '#173553',
+                            800: '#0f2a43',
+                            900: '#0a1f33',
+                        },
+                        violet: {
+                            500: '#7c3aed',
+                            600: '#6d28d9',
+                            700: '#5b21b6',
+                        },
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- ================= NAV ================= -->
+    <header id="navbar" class="fixed top-0 inset-x-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-100 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <a href="#top" class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-navy-800 flex items-center justify-center text-brand-400 shadow-lg shadow-navy-800/20">
+                    <i class="fa-solid fa-lightbulb text-lg"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight text-navy-800">fikrim<span class="text-brand-600">dir</span></span>
+            </a>
+
+            <nav class="hidden lg:flex items-center space-x-8 text-sm font-medium text-slate-600">
+                <a href="#nasil" class="hover:text-brand-600 transition-colors">Nasıl Çalışır</a>
+                <a href="#ozellikler" class="hover:text-brand-600 transition-colors">Özellikler</a>
+                <a href="#epatent" class="hover:text-brand-600 transition-colors">e-Patent</a>
+                <a href="#guvenlik" class="hover:text-brand-600 transition-colors">Güvenlik</a>
+                <a href="#planlar" class="hover:text-brand-600 transition-colors">Planlar</a>
+                <a href="#sss" class="hover:text-brand-600 transition-colors">SSS</a>
+            </nav>
+
+            <div class="hidden lg:flex items-center space-x-3">
+                <a href="#" class="text-sm font-semibold text-navy-800 hover:text-brand-600 transition-colors px-4 py-2">Giriş Yap</a>
+                <a href="#" class="text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 px-5 py-2.5 rounded-xl shadow-lg shadow-brand-500/30 transition-all">Hemen Başla</a>
+            </div>
+
+            <!-- Mobil menu butonu -->
+            <button id="menuBtn" class="lg:hidden text-navy-800 focus:outline-none" aria-label="Menüyü aç">
+                <i class="fa-solid fa-bars text-2xl"></i>
+            </button>
+        </div>
+
+        <!-- Mobil menü -->
+        <div id="mobileMenu" class="hidden lg:hidden bg-white border-t border-slate-100 px-4 pb-6 pt-2 space-y-1">
+            <a href="#nasil" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Nasıl Çalışır</a>
+            <a href="#ozellikler" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Özellikler</a>
+            <a href="#epatent" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">e-Patent</a>
+            <a href="#guvenlik" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Güvenlik</a>
+            <a href="#planlar" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Planlar</a>
+            <a href="#sss" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">SSS</a>
+            <a href="#" class="block mt-3 text-center font-semibold text-white bg-brand-600 hover:bg-brand-700 px-5 py-3 rounded-xl">Hemen Başla</a>
+        </div>
+    </header>
+
+    <!-- ================= HERO ================= -->
+    <section id="top" class="relative pt-32 pb-20 lg:pt-40 lg:pb-28 bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 overflow-hidden">
+        <!-- Dekoratif ışıklar -->
+        <div class="absolute inset-0 pointer-events-none">
+            <div class="absolute top-0 -left-20 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-0 -right-20 w-96 h-96 bg-violet-500/20 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-4 py-1.5 text-xs font-semibold text-brand-200 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span>
+                    Blockchain Zaman Damgalı Fikir Koruma
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
+                    Fikrini zaman damgala,<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">geleceğe güvenle taşı.</span>
+                </h1>
+
+                <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed font-serif">
+                    fikrimdir; fikirlerini paylaş, topluluktan geri bildirim al ve e-patent süreciyle
+                    fikri mülkiyetini koru. Zaman damgası sayesinde fikrinin ilk sahibi olduğunu kanıtla.
+                </p>
+
+                <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <a href="#" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
+                        <i class="fa-solid fa-rocket"></i> Hemen Başla
+                    </a>
+                    <a href="#nasil" class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-8 py-4 rounded-xl transition-all text-lg">
+                        Nasıl Çalışır? <i class="fa-solid fa-arrow-down"></i>
+                    </a>
+                </div>
+
+                <!-- Güven rozetleri -->
+                <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-slate-400">
+                    <span class="inline-flex items-center gap-2"><i class="fa-solid fa-shield-halved text-brand-400"></i> Zero-Knowledge Gizlilik</span>
+                    <span class="inline-flex items-center gap-2"><i class="fa-solid fa-hashtag text-brand-400"></i> Blockchain Kanıt</span>
+                    <span class="inline-flex items-center gap-2"><i class="fa-solid fa-gavel text-brand-400"></i> e-Patent Altyapısı</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= NASIL ÇALIŞIR ================= -->
+    <section id="nasil" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto">
+                <span class="text-sm font-bold uppercase tracking-widest text-brand-600">Süreç</span>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Üç adımda fikrini koru</h2>
+                <p class="mt-4 text-slate-600 text-lg">Karmaşık hukuki süreçlere gerek yok. Fikrini kaydet, damgala ve istediğin yöne taşı.</p>
+            </div>
+
+            <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Adım 1 -->
+                <div class="relative bg-slate-50 rounded-2xl p-8 border border-slate-100 hover:border-brand-300 hover:shadow-xl hover:shadow-brand-500/5 transition-all group">
+                    <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center text-2xl group-hover:bg-brand-500 group-hover:text-white transition-all">
+                        <i class="fa-solid fa-pen-fancy"></i>
+                    </div>
+                    <span class="absolute top-8 right-8 text-5xl font-bold text-slate-200 group-hover:text-brand-200 transition-colors">1</span>
+                    <h3 class="mt-6 text-xl font-bold text-navy-800">Fikrini Yaz</h3>
+                    <p class="mt-3 text-slate-600 leading-relaxed">Fikrini detaylandır, kategorini seç ve gizlilik seviyeni belirle. Özel mi, topluluğa açık mı — karar senin.</p>
+                </div>
+
+                <!-- Adım 2 -->
+                <div class="relative bg-slate-50 rounded-2xl p-8 border border-slate-100 hover:border-violet-300 hover:shadow-xl hover:shadow-violet-500/5 transition-all group">
+                    <div class="w-14 h-14 rounded-2xl bg-violet-500/10 text-violet-600 flex items-center justify-center text-2xl group-hover:bg-violet-500 group-hover:text-white transition-all">
+                        <i class="fa-solid fa-stopwatch"></i>
+                    </div>
+                    <span class="absolute top-8 right-8 text-5xl font-bold text-slate-200 group-hover:text-violet-200 transition-colors">2</span>
+                    <h3 class="mt-6 text-xl font-bold text-navy-800">Zaman Damgası Al</h3>
+                    <p class="mt-3 text-slate-600 leading-relaxed">Blockchain tabanlı zaman damgası, fikrinin ilk kez senin tarafından kaydedildiğini değiştirilemez şekilde kanıtlar.</p>
+                </div>
+
+                <!-- Adım 3 -->
+                <div class="relative bg-slate-50 rounded-2xl p-8 border border-slate-100 hover:border-brand-300 hover:shadow-xl hover:shadow-brand-500/5 transition-all group">
+                    <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center text-2xl group-hover:bg-brand-500 group-hover:text-white transition-all">
+                        <i class="fa-solid fa-shield-heart"></i>
+                    </div>
+                    <span class="absolute top-8 right-8 text-5xl font-bold text-slate-200 group-hover:text-brand-200 transition-colors">3</span>
+                    <h3 class="mt-6 text-xl font-bold text-navy-800">Koru & Paylaş</h3>
+                    <p class="mt-3 text-slate-600 leading-relaxed">Dilersen toplulukla paylaşıp geri bildirim al, dilersen e-patent başvurusuna taşıyarak yasal koruma sağla.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= ÖZELLİKLER ================= -->
+    <section id="ozellikler" class="py-24 bg-navy-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto">
+                <span class="text-sm font-bold uppercase tracking-widest text-brand-400">Özellikler</span>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-white tracking-tight">Fikrini uçtan uca güvende tut</h2>
+                <p class="mt-4 text-slate-400 text-lg">Paylaşımdan yasal korumaya, fikrinin tüm yolculuğu tek platformda.</p>
+            </div>
+
+            <div class="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-7 hover:bg-white/10 transition-all">
+                    <i class="fa-solid fa-users text-2xl text-brand-400"></i>
+                    <h3 class="mt-4 text-lg font-bold text-white">Fikir Paylaşımı</h3>
+                    <p class="mt-2 text-slate-400 text-sm leading-relaxed">Fikirlerini güvenli bir toplulukla paylaş, yapıcı geri bildirim ve iş birliği fırsatları yakala.</p>
+                </div>
+
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-7 hover:bg-white/10 transition-all">
+                    <i class="fa-solid fa-link text-2xl text-violet-400"></i>
+                    <h3 class="mt-4 text-lg font-bold text-white">Blockchain Zaman Damgası</h3>
+                    <p class="mt-2 text-slate-400 text-sm leading-relaxed">Fikrinin içeriğine ait kriptografik özet, değiştirilemez bir zincire yazılır. "İlk ben buldum" artık kanıtlanabilir.</p>
+                </div>
+
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-7 hover:bg-white/10 transition-all">
+                    <i class="fa-solid fa-eye-slash text-2xl text-brand-400"></i>
+                    <h3 class="mt-4 text-lg font-bold text-white">Gizlilik Kontrolü</h3>
+                    <p class="mt-2 text-slate-400 text-sm leading-relaxed">Zero-knowledge ilkesiyle çalışırız. Fikrin şifreli saklanır; içeriğine yalnızca senin anahtarınla erişilir.</p>
+                </div>
+
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-7 hover:bg-white/10 transition-all">
+                    <i class="fa-solid fa-file-signature text-2xl text-violet-400"></i>
+                    <h3 class="mt-4 text-lg font-bold text-white">e-Patent Takibi</h3>
+                    <p class="mt-2 text-slate-400 text-sm leading-relaxed">Patent başvuru sürecini adım adım takip et, eksikleri gör ve süreci kaçırmadan yönet.</p>
+                </div>
+
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-7 hover:bg-white/10 transition-all">
+                    <i class="fa-solid fa-comments text-2xl text-brand-400"></i>
+                    <h3 class="mt-4 text-lg font-bold text-white">Topluluk Geri Bildirimi</h3>
+                    <p class="mt-2 text-slate-400 text-sm leading-relaxed">Fikrini erken aşamada test et, yatırımcı ve mentor görüşleriyle olgunlaştır.</p>
+                </div>
+
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-7 hover:bg-white/10 transition-all">
+                    <i class="fa-solid fa-scale-balanced text-2xl text-violet-400"></i>
+                    <h3 class="mt-4 text-lg font-bold text-white">Fikir Sahipliği Kanıtı</h3>
+                    <p class="mt-2 text-slate-400 text-sm leading-relaxed">Zaman damgası, sahiplik iddialarında ve uyuşmazlıklarda güçlü bir ilk kanıt niteliği taşır.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= E-PATENT ================= -->
+    <section id="epatent" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                <div>
+                    <span class="text-sm font-bold uppercase tracking-widest text-violet-600">e-Patent Nedir?</span>
+                    <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Fikrini yasal korumaya dönüştür</h2>
+                    <p class="mt-5 text-slate-600 text-lg leading-relaxed">
+                        e-Patent, fikri mülkiyetini dijital süreçlerle koruma altına alma yaklaşımıdır.
+                        Türkiye'de patent ve faydalı model başvuruları <strong class="text-navy-800">TÜRKPATENT</strong>
+                        üzerinden yapılır. fikrimdir, bu süreci sadeleştirmeyi ve başvuru öncesi
+                        fikrinizi güvenle belgelemenizi hedefler.
+                    </p>
+                    <ul class="mt-6 space-y-3">
+                        <li class="flex items-start gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span class="text-slate-600">Başvuru öncesi güçlü zaman damgalı kanıt oluşturun</span></li>
+                        <li class="flex items-start gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span class="text-slate-600">Önceki teknik (prior art) araştırmasında yol gösterin</span></li>
+                        <li class="flex items-start gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span class="text-slate-600">Patent / faydalı model süreç takibini kolaylaştırın</span></li>
+                    </ul>
+                    <a href="#" class="inline-flex items-center gap-2 mt-8 font-semibold text-violet-600 hover:text-violet-700 transition-colors">
+                        e-Patent rehberini incele <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="relative">
+                    <div class="bg-gradient-to-br from-navy-800 to-navy-900 rounded-3xl p-8 text-white shadow-2xl">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center"><i class="fa-solid fa-certificate text-brand-400"></i></div>
+                            <h3 class="text-lg font-bold">Zaman Damgalı Kayıt Sertifikası</h3>
+                        </div>
+                        <div class="space-y-4 text-sm">
+                            <div class="flex justify-between border-b border-white/10 pb-3"><span class="text-slate-400">Fikir Sahibi</span><span class="font-mono text-brand-300">0x7a3f…e91b</span></div>
+                            <div class="flex justify-between border-b border-white/10 pb-3"><span class="text-slate-400">Zaman Damgası</span><span class="font-mono text-brand-300">15.12.2026 21:35 UTC</span></div>
+                            <div class="flex justify-between border-b border-white/10 pb-3"><span class="text-slate-400">İçerik Özeti (SHA-256)</span><span class="font-mono text-brand-300 text-xs">9f2b…c47d</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">Blok Durumu</span><span class="inline-flex items-center gap-1.5 text-emerald-400"><i class="fa-solid fa-circle-check"></i> Doğrulandı</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= GÜVENLİK ================= -->
+    <section id="guvenlik" class="py-24 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto">
+                <span class="text-sm font-bold uppercase tracking-widest text-brand-600">Güven & Gizlilik</span>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Fikrin sana ait, her zaman</h2>
+            </div>
+
+            <div class="mt-14 grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm">
+                    <i class="fa-solid fa-lock text-3xl text-brand-600"></i>
+                    <h3 class="mt-4 text-lg font-bold text-navy-800">Uçtan Uca Şifreleme</h3>
+                    <p class="mt-2 text-slate-600 text-sm leading-relaxed">Fikir içerikleri yalnızca senin anahtarınla açılabilen şifreleme ile saklanır. Platform operatörleri dahil kimse içeriğini okuyamaz.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm">
+                    <i class="fa-solid fa-fingerprint text-3xl text-violet-600"></i>
+                    <h3 class="mt-4 text-lg font-bold text-navy-800">Güçlü Kimlik Doğrulama</h3>
+                    <p class="mt-2 text-slate-600 text-sm leading-relaxed">Çok faktörlü kimlik doğrulama (2FA) ile hesabının ve fikirlerinin güvenliğini artır.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm">
+                    <i class="fa-solid fa-file-shield text-3xl text-brand-600"></i>
+                    <h3 class="mt-4 text-lg font-bold text-navy-800">KVKK Uyumluluğu</h3>
+                    <p class="mt-2 text-slate-600 text-sm leading-relaxed">Kişisel verilerin, 6698 sayılı KVKK ve ilgili mevzuata uygun olarak işlenir ve korunur.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= PLANLAR ================= -->
+    <section id="planlar" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto">
+                <span class="text-sm font-bold uppercase tracking-widest text-brand-600">Planlar</span>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">İhtiyacına uygun planı seç</h2>
+                <p class="mt-4 text-slate-600 text-lg">Küçük bir fikirle başla, büyüdükçe yükselt.</p>
+            </div>
+
+            <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                <!-- Keşfet -->
+                <div class="bg-slate-50 rounded-2xl p-8 border border-slate-100 flex flex-col">
+                    <h3 class="text-lg font-bold text-navy-800">Keşfet</h3>
+                    <p class="mt-1 text-sm text-slate-500">Yeni başlayanlar için</p>
+                    <div class="mt-5 text-4xl font-bold text-navy-800">₺0<span class="text-base font-medium text-slate-500">/ay</span></div>
+                    <ul class="mt-6 space-y-3 text-sm text-slate-600 flex-1">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-600"></i> 5 fikir kaydı</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-600"></i> Temel zaman damgası</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-600"></i> Topluluk erişimi</li>
+                    </ul>
+                    <a href="#" class="mt-8 block text-center font-semibold text-navy-800 border-2 border-slate-200 hover:border-brand-500 hover:text-brand-600 px-5 py-3 rounded-xl transition-all">Ücretsiz Başla</a>
+                </div>
+
+                <!-- Pro -->
+                <div class="relative bg-navy-900 rounded-2xl p-8 text-white shadow-2xl flex flex-col scale-105">
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand-500 text-white text-xs font-bold px-4 py-1 rounded-full">En Popüler</span>
+                    <h3 class="text-lg font-bold">Pro</h3>
+                    <p class="mt-1 text-sm text-slate-400">Ciddi girişimciler için</p>
+                    <div class="mt-5 text-4xl font-bold">₺149<span class="text-base font-medium text-slate-400">/ay</span></div>
+                    <ul class="mt-6 space-y-3 text-sm text-slate-300 flex-1">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-400"></i> Sınırsız fikir kaydı</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-400"></i> Blockchain zaman damgası</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-400"></i> e-Patent süreç takibi</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-400"></i> Ön araştırma (prior art) rehberi</li>
+                    </ul>
+                    <a href="#" class="mt-8 block text-center font-semibold bg-brand-500 hover:bg-brand-400 px-5 py-3 rounded-xl transition-all">Pro'ya Geç</a>
+                </div>
+
+                <!-- Kurumsal -->
+                <div class="bg-slate-50 rounded-2xl p-8 border border-slate-100 flex flex-col">
+                    <h3 class="text-lg font-bold text-navy-800">Kurumsal</h3>
+                    <p class="mt-1 text-sm text-slate-500">Ekipler ve şirketler için</p>
+                    <div class="mt-5 text-4xl font-bold text-navy-800">Özel<span class="text-base font-medium text-slate-500"> fiyat</span></div>
+                    <ul class="mt-6 space-y-3 text-sm text-slate-600 flex-1">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-600"></i> Takım çalışma alanı</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-600"></i> Gelişmiş gizlilik kontrolleri</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-brand-600"></i> Öncelikli destek</li>
+                    </ul>
+                    <a href="#" class="mt-8 block text-center font-semibold text-navy-800 border-2 border-slate-200 hover:border-brand-500 hover:text-brand-600 px-5 py-3 rounded-xl transition-all">İletişime Geç</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SSS ================= -->
+    <section id="sss" class="py-24 bg-slate-50">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <span class="text-sm font-bold uppercase tracking-widest text-brand-600">SSS</span>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Sık sorulan sorular</h2>
+            </div>
+
+            <div class="mt-12 space-y-4">
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <button class="faqBtn w-full flex items-center justify-between px-6 py-5 text-left font-semibold text-navy-800 hover:text-brand-600 transition-colors">
+                        <span>Zaman damgası yasal olarak geçerli mi?</span>
+                        <i class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                    </button>
+                    <div class="faqContent hidden px-6 pb-5 text-slate-600 text-sm leading-relaxed">
+                        Zaman damgası, fikrinizin belirli bir tarihte sizin tarafınızdan oluşturulduğuna dair güçlü bir teknik kanıt sağlar. Resmi patent koruması için TÜRKPATENT nezdinde başvuru yapılması gerekir; zaman damgası bu başvuru öncesinde fikrinizi belgelemenize yardımcı olur.
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <button class="faqBtn w-full flex items-center justify-between px-6 py-5 text-left font-semibold text-navy-800 hover:text-brand-600 transition-colors">
+                        <span>Fikrimi kimler görebilir?</span>
+                        <i class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                    </button>
+                    <div class="faqContent hidden px-6 pb-5 text-slate-600 text-sm leading-relaxed">
+                        Gizlilik kontrolü tamamen sizde. Fikirlerinizi özel (yalnızca siz), bağlantıyla paylaşılan veya topluluğa açık olarak işaretleyebilirsiniz. Özel fikirler uçtan uca şifrelenir.
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <button class="faqBtn w-full flex items-center justify-between px-6 py-5 text-left font-semibold text-navy-800 hover:text-brand-600 transition-colors">
+                        <span>e-Patent başvurusunu fikrimdir üzerinden mi yapıyorum?</span>
+                        <i class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                    </button>
+                    <div class="faqContent hidden px-6 pb-5 text-slate-600 text-sm leading-relaxed">
+                        fikrimdir, TÜRKPATENT başvurularınızı belgeleme ve süreç takibi konusunda size rehberlik eder. Resmi başvuru TÜRKPATENT veya yetkili vekil üzerinden yapılır.
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <button class="faqBtn w-full flex items-center justify-between px-6 py-5 text-left font-semibold text-navy-800 hover:text-brand-600 transition-colors">
+                        <span>Verilerim nerede saklanıyor?</span>
+                        <i class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                    </button>
+                    <div class="faqContent hidden px-6 pb-5 text-slate-600 text-sm leading-relaxed">
+                        Verileriniz güvenli sunucularda, KVKK'ya uygun şekilde saklanır. Şifreli fikir içeriklerine yalnızca sizin kriptografik anahtarınızla erişilebilir.
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <button class="faqBtn w-full flex items-center justify-between px-6 py-5 text-left font-semibold text-navy-800 hover:text-brand-600 transition-colors">
+                        <span>Fikrim çalınırsa ne yapabilirim?</span>
+                        <i class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                    </button>
+                    <div class="faqContent hidden px-6 pb-5 text-slate-600 text-sm leading-relaxed">
+                        Zaman damgalı kayıt sertifikanız, fikrin sizin tarafınızdan daha önce oluşturulduğunu gösteren güçlü bir kanıttır. Bir uyuşmazlık durumunda bu kaydı hukuki süreçte delil olarak kullanabilirsiniz.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="py-20 bg-gradient-to-r from-brand-600 to-violet-600">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Fikrini bugün koruma altına al</h2>
+            <p class="mt-4 text-brand-50 text-lg">En iyi fikir, kayıt altına alınmış fikirdir. Ücretsiz başla, geleceğini güvence altına al.</p>
+            <a href="#" class="inline-flex items-center gap-2 mt-8 bg-white text-brand-700 font-semibold px-8 py-4 rounded-xl shadow-xl transition-all hover:scale-105">
+                <i class="fa-solid fa-rocket"></i> Hemen Başla — Ücretsiz
+            </a>
+        </div>
+    </section>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="bg-navy-900 text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+                <div class="md:col-span-2">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-brand-400">
+                            <i class="fa-solid fa-lightbulb text-lg"></i>
+                        </div>
+                        <span class="text-xl font-bold text-white">fikrim<span class="text-brand-400">dir</span></span>
+                    </div>
+                    <p class="mt-4 text-sm leading-relaxed max-w-sm">Fikirlerini paylaş, zaman damgala ve e-patent ile koru. Fikrinin ilk sahibi sen ol.</p>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-semibold mb-4">Platform</h4>
+                    <ul class="space-y-2.5 text-sm">
+                        <li><a href="#nasil" class="hover:text-brand-400 transition-colors">Nasıl Çalışır</a></li>
+                        <li><a href="#ozellikler" class="hover:text-brand-400 transition-colors">Özellikler</a></li>
+                        <li><a href="#planlar" class="hover:text-brand-400 transition-colors">Planlar</a></li>
+                        <li><a href="#sss" class="hover:text-brand-400 transition-colors">SSS</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-semibold mb-4">Yasal</h4>
+                    <ul class="space-y-2.5 text-sm">
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Kullanım Şartları</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Gizlilik Politikası</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">KVKK Aydınlatma Metni</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Çerez Politikası</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+                <p>&copy; 2026 fikrimdir. Tüm hakları saklıdır.</p>
+                <div class="flex items-center space-x-5">
+                    <a href="#" class="hover:text-brand-400 transition-colors" aria-label="Twitter"><i class="fa-brands fa-x-twitter text-lg"></i></a>
+                    <a href="#" class="hover:text-brand-400 transition-colors" aria-label="LinkedIn"><i class="fa-brands fa-linkedin text-lg"></i></a>
+                    <a href="#" class="hover:text-brand-400 transition-colors" aria-label="GitHub"><i class="fa-brands fa-github text-lg"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="assets/js/main.js"></script>
+</body>
+
+</html>
