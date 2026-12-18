@@ -20,6 +20,7 @@ deploy/scale/V1.0/
 ├── nodeDE/              ← systemd unit'leri, env/redis şablonları, tier-2 yedek scripti
 ├── node102/             ← blob, tier-2 yedek unit'leri (witness unit'i artık kullanılmaz)
 ├── node2/               ← offsite rest-server ve bakım unit'leri
+├── (repo kökü) chain/   ← Go zincir kütüphanesi (spec §6; testler: `go test ./...`, nodeL'de çalıştırılır)
 ├── scripts/             ← bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local, gen_secrets_local, push_secrets_local (hepsi varsayılan DRY-RUN)
 └── fikrimdir-restart.sh, nginx-fikrimdir.conf
 ```
@@ -111,7 +112,7 @@ Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_a
 3. **Append-only ve çıktı kuralı:** Blok ve olay güncellenmez, silinmez. Güncelleme ve devir, fikrin güncel başını harcayan yeni olaydır (`MINT`, `UPDATE`, `TRANSFER`, `REVEAL`). Harcanmış çıktıyı tekrar harcayan olay geçersizdir.
 4. **Kimlik ve gizlilik kullanıcının anahtarıdır:** her olay `sig` (Ed25519, katı doğrulama) ve hashcash taşır. İçerik anahtarı (K) yalnızca sahibine sarılı durur. Sunucuda kullanıcının özel anahtarı, kurtarma ifadesi veya çözülmüş PRIVATE içerik tutulmaz. Cüzdan dosyasına sahip olmak sahiplik değildir, güncel sahibi zincirdeki durum belirler.
 5. **Tek yazıcı yoktur.** Herkes node ve madenci olabilir. fikrimdir.com ağın sahibi değil, seed node'u ve ilk madencisidir. Ödül ve token yoktur.
-6. **Kanonik serileştirme ve parametreler sabittir** (spec §6.1, §6.2). Değişiklik `version` alanı ve yeni spec sürümüyle yapılır, eski bloklar yeniden hesaplanmaz. Test vektörleri olmadan konsensüs koduna dokunulmaz.
+6. **Kanonik serileştirme ve parametreler sabittir** (spec §6.1, §6.2; kod `chain/params.go`). İmza ağ magic'ini kapsar (replay koruması). Hashcash'e zincirden hesaplanan ek bit eklenir (spam). Değişiklik `version` alanı ve yeni spec sürümüyle yapılır, eski bloklar yeniden hesaplanmaz. Test vektörleri olmadan konsensüs koduna dokunulmaz.
 7. **Bitcoin çıpası** (OpenTimestamps, 144 blokta bir) güvenlik katmanıdır, silinmez. Çıpa kanıtları saklanır ve cüzdan paketine girer.
 8. **Anahtar dosyaları ve kurtarma ifadeleri repoda ve sunucuda yoktur.** (`ledger_ed25519` ve `witness_ed25519` eski tasarımdandır, kullanılmaz.)
 9. Dil kuralı: sistem **kayıtlı sahiplik ve zaman kaydı** üretir. Yasal patent tescili, telif veya mülkiyet devri gibi sunulmaz ("zincirde kayıtlı sahip" denir).

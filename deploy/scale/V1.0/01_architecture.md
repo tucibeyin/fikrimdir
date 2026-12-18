@@ -133,7 +133,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | Zorluk ayarı | 144 blokta bir; `yeni = eski × gerçek/beklenen`, sınır ×4 / ÷4 |
 | Durma kuralı | Ebeveyn ile arası ≥ 12×600 sn ise hedef, her tam 12×600 sn için 2 kat kolaylaşır (genesis hedefini aşamaz) |
 | Başlangıç zorluğu | Tek çekirdekte ≈ 10 dk (≈ 2¹⁴ Argon2id), genesis'te sabitlenir |
-| Blok gövdesi üst sınırı | 1 MiB (1.048.576 bayt) |
+| Blok gövdesi üst sınırı | **256 KiB** (262.144 bayt) |
 | Düz metin üst sınırı | **16 KiB (16.384 bayt, UTF-8)**; PRIVATE'ta şifreli içerik +72 bayt. Açık not ≤ 512 bayt. Gövde sabit 317 bayt |
 | Görsel (uygulama katmanı) | ≤ 1 MiB WebP (PRIVATE'ta +40 bayt şifreli), ≤ 2,5 MP, en uzun kenar ≤ 2400 px (§7); zincirde yalnızca SHA-256 |
 | Olay PoW (hashcash) | `note+content` ≤ 4 KiB: 20 bit; ≤ 8 KiB: 21 bit; daha büyük: 22 bit baştaki sıfır |
@@ -172,7 +172,7 @@ trailer:
 
 event_id = H("FKM-EVT-1", body)
 work     = H("FKM-POW-1", event_id || nonce)         ilk `bits` biti sıfır olmalı (§6.1)
-sig      = Ed25519(signer_priv, H("FKM-SIG-1", event_id || nonce))
+sig      = Ed25519(signer_priv, H("FKM-SIG-1", ağ_magic(4) || event_id || nonce))   # ağ kimliği replay'i engeller
 leaf     = H(0x00 || event_id || nonce || sig)
 ```
 
@@ -215,10 +215,10 @@ header (92 bayt):
 block_id = SHA-256(header)
 pow      = Argon2id(header, tuz="fikrimdir-pow-v1", t=1, m=16MiB, p=1) ≤ hedef(bits)
 body:    olay sayısı u32, olaylar (body + payload + trailer)
-merkle   = RFC 6962 biçimi: yaprak H(0x00||…), düğüm H(0x01||sol||sağ), tek düğüm yukarı taşınır (çoğaltılmaz); olay yoksa kök = H("FKM-EMPTY-1")
+merkle   = RFC 6962/9162 MTH: yaprak = Event.Leaf (0x00 önekli), düğüm H(0x01||sol||sağ), bölme en büyük 2'nin kuvvetinden (tek düğüm çoğaltılmaz); olay yoksa kök = H("FKM-EMPTY-1")
 ```
 
-**Blok kuralları:** `height = parent.height+1`; `bits` zorluk kuralına uygun; PoW geçerli; `time > son 11 blok medyanı` ve `time ≤ ağ saati + 2 saat`; gövde ≤ 1 MiB; tüm olaylar §6.2'ye göre geçerli ve sıralı uygulanabilir; aynı blokta aynı idea'ya birden fazla olay varsa sıra bloktaki sıradır (her biri bir öncekinin çıktısını harcar).
+**Blok kuralları:** `height = parent.height+1`; `bits` zorluk kuralına uygun; PoW geçerli; `time > son 11 blok medyanı` ve `time ≤ ağ saati + 2 saat`; gövde ≤ 256 KiB; tüm olaylar §6.2'ye göre geçerli ve sıralı uygulanabilir; aynı blokta aynı idea'ya birden fazla olay varsa sıra bloktaki sıradır (her biri bir öncekinin çıktısını harcar).
 **En iyi zincir:** en çok kümülatif iş. Eşitlikte önce görülen.
 
 ### 6.5 Genesis
@@ -267,6 +267,40 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 
 `fikrimdir-ledger`, `fikrimdir-witness` ve ledger/witness anahtarları bu tasarımda **kullanılmaz** (tek yazıcı ve tanık kalktı, §13'te işaretli).
 
+### 6.12 Güvenlik önlemleri ve hafiflik ilkesi
+
+**İlke:** Yalnızca kanıtlanmış, ucuz önlemler. Ek indeks, ek veritabanı, ek ağaç yapısı yok. Her önlemin maliyeti sabit bayt veya sabit hesaptır, zincir büyüdükçe büyümez.
+
+| Tehdit | Önlem (kaynak) | Maliyet |
+|---|---|---|
+| Ağlar arası imza tekrarı (replay) | İmza, ağ magic'ini kapsar (Ethereum EIP-155) | 4 bayt |
+| İşlem kimliği oynatma (malleability) | `event_id` imzayı içermez, Ed25519 katı doğrulama (Bitcoin SegWit mantığı) | 0 |
+| Merkle çoğaltma ve yaprak/düğüm karışıklığı | RFC 6962: alan ayrımlı yaprak ve düğüm, tek düğüm çoğaltılmaz (CVE-2012-2459 dersi) | 0 |
+| Şifreli içeriğin yolda değiştirilmesi | `payload_sha256` olay kimliğine bağlı, AEAD'de `content_hash` AAD | 32 bayt/olay |
+| Zaman damgası oyunları | Son 11 bloğun medyanı (MTP) ve +2 saat sınırı (Bitcoin) | 0 |
+| Time-warp saldırısı | Pencere tam 144 blok (143 aralık) ve pencere başında zaman ≥ ebeveyn−600 sn (Bitcoin BIP-94) | 0 |
+| Zorluk salınımı | Ayar ×4 / ÷4 ile sınırlı (Bitcoin), durma kuralı yalnızca kolaylaştırır ve genesis hedefini aşamaz | 0 |
+| Başlık seliyle DoS | Önce ucuz kontroller (sürüm, yükseklik, zaman, bits, boyut, Merkle), pahalı Argon2id sonra (Bitcoin headers-first) | 0 |
+| Derin yeniden yazma | Node politikası: 144 bloktan derin reorg reddedilir; çıpalı blok kontrol noktası (Zcash/Komodo dPoW fikri) | 0 |
+| Spam | Boyutla artan hashcash (20–22 bit) + **uyarlanabilir ek bit (0–4)**: önceki 144 bloğun ortalama doluluğuna göre zincirden hesaplanır; blok 256 KiB | tek tamsayı |
+| Mempool ve P2P DoS | Mempool bellek/olay üst sınırı, eş başına oran sınırı, ceza puanı, öksüz blok/olay üst sınırı (100) (Bitcoin Core) | sabit |
+| Eclipse / Sybil | En az 2 seed, farklı sağlayıcılar, /16 başına en çok 2 eş, 8 giden bağlantı (Bitcoin addrman'in hafif hâli) | sabit |
+| Anahtar hırsızlığı | BIP-39 + SLIP-0010, Argon2id parolalı anahtar dosyası, özel anahtar sunucuya gitmez | 0 |
+| Zayıf PoW (küçük ağ) | Günlük Bitcoin çıpası (§6.9), çıpalı blok kontrol noktası | günde 1 istek |
+
+**Hafiflik (bilinçli tasarım):**
+- **Durum:** yalnızca `idea_id → Idea` tablosu (≈ 166 bayt/fikir; 1 milyon fikir ≈ 0,2 GB RAM). Diske geçince tek dosyalı gömülü anahtar-değer deposu yeter.
+- **Geri alma günlüğü:** yalnızca son 144 blok için tutulur, eskileri bırakılır. Reorg tüm zinciri baştan oynatmaz.
+- **İndeks yok:** işlem ve adres indeksi yok, gezgin için gerekirse ayrı ve atılabilir bir önbellek (zincir düğümünün parçası değil).
+- **Hafif istemci:** yalnızca başlıklar (92 bayt, günde ≈ 13 KB) ve Merkle yolu.
+- **Blok sınırı 256 KiB** ve **olay ≤ ~17,4 KB**, en kötü durum büyümesi ≈ 13 GB/yıl, gerçekçi kullanımda ≈ 1 GB/yıl.
+
+**Ölçülen değerler (nodeL, Xeon Gold 6122 1,8 GHz, 1 çekirdek, Go 1.24, 2026-12-18):**
+- Argon2id PoW (16 MiB): **≈ 28 ms/hash ≈ 35 hash/sn** (çekirdek başına).
+- Olay hashcash 20 bit: **≈ 0,9 sn**. 22 bit ≈ 3–4 sn.
+- İlk zorluk: tek çekirdekte 600 sn ≈ **21.000 hash** (≈ 2¹⁴,⁴) → mainnet `GenesisBits` bu ölçümden hesaplanır (🔲, genesis günü doğrulanır).
+- Tüm testler (`go test -race`) nodeL'de geçti. Test vektörleri `chain/testdata/vectors.json`.
+
 ### 6.11 Uygulama planı (Go)
 
 | Aşama | İçerik |
@@ -278,7 +312,7 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
 | 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
 
-**Boyut (kaba):** olay ≈ 317 B gövde + 72 B (nonce, imza dahil 8+64) + not + içerik; ortalama 2 KB'lık metinle 1 milyon olay ≈ 2–3 GB. En kötü durum (1 MiB gövde, her blok dolu) ≈ 52 GB/yıl, ama her olay hashcash ister, spam pahalıdır.
+**Boyut (kaba):** olay ≈ 317 B gövde + 72 B (nonce, imza dahil 8+64) + not + içerik; ortalama 2 KB'lık metinle 1 milyon olay ≈ 2–3 GB. En kötü durum (256 KiB gövde, her blok dolu) ≈ 13 GB/yıl, ama her olay hashcash ister, spam pahalıdır.
 
 ---
 
