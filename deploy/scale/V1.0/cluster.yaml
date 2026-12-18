@@ -25,19 +25,19 @@ nodes:
     services:
       api:     {unit: fikrimdir-api,    listen: "127.0.0.1:8210", memory_max: 400M}
       worker:  {unit: fikrimdir-worker, memory_max: 300M}
-      ledger:  {unit: fikrimdir-ledger, export_listen: "10.10.0.21:8211", single_instance: true, memory_max: 200M}
+      fkmd:    {unit: fkmd, p2p_listen: "0.0.0.0:7717", rpc_listen: "127.0.0.1:7718", role: seed1, memory_max: 300M, status: planned}
       redis:   {unit: redis-fikrimdir,  socket: /run/redis-fikrimdir/redis.sock, acl_user: fikrimdir, memory_max: 128M}
       postgres: {db: fikrimdir, role: fikrimdir, host: 127.0.0.1, port: 5432}
       nginx:   {site: /etc/nginx/sites-available/fikrimdir.com, deploy_script: /usr/local/sbin/fikrimdir-restart}
   node102:
-    role: data-witness-tier1
+    role: data-seed2-tier1
     wg_ip: 10.10.0.102
     public_ip: 195.206.234.5
     media_dir: /mnt/data/media/fikrimdir
-    witness_dir: /mnt/data/fikrimdir-witness
+    chain_dir: /mnt/data/fikrimdir-chain
     services:
       blob:    {unit: fikrimdir-blob,    listen: "10.10.0.102:8300"}
-      witness: {unit: fikrimdir-witness, pull_from: "http://10.10.0.21:8211", interval: 10m}
+      fkmd:    {unit: fkmd, p2p_listen: "0.0.0.0:7717", rpc_listen: "127.0.0.1:7718", role: "seed2+miner", status: planned}
     tier1_backup:   # mevcut, nodeDE-backup.timer (projects.conf)
       repo: /mnt/data/projects/fikrimdir
       rest_server: "127.0.0.1:8000 (append-only, SSH tüneli: noded-tunnel)"
@@ -49,8 +49,17 @@ nodes:
     storage: /project/2g/backups/fikrimdir-restic   # RAID-1, mod 700
     services:
       rest:  {unit: fikrimdir-offsite-rest, listen: "10.10.0.2:8200 (B', WG IP)", append_only: true, user: fikrimdir}
-      maint: {unit: fikrimdir-offsite-maint, schedule: "Sun 05:15 UTC", prune_tags: [pg, config], never_prune: [ledger, media, witness]}
+      maint: {unit: fikrimdir-offsite-maint, schedule: "Sun 05:15 UTC", prune_tags: [pg, config], never_prune: [chain, media]}
     clients: [nodeDE, node102]   # WG üzerinden, ufw insert: yalnız 8200/tcp
+  nodeL:
+    role: miner-compute          # yalnızca madencilik; node102/nodeDE'de madencilik kapalı
+    status: planned              # IP ve WG atanınca doldurulur
+    wg_ip: null
+    public_ip: null
+    ssh: {alias: nodeL, user: tucibeyin, key: "~/.ssh/nodeL"}
+    layout: /project/fikrimdir/{data,config,logs}   # node1/node2 düzeni
+    services:
+      fkmd: {unit: fkmd, mining: true, p2p_listen: null, connects_to: ["10.10.0.21:7717", "10.10.0.102:7717"], rpc_listen: "127.0.0.1:7718"}
   nodeMonitor:
     role: monitoring-and-2gai-bridge   # 2gAI servisi tüm node'lara WG üzerinden erişir
     wg_ip: 10.10.0.99
@@ -77,28 +86,34 @@ wireguard:
     node102: ["8300/tcp on wg0 from 10.10.0.21"]
     node2:   ["8200/tcp on wg0 from 10.10.0.21 ve 10.10.0.102 (ufw insert 1), ardından deny in on wg0 from aynı peer'ler"]
 
-ledger:
+chain:   # spec: 01_architecture.md §6 (v0.1 taslak)
+  model: permissionless-pow-asset-ledger
+  language: go
   hash: sha256
   signature: ed25519
+  block_pow: {alg: argon2id, t: 1, m_mib: 16, p: 1}
   block_interval_s: 600
-  on_chain: hashes_only          # metin ve görsel zincire yazılmaz
-  witness: {node: node102, mode: pull, cosign: true}
+  retarget_blocks: 144
+  max_text_bytes: 16384
+  max_block_body_bytes: 1048576
+  p2p_port: 7717
+  on_chain: text_and_image_sha256   # metin zincirde, görsel baytları zincirde değil
   anchors:
-    - {type: opentimestamps, schedule: daily}
-    - {type: rfc3161,        schedule: daily}
+    - {type: opentimestamps, every_blocks: 144}
+    - {type: rfc3161,        optional: true}
+  superseded: [fikrimdir-ledger, fikrimdir-witness, ledger_ed25519, witness_ed25519]
 
-image_policy:
+image_policy:                    # uygulama katmanı (konsensüs değil); dönüştürme istemcide
   per: idea                      # fikir başına 1 görsel
-  accept: [jpeg, png, webp]
-  max_upload_bytes: 8388608
-  max_pixels: 24000000
-  stored: {format: webp, max_w: 1920, max_h: 1080, quality: 80, hard_max_bytes: 1048576}
+  accept_input: [jpeg, png, webp]
+  stored: {format: webp, max_bytes: 1048576, max_pixels: 2500000, max_longest_side: 2400, quality: 80}
   strip_exif: true
+  identity: sha256 of exact file bytes (image_sha256 on chain)
 
 backup:
   tier1: {target: node102, via: "SSH tüneli (mevcut) + saatlik fikrimdir işi 🔲", rpo: "≤1h"}
   tier2: {target: node2,   via: "append-only rest-server, WG doğrudan (B')", schedule: "nodeDE 03:20, node102 03:50 UTC"}
-  retention: {pg: "14d/8w/12m/5y", config: "14d/8w/12m/5y", ledger: forever, media: forever, witness: forever}
+  retention: {pg: "14d/8w/12m/5y", config: "14d/8w/12m/5y", chain: forever, media: forever}
 
 edge:
   provider: cloudflare
@@ -111,4 +126,4 @@ edge:
 
 monitoring:
   uptime_kuma: {target: "https://fikrimdir.com"}
-  extra_metrics: [last_backup_age, anchor_queue_age, witness_height_gap, ots_last_confirm, node102_disk_used]
+  extra_metrics: [last_backup_age, anchor_queue_age, chain_height_gap, peer_count, ots_last_confirm, node102_disk_used]

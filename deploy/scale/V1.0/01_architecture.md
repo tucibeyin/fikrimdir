@@ -25,6 +25,7 @@ fikrimdir, kullanıcıların fikirlerini paylaştığı ve fikirlerin **blockcha
 | **nodeDE** | 10.10.0.21 | 31.56.7.48 | Almanya | 3 vCPU, 3.8 GB RAM, 59 GB disk | Ön yüz ve uygulama (Cloudflare'ın baktığı tek origin) |
 | **node102** | 10.10.0.102 | 195.206.234.5 | DELUXHOST NL | 2 vCPU, 2.9 GB RAM, 1 TB HDD (`/mnt/data`) | Veri deposu: görseller, zincir tanığı, tier-1 yedek |
 | **node2** | 10.10.0.2 | 135.125.223.43 | OVH Saarbrücken | 8 çekirdek, 31 GB RAM, 2×3.6 TB HDD RAID-1 | Tier-2 offsite yedek (teqlif'in prod node'u, paylaşımlı) |
+| **nodeL** | 🔲 atanacak | 🔲 | nodeDE/node102 ile aynı sağlayıcı | 2 vCPU, 1 GB RAM + swap, 20 GB NVMe | **Madenci (compute node'u)**: yalnızca CPU, dışarı bağlanır, port açmaz (§6.10). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | 10.10.0.99 | 94.16.105.135 | Netcup | — | Prometheus, Loki, Uptime Kuma |
 | 2gAI | — | — | — | — | WG üzerinden node'lara erişen yönetim ajanı |
 
@@ -47,12 +48,12 @@ Kullanıcı ──HTTPS──▶ Cloudflare ──▶ nodeDE :443 (nginx)
                                       │
                                       ├── PostgreSQL 17   db=fikrimdir  role=fikrimdir     (127.0.0.1)
                                       ├── Redis (özel)    unix socket   ACL user=fikrimdir
-                                      ├── ledger yazıcısı (tek yazıcı, Ed25519 imza)
-                                      └── damga worker'ı  (OpenTimestamps + RFC 3161, URL hash'leme)
+                                      ├── fkmd (zincir node'u, seed1, :7717 herkese açık, RPC localhost) — §6
+                                      └── çıpa işi (OpenTimestamps, 144 blokta bir)
                                                │ 🔲 WG: 10.10.0.21 ⇄ 10.10.0.102 (yeni doğrudan peer, karar verildi); her ikisi de WG ile node2'ye
                                                ▼
                                       node102  /mnt/data/media/fikrimdir/   (görseller, sha256 adıyla)
-                                               zincir tanığı (blokları nodeDE'den ÇEKER, doğrular, co-sign eder)
+                                               fkmd seed2 + madenci, zincir arşivi (§6.10)
                                                tier-1 restic (append-only, mevcut)
                                                │ günlük restic (WG, rest-server 10.10.0.2:8200, append-only)
                                                ▼
@@ -74,10 +75,10 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | PostgreSQL veritabanı | `fikrimdir` | Sahibi `fikrimdir`. `PUBLIC`'ten CONNECT kaldırılır. Pool küçük tutulur (`max_connections=100` ortak) |
 | Redis | özel örnek `redis-fikrimdir` | Unix socket (`port 0`), `default` kullanıcı kapalı, ACL kullanıcısı `fikrimdir` |
 | nginx | `sites-available/fikrimdir.com` | Mevcut, certbot yönetiminde |
-| systemd | `fikrimdir-api`, `fikrimdir-worker`, `fikrimdir-ledger`, `redis-fikrimdir` | 🔲 |
+| systemd | `fikrimdir-api`, `fikrimdir-worker`, `fkmd` (zincir node'u, §6), `redis-fikrimdir` | 🔲 (`fikrimdir-ledger` ve `fikrimdir-witness` unit dosyaları repoda duruyor ama KULLANILMAZ, §6.10) |
 | Uygulama dizini | `/var/www/fikrimdir.com` | Git checkout, `backend/` altında kod, `venv/` |
 | Secret dizini | `/etc/fikrimdir/` (`tucibeyin:tucibeyin`, 700) | `fikrimdir.env` (systemd `EnvironmentFile`), `*.pass`, `redis.acl`. Git'e girmez, webroot'ta secret tutulmaz |
-| Ledger imza anahtarı | `/etc/fikrimdir/ledger_ed25519` (chmod 600) | Repoda asla yer almaz. Tanığın anahtarı node102'de `witness_ed25519` |
+| Zincir imza anahtarı | **Yok.** İzinsiz ağda yazıcı anahtarı yoktur; kullanıcılar kendi Ed25519 anahtarlarıyla imzalar (§6.7). `ledger_ed25519` ve `witness_ed25519` dosyaları eski tasarımdan kalmadır, kullanılmaz | Repoda asla yer almaz |
 
 **Neden özel Redis?** nodeDE'deki ortak Redis'te `default` kullanıcı parolasızdır ve yonned bunu kullanıyor. Ona ACL koymak diğer projeyi bozar. Küçük bir özel örnek (≈64 MB) hem gerçek bir `fikrimdir` kullanıcısı verir hem de izolasyon sağlar.
 
@@ -95,7 +96,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 |---|---|
 | fikrimdir-api (1–2 worker) | 400 MB |
 | fikrimdir-worker (görsel dönüştürme, URL hash'leme, damga) | 300 MB |
-| fikrimdir-ledger | 200 MB |
+| fkmd | 300 MB |
 | redis-fikrimdir | 96 MB |
 
 **nginx (🔲):** Statik landing olduğu gibi kalır, `/api/` 127.0.0.1:8210'a proxy edilir. Cloudflare dışı IP'lerden gelen 80/443 trafiği ufw ile kapatılır. Gerçek origin IP'sinin açık kalması Cloudflare korumasını atlatır.
@@ -104,25 +105,147 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 
 ---
 
-## 6. Zincir (Özel Blockchain)
+## 6. Zincir Protokolü (Fikrimdir Defteri, taslak v0.1)
 
-**Dürüst çerçeve:** Yalnızca bizim işlettiğimiz bir zincir üçüncü taraflara zaman kanıtı olmaz, çünkü geçmişi yeniden yazabiliriz. Güvenilirliği **dış çıpa** ve **bağımsız tanık** sağlar. Bu yüzden zincir, doğrulanabilir bir append-only ledger (Merkle ağaçlı hash zinciri) olarak tasarlanır ve sıfır maliyetle dışarıya çıpalanır.
+**Karar:** Zincir izinsiz (permissionless), dağınık ve PoW tabanlı bir **fikir varlık defteri**dir: BTC'nin sayı yerine metin taşıyan hali. fikrimdir.com bu ağın ilk node'u, ilk madencisi, web cüzdanı ve gezginidir; ağın sahibi değildir. Kullanıcı isterse kendi bilgisayarında node, cüzdan ve madenci çalıştırır. Beklenen kullanıcı sayısı küçüktür, zincir BTC'nin ilk yılları gibi uzun süre sessizce çalışmak üzere tasarlanır. Uygulama dili **Go** (tek çalıştırılabilir dosya), site tarafı FastAPI.
 
-**Yapı (🔲):**
+**Dürüst sınırlar:**
+- **Küçük ağda PoW zayıftır:** birkaç madenci varsa biri çoğunluğu alıp geçmişi yeniden yazabilir. Bu riski **Bitcoin çıpası** kapatır (§6.9). Çıpasız zincir tek başına güçlü zaman kanıtı sayılmaz.
+- **Zaman:** blok zamanı madenci beyanıdır (BTC'deki gibi gevşek). Güçlü zaman kanıtı Bitcoin çıpasından gelir.
+- **Madenciliğin ödülü yoktur** (token yok). Madencilik; kendi olayını onaylatmak isteyen kullanıcılar, gönüllüler ve bizim seed node'larımız içindir. Zincir ilerlemezse hiçbir olay onaylanmaz, bu yüzden bizim node'larımız sürekli madencilik yapar.
+- **Kalıcılık:** metin blok gövdesindedir, herkese açıktır ve silinmez. Gövde ile hash ayrıktır (§6.3) ama kaldırma uygulanmaz.
+- **"Sahiplik" yasal telif, patent veya mülkiyet devri değildir;** zincirde kayıtlı sahiplik anlamına gelir. Arayüz bu dili kullanır.
+
+### 6.1 Parametreler (sürüm 1)
+
+| Parametre | Değer |
+|---|---|
+| Ağ adı, magic | `FKM`, mainnet `FKMD` / testnet `FKMT` (4 bayt) |
+| P2P portu | TCP **7717** (node RPC: yalnızca `127.0.0.1:7718`) |
+| Özet | SHA-256 (alan ayrımı etiketli, aşağıda) |
+| İmza | Ed25519 (RFC 8032, **katı** doğrulama: S < L, kanonik nokta) |
+| Blok PoW | **Argon2id** (t=1, m=16 MiB, p=1, çıktı 32 bayt, tuz `fikrimdir-pow-v1`), CPU ve bellek dostu |
+| Hedef blok süresi | 600 sn |
+| Zorluk ayarı | 144 blokta bir; `yeni = eski × gerçek/beklenen`, sınır ×4 / ÷4 |
+| Durma kuralı | Ebeveyn ile arası ≥ 12×600 sn ise hedef, her tam 12×600 sn için 2 kat kolaylaşır (genesis hedefini aşamaz) |
+| Başlangıç zorluğu | Tek çekirdekte ≈ 10 dk (≈ 2¹⁴ Argon2id), genesis'te sabitlenir |
+| Blok gövdesi üst sınırı | 1 MiB (1.048.576 bayt) |
+| Olay metni üst sınırı | **16 KiB (16.384 bayt, UTF-8)** |
+| Görsel (uygulama katmanı) | ≤ 1 MiB WebP, ≤ 2,5 MP, en uzun kenar ≤ 2400 px (§7); zincirde yalnızca SHA-256 |
+| Olay PoW (hashcash) | metin ≤ 4 KiB: 20 bit; ≤ 8 KiB: 21 bit; ≤ 16 KiB: 22 bit baştaki sıfır |
+| Onay kuralı | 0 = bekliyor, 1 = bloğa girdi, **6 = kesin** (devir için önerilen) |
+| Boş blok | Geçerlidir (zincir ilerlemesi ve zaman kanıtı için) |
+| Ödül | Yok |
+
+### 6.2 Olay (işlem) biçimi
+
+Tüm tamsayılar büyük-endian. `H(etiket, ...)` = `SHA-256(etiket-baytları || ...)`.
+
 ```
-entry: { idea_id, user_ref, text_sha256, image_sha256, url_sha256[], salt_commit, t }
-block: { height, prev_hash, merkle_root, ts, signer_pub, sig }   hash = SHA-256(kanonik serileştirme)
+body (sabit 178 bayt):
+  version        u8    = 1
+  type           u8    1 MINT | 2 UPDATE | 3 TRANSFER
+  idea_id        32    MINT'te 0x00…; diğerlerinde MINT olayının event_id'si
+  prev_event_id  32    MINT'te 0x00…; diğerlerinde fikrin güncel başı (head)
+  seq            u32   MINT=1; sonrası önceki seq+1
+  owner_pub      32    olaydan SONRAKİ sahip (TRANSFER'de alıcı)
+  text_sha256    32    metnin SHA-256'sı (her olayda var)
+  image_sha256   32    görselin SHA-256'sı, 0x00… = görsel yok
+  t              u64   istemcinin beyan ettiği zaman (bilgilendirici)
+  text_len       u32   bu olayla taşınan metin baytı; 0 = metin taşınmıyor (önceki geçerli)
+payload: text_len bayt (UTF-8 metin)
+trailer:
+  nonce          u64   hashcash
+  sig            64    Ed25519
+
+event_id = H("FKM-EVT-1", body)
+work     = H("FKM-POW-1", event_id || nonce)         ilk `bits` biti sıfır olmalı (§6.1)
+sig      = Ed25519(signer_priv, H("FKM-SIG-1", event_id || nonce))
+leaf     = H(0x00 || event_id || nonce || sig)
 ```
 
-**Kurallar:**
-1. **Zincirde yalnızca hash vardır.** Metin PG'de, görsel node102'de durur. KVKK/GDPR silme hakkı için içerik silinir, hash kalır ve kimseyi tanımlamaz.
-2. **Tek yazıcı:** nodeDE'deki `fikrimdir-ledger`. PG advisory lock ile fork engellenir. Bloklar ≈10 dakikada bir veya N kayıtta üretilir.
-3. **İmza:** Ed25519. Anahtar repoda tutulmaz. Genesis bloğu damgalanır.
-4. **Tanık (node102):** blokları nodeDE'den **kendisi çeker (pull)**, hash zincirini ve imzayı doğrular, fork görürse reddedip alarm üretir ve başlığı kendi anahtarıyla co-sign eder. nodeDE ele geçirilse bile saldırgan tanıktaki geçmişi yeniden yazamaz.
-5. **Dış çıpa (sıfır maliyet):** Blok başlığı günlük olarak OpenTimestamps'e (ücretsiz, Bitcoin'e sabitlenir) ve ücretsiz bir RFC 3161 TSA'ya gönderilir. Bitcoin onayı saatler sürer, bu yüzden kullanıcıya "damga bekliyor" ve "Bitcoin'e sabitlendi" aşamaları gösterilir.
-6. **Makbuz:** Kullanıcı blok numarası, Merkle yolu ve çıpa kanıtını JSON olarak indirir. Bizi aradan çıkarıp bağımsız doğrulayabilir.
+**Olay kuralları (doğrulama):**
+1. `version=1`, `type` tanımlı, `body` uzunluğu doğru, `text_len ≤ 16384`.
+2. **MINT:** `idea_id`, `prev_event_id` sıfır; `seq=1`; `text_len ≥ 1`; `SHA-256(payload)=text_sha256`; imzalayan `owner_pub`. Fikrin kimliği artık `idea_id := event_id`.
+3. **UPDATE:** `idea_id`'nin güncel başına bağlanır (`prev_event_id` = head, `seq`=head.seq+1); imzalayan = güncel sahip, `owner_pub` değişmez. `text_len>0` ise `SHA-256(payload)=text_sha256`, değilse `text_sha256` öncekiyle aynı olmalı. Görsel hash'i değiştirilebilir.
+4. **TRANSFER:** aynı bağlama kuralları; imzalayan = güncel sahip, `owner_pub` = yeni sahip. İçerik değişemez (`text_sha256`, `image_sha256` aynı kalır, `text_len=0`).
+5. Metin geçerli UTF-8 olmalı, NUL içermemeli. (Normalizasyon istemci önerisidir; hash tam baytlar üzerindendir.)
+6. Hashcash yeterli bit içermeli. İmza geçerli olmalı.
+7. **Çıktı kuralı (çift harcama engeli):** bir idea'nın güncel başı yalnızca bir kez harcanır. Aynı blokta veya zincirde aynı `prev_event_id`'yi harcayan ikinci olay geçersizdir.
+8. `t`, bloğun zamanından 2 saatten fazla ileride olamaz.
 
-**Boyut:** kayıt başına ≈300 bayt, yani 1 milyon fikir ≈300 MB.
+**Durum:** `idea_id → { head_event_id, owner_pub, seq, text_sha256, image_sha256 }`. Bir fikrin güncel sahibi bu tablodan okunur. Tablo bloklar baştan oynatılarak bulunur (reorg'da geri alınır).
+
+### 6.3 Gövde / hash ayrımı
+
+Merkle yaprağı ve `event_id` metin baytlarını değil `text_sha256`'yı içerir. Metin blok gövdesinde taşınır. Bu yüzden ileride gövde kaldırılsa bile zincir doğrulanabilir kalır. **Kaldırma bu sürümde uygulanmaz ve kararlaştırılmıştır: yapılmaz.**
+
+### 6.4 Blok
+
+```
+header (92 bayt):
+  version u32 = 1 | height u32 | prev_id 32 | merkle_root 32 | time u64 | bits u32 | nonce u64
+block_id = SHA-256(header)
+pow      = Argon2id(header, tuz="fikrimdir-pow-v1", t=1, m=16MiB, p=1) ≤ hedef(bits)
+body:    olay sayısı u32, olaylar (body + payload + trailer)
+merkle   = RFC 6962 biçimi: yaprak H(0x00||…), düğüm H(0x01||sol||sağ), tek düğüm yukarı taşınır (çoğaltılmaz); olay yoksa kök = H("FKM-EMPTY-1")
+```
+
+**Blok kuralları:** `height = parent.height+1`; `bits` zorluk kuralına uygun; PoW geçerli; `time > son 11 blok medyanı` ve `time ≤ ağ saati + 2 saat`; gövde ≤ 1 MiB; tüm olaylar §6.2'ye göre geçerli ve sıralı uygulanabilir; aynı blokta aynı idea'ya birden fazla olay varsa sıra bloktaki sıradır (her biri bir öncekinin çıktısını harcar).
+**En iyi zincir:** en çok kümülatif iş. Eşitlikte önce görülen.
+
+### 6.5 Genesis
+
+`version, height=0, prev_id=0, time, bits` + **mesaj** (UTF-8 ≤ 256 bayt) + **Bitcoin referansı** (yükseklik ve blok hash'i). `merkle_root = H("FKM-GEN-1", mesaj || btc_hash)`. Olay içermez, PoW aranmaz. Mesaj ve Bitcoin referansı lansman günü belirlenir: 🔲 `GENESIS_MESSAGE`, `GENESIS_BTC_HEIGHT`, `GENESIS_BTC_HASH`, `GENESIS_TIME`. Bitcoin hash'i önceden bilinemeyeceği için zincirin o tarihten önce kurulmadığının kanıtıdır.
+
+### 6.6 Ağ (P2P)
+
+- **Çerçeve:** `magic(4) | komut(12) | uzunluk u32 | sağlama(4: SHA-256 çift, ilk 4 bayt) | yük`. Düz TCP; içerik zaten herkese açıktır.
+- **Komutlar:** `version`, `verack`, `ping`, `pong`, `getaddr`, `addr`, `inv`, `getdata`, `notfound`, `event`, `block`, `getheaders`, `headers`.
+- **Keşif:** kodda sabit seed adları (`seed1.fikrimdir.com`, `seed2.fikrimdir.com`) ve `addr` söylentisi. Giden bağlantı 8, gelen en çok 64.
+- **Savunma:** önce ucuz kontrol, sonra pahalı. Olay için hashcash ve imza; blok için başlık ve Argon2id PoW (~50 ms) gövdeden önce. Geçersiz veri için ceza puanı ve yasaklama. Mesaj boyutu üst sınırları (blok ≤ 1 MiB + başlık, olay ≤ 17 KiB).
+- **Mempool:** aynı `prev_event_id`'yi harcayan ilk olay tutulur. Üst sınır (bellek ve olay sayısı) konur.
+- **Hafif istemci:** yalnızca başlıklar (92 bayt, günde ≈ 13 KB) ve olay için Merkle yolu. fikrimdir.com API'sinden alınan veri bu yolla bağımsız doğrulanır.
+
+### 6.7 Cüzdan
+
+- **Anahtar:** Ed25519. **24 kelimelik BIP-39 kurtarma ifadesi** ve SLIP-0010 türetme (`m/7717'/0'/i'`). Anahtar kaybı ifade ile çözülür, ifade kaybolursa fikir kurtarılamaz.
+- **Adres:** `owner_pub` için Bech32m, ön ek `fkm` (kontrol toplamı dahil).
+- **Anahtar dosyası:** parola ile Argon2id + XChaCha20-Poly1305 şifreli.
+- **Cüzdan dosyası (paket):** açık anahtar, sahip olunan fikirler (metin, görsel baytları veya hash'i), olaylar, Merkle yolları, blok başlıkları, OTS çıpa kanıtları. Çevrimdışı doğrulanır ve okunabilir. **Dosyaya sahip olmak sahiplik değildir:** güncel sahibi her zaman zincirdeki durum tablosu belirler. Dosya kopyası devir yetkisi vermez.
+- **Olay üretimi:** cüzdan olayı kurar, hashcash çözer (Go'da ~1–2 sn, tarayıcıda WASM ile birkaç sn), imzalar ve bir node'a gönderir. "Bedel" bilgisayar emeğidir.
+
+### 6.8 Görsel
+
+Görsel zincire girmez; olayda yalnızca `image_sha256` bulunur. Kimlik, **kullanıcının cüzdanındaki tam dosya baytlarının** SHA-256'sıdır. Dönüştürme (WebP, boyut, EXIF temizliği) **istemcide** yapılır; çünkü hash olaya imzalanmadan önce sabitlenmiş olmalıdır. Sınırlar (≤ 1 MiB, ≤ 2,5 MP, en uzun kenar ≤ 2400 px) **uygulama katmanıdır**, konsensüs değildir: fikrimdir.com blob deposu bu sınırlara uymayan görseli saklamaz, ama zincir yalnızca hash'e baktığı için başka node'lar farklı politika izleyebilir. Görselin kaybolması riski vardır (hash zincirde, baytlar değil); bu yüzden fikrimdir.com görselleri tutar, yedekler ve cüzdan paketi görseli içerir.
+
+### 6.9 Bitcoin çıpası (güvenlik katmanı)
+
+Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimestamps**'e gönderir. Kanıt (`.ots`) önce bekleyen, sonra Bitcoin'e sabitlenmiş olur ve `/anchors/<height>.ots` olarak yayımlanır, cüzdan paketlerine girer. Node'lar isteğe bağlı olarak çıpalı blokları **kontrol noktası** sayabilir: çıpalı bloğu içermeyen daha ağır bir zinciri reddeder (konsensüs değil, node politikasıdır, varsayılan açık). Ek isteğe bağlı bağımsız zaman otoritesi: RFC 3161 TSA.
+
+### 6.10 fikrimdir.com altyapı rolleri
+
+| Node | Rol |
+|---|---|
+| nodeDE | `fkmd` seed1 (herkese açık 7717, madencilik **kapalı**), site API, gezgin, web cüzdanı. RPC yalnızca localhost. |
+| node102 | `fkmd` seed2 (madencilik **kapalı**), blob deposu (görsel baytları), zincir arşivi |
+| node2 | Zincir veri dizininin ve blob'un restic yedeği (mevcut B' kanalı) |
+| **nodeL** (2 vCPU, 1 GB RAM + swap) | **Tek madenci (compute slave).** `fkmd` madencilik açık. 7717'yi dinlemez, seed'lere WG üzerinden (`10.10.0.21:7717`, `10.10.0.102:7717`) giden bağlantı kurar. Anahtar, cüzdan ve secret tutmaz. Düşerse blok üretilmez, durma kuralı zorluğu kolaylaştırır ve seed'lerden biri geçici olarak madenciliğe alınabilir. |
+
+`fikrimdir-ledger`, `fikrimdir-witness` ve ledger/witness anahtarları bu tasarımda **kullanılmaz** (tek yazıcı ve tanık kalktı, §13'te işaretli).
+
+### 6.11 Uygulama planı (Go)
+
+| Aşama | İçerik |
+|---|---|
+| 0 | Bu spesifikasyon, test vektörleri (olay, blok, Merkle, PoW) |
+| 1 | `chain/` Go kütüphanesi: serileştirme, doğrulama, durum tablosu, PoW, zorluk, reorg. Testnet |
+| 2 | `fkmd` node: P2P, mempool, depolama (yerel dizin), RPC, madencilik |
+| 3 | `fkm` cüzdan/madenci CLI; tarayıcı cüzdanı (WASM) |
+| 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
+| 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
+
+**Boyut (kaba):** olay ≈ 178 B gövde + 72 B (nonce, imza dahil 8+64) + metin; ortalama 2 KB'lık metinle 1 milyon olay ≈ 2–3 GB. En kötü durum (1 MiB gövde, her blok dolu) ≈ 52 GB/yıl, ama her olay hashcash ister, spam pahalıdır.
 
 ---
 
@@ -133,10 +256,10 @@ block: { height, prev_hash, merkle_root, ts, signer_pub, sig }   hash = SHA-256(
 | Hak | Fikir başına 1 görsel ❓ (kullanıcı başına 1 alternatifi açık karar) |
 | Kabul edilen türler | JPEG, PNG, WebP (dosya imzası kontrol edilir) |
 | Yükleme limiti | 8 MB dosya, en fazla 24 MP (decompression bomb koruması) |
-| Saklanan biçim | WebP, en fazla 1920×1080'e sığdırılmış (büyütme yok), kalite ~80 |
-| Hedef boyut | 150–400 KB. Sert üst sınır 1 MB (kalite kademeli düşürülür) |
+| Saklanan biçim | WebP, **≤ 2,5 MP ve en uzun kenar ≤ 2400 px** (büyütme yok, portre poster dahil), kalite ~80. Dönüştürme **istemcide** (§6.8) |
+| Hedef boyut | 150–400 KB. Sert üst sınır **1 MiB** (1.048.576 bayt), kalite kademeli düşürülür |
 | Gizlilik | EXIF ve metadata silinir |
-| Kimlik | Dönüştürülmüş dosyanın SHA-256'sı. Orijinal saklanmaz, kullanıcıya açıkça söylenir |
+| Kimlik | Kullanıcının imzaladığı tam dosya baytlarının SHA-256'sı (`image_sha256`, zincirde). Orijinal saklanmaz, kullanıcıya açıkça söylenir |
 | Depo | node102 `/mnt/data/media/fikrimdir/<sha256[0:2]>/<sha256>.webp` (✅ kök dizin hazır, boş) |
 | Servis | nodeDE üzerinden. `Cache-Control: public, immutable` |
 
@@ -157,7 +280,7 @@ block: { height, prev_hash, merkle_root, ts, signer_pub, sig }   hash = SHA-256(
 | Veri | Tier-1 node102 | Tier-2 node2 | RPO |
 |---|---|---|---|
 | PG (`pg_dump -Fc fikrimdir`) | saatlik 🔲 (mevcut 6 saatlik `projects.conf` işi ilk adım) | günlük, nodeDE'den (03:20 UTC) | ≤1 saat |
-| Zincir dosyaları | tanık anlık çeker + saatlik restic | günlük | ≤10 dakika |
+| Zincir dosyaları (`fkmd` veri dizini) | node102 seed2 anlık kopyası + saatlik restic | günlük | ≤10 dakika |
 | Görseller | PUT anında node102'ye yazılır | günlük, node102'den (`fikrimdir-backup-tier2` timer'ı, 03:50 UTC) | anında (tek kopya node102 + tier-2'ye kadar ≤24 saat) |
 | Yapılandırma (`.env`, nginx, systemd, imza anahtarı) | saatlik | günlük | ≤1 saat |
 
@@ -175,7 +298,7 @@ block: { height, prev_hash, merkle_root, ts, signer_pub, sig }   hash = SHA-256(
 | Kayıp | Kurtarma | Tahmini RTO |
 |---|---|---|
 | nodeDE | Repo + node102 (görseller, zincir) + PG restore (node102 veya node2) | birkaç saat |
-| node102 | Görseller ve zincir node2'den geri yüklenir, tanık yeniden kurulur | birkaç saat |
+| node102 | Görseller ve zincir node2'den geri yüklenir, `fkmd` yeniden kurulur ve ağdan senkronlanır | birkaç saat |
 | nodeDE + node102 | node2 restic reposu (parola ayrıca saklanır) | yarım gün |
 | nodeDE + node102 + node2 | Çıpalı zincir başlıkları dışarıda doğrulanabilir, içerik kaybolur | — |
 
@@ -198,7 +321,7 @@ block: { height, prev_hash, merkle_root, ts, signer_pub, sig }   hash = SHA-256(
 nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https://fikrimdir.com`). fikrimdir için ek metrikler (🔲):
 - Son başarılı yedek zamanı (tier-1, tier-2)
 - Damga kuyruğu uzunluğu ve en eski bekleyen kayıt yaşı
-- Tanık ile nodeDE arasındaki blok farkı (height gap)
+- nodeDE ve node102 `fkmd` arasındaki blok yüksekliği farkı (height gap), eş sayısı, mempool boyutu
 - Son OpenTimestamps onay zamanı
 - node102 `/mnt/data` doluluk oranı
 
@@ -218,7 +341,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 
 | # | Karar | Önerim |
 |---|---|---|
-| 1 | Zincirde yalnız hash mi, metin de mi? | Yalnız hash |
+| 1 | Zincirde yalnız hash mi, metin de mi? | **Verildi:** metin zincirde, herkese açık, kalıcı (§6). Gövde/hash ayrımı korunur, kaldırma uygulanmaz |
 | 2 | Görsel hakkı | **Verildi:** fikir başına 1 |
 | 3 | nodeDE ↔ node102 kanalı | **Verildi:** yeni WG peer'i (`scripts/wg_mesh_sync.sh`) |
 | 4 | node2 kanalı | **Verildi:** B' (WG IP'sinde append-only rest-server, SSH anahtarı yok) |
@@ -227,6 +350,16 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | 7 | Webroot sahipliği | `tucibeyin:2gai`, grup yazma (`bootstrap_nodeDE.sh` ayarlar, onayınızla) |
 | 8 | Yedek sıklığı | PG ve yapılandırma saatlik |
 | 9 | WG topolojisi | **Verildi:** A (gruplar + iki köprü: nodeMonitor, node2), §18 |
+| 10 | Veri modeli | **Verildi:** fikir varlık defteri, MINT/UPDATE/TRANSFER, UTXO benzeri (§6.2) |
+| 11 | Kullanıcı anahtarı | **Verildi:** ilk sürümde Ed25519, 24 kelimelik BIP-39 kurtarma (§6.7) |
+| 12 | Cüzdan dosyası | **Verildi:** tek dosya, çevrimdışı doğrulanır, sahiplik zincirden belirlenir |
+| 13 | İçerik denetimi ve kaldırma | **Verildi:** yok (serbest ortam), kaldırma uygulanmaz |
+| 14 | Ağ modeli | **Verildi:** izinsiz, dağınık, PoW (Argon2id), ödülsüz; fikrimdir.com ilk node ve seed (§6) |
+| 15 | Uygulama dili | **Verildi:** Go (node, cüzdan, madenci), site FastAPI |
+| 16 | Metin sınırı | **16 KiB UTF-8** (önerildi, onay bekliyor) |
+| 17 | Görsel sınırı | **≤ 1 MiB WebP, ≤ 2,5 MP, en uzun kenar ≤ 2400 px**; zincirde yalnızca hash (önerildi, onay bekliyor) |
+| 18 | Genesis mesajı ve Bitcoin referansı | ❓ lansman günü (§6.5) |
+| 19 | Ledger VPS | **Gerekmez** (tek yazıcı kalktı). İsteğe bağlı 3. seed/madenci |
 
 ---
 
@@ -238,11 +371,11 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | 1b | **nodeDE nginx izin listesi** (ÖNCE, `git pull`'dan önce): `nginx-fikrimdir.conf` canlıya uygulanır, `nginx -t` ve reload | `nginx-fikrimdir.conf` | ✅ canlıda uygulandı (2026-12-18); canlı dosyaya yalnızca son `location /` bloğu değiştirilerek yama yapıldı, `/api/` henüz yok |
 | 2 | nodeDE: dizinler, secret'lar, PG rolü ve db, `redis-fikrimdir`, unit kurulumu | `scripts/bootstrap_nodeDE.sh` | ✅ canlıda (2026-12-18): PG rol/db, `redis-fikrimdir` (ACL doğrulandı), unit'ler kurulu ama enable değil |
 | 3 | WG peer'leri nodeDE ↔ node102, nodeDE ↔ node2, node102 ↔ node2 (+ufw 8211, 8300, node2 `insert` 8200) | `scripts/wg_mesh_sync.sh` | ✅ canlıda (2026-12-18): 3 çift eşleşti, nodeMonitor `.99:3100` probu geçti, node2 `deny` kuralları `insert` ile önde |
-| 4 | node102: dizinler, tanık anahtarı, unit kurulumu (**ön koşul:** repo klonu) | `scripts/bootstrap_node102.sh` | 🔲 |
+| 4 | node102: dizinler ve blob/arşiv dizini (tanık kaldırıldı, bkz. §6.10). **Ön koşul** repo klonu ✅ | `scripts/bootstrap_node102.sh` | 🔲 witness bölümü yeniden düzenlenecek |
 | 5 | Secret aktarımı (boru) | `scripts/push_secrets_local.sh` (yerel `secrets.env` kaynak) | 🔲 kısmen: nodeDE ve node102 `/etc/fikrimdir` dosyaları yazıldı; node2 `restic.pass` (bakım) `sync_secrets.sh` ile bekliyor |
 | 6 | node2: WG IP'sinde append-only rest-server, htpasswd, unit'ler (SSH anahtarı yok) | `scripts/setup_node2_offsite.sh` | ✅ canlıda (2026-12-18): rest-server `10.10.0.2:8200`, kimliksiz 401 (nodeDE ve node102); bakım timer'ı ilk yedekten sonra |
-| 7 | Uygulama kodu: API, görsel pipeline, ledger, blob servisi (`services/blob`), tanık (`services/witness`) | `backend/`, `services/` | 🔲 yazılmadı |
-| 8 | Çıpalama worker'ı (OpenTimestamps, RFC 3161) | `backend/app/anchor/` | 🔲 |
+| 7 | Go zincir kütüphanesi ve node (`chain/`, `fkmd`, `fkm`) + FastAPI entegrasyonu + blob servisi (`services/blob`) | `chain/`, `backend/`, `services/` | 🔲 yazılmadı (spec v0.1 §6) |
+| 8 | Çıpa işi (OpenTimestamps, 144 blokta bir) | `chain/anchor/` | 🔲 |
 | 9 | Yedek: `projects.conf` güncelleme, tier-2 timer'ları, node2 bakım timer'ı, nodeMonitor metrikleri, restore tatbikatı | `nodeDE/systemd`, `node102/systemd`, `node2/systemd` | 🔲 |
 
 **Çalıştırma sırası:** 2 → 3 → 5 → 6 (3, node2'nin WG ve ufw'sini hazırlar; 6 öncesi 5 htpasswd için gerekli).
@@ -316,9 +449,9 @@ Secret'lar `scp` ile taşınmaz ve dosya olarak diske inmez: `scripts/sync_secre
 ## 17. systemd ve Yeniden Başlatma
 
 - Tüm servisler `User=tucibeyin`, `Restart=always`, `RestartSec=3` ve §4'teki sertleştirme ayarlarıyla çalışır.
-- Başlangıç sırası: `redis-fikrimdir` → `postgresql` → `fikrimdir-ledger` → `fikrimdir-api` → `fikrimdir-worker` (`After=` ve `Requires=` ile).
-- `fikrimdir-ledger` **tek örnek** çalışır (`ConditionPathExists` ve PG advisory lock). İki örnek asla çalıştırılmaz.
-- Restart sırası: önce `fikrimdir-api` ve `fikrimdir-worker`, `fikrimdir-ledger` yalnızca ledger kodu değiştiğinde. Ledger yeniden başlarken yazılmamış kayıtlar kuyrukta kalır, kayıp olmaz.
+- Başlangıç sırası: `redis-fikrimdir` → `postgresql` → `fkmd` → `fikrimdir-api` → `fikrimdir-worker` (`After=` ve `Requires=` ile).
+- `fkmd` bir makinede **tek örnek** çalışır (veri dizini kilidi). Ağda sınırsız örnek olabilir, bu tasarımın parçasıdır.
+- Restart sırası: önce `fikrimdir-api` ve `fikrimdir-worker`, `fkmd` yalnızca zincir kodu değiştiğinde. `fkmd` yeniden başlarken API'deki bekleyen olaylar yeniden gönderilir, kayıp olmaz.
 - Timer'lar: fikrimdir yedeği (saatlik), damga çıpalama (günlük), node102 tanığı (≈10 dakikada bir çekme).
 - Restart yetkisi `tucibeyin` sudo'sundadır. Servisler içeriden `systemctl` çağıramaz (`NoNewPrivileges`).
 

@@ -1,6 +1,6 @@
 # fikrimdir — Claude Çalışma Kılavuzu
 
-fikrimdir.com, kullanıcıların fikirlerini paylaştığı ve fikir metni ile görselinin **özel bir hash zinciriyle zaman damgalandığı** platformdur.
+fikrimdir.com, kullanıcıların fikirlerini paylaştığı ve fikir metninin **özel bir defterde (zincirde) zaman damgalı yazıldığı**, sahibinin cüzdan dosyasında durduğu, imzayla güncellenip devredilebildiği platformdur. Görsel zincirde hash olarak yer alır.
 Kullanıcı bize metin ve medya URL'leri besler, medya kendi yerinde kalır. Fikir başına 1 görsel biz saklarız.
 Stack: **FastAPI/Python 3.13**, **PostgreSQL 17**, **Redis 8**, **nginx**, **restic**.
 
@@ -18,7 +18,7 @@ deploy/scale/V1.0/
 ├── CLAUDE.md            ← bu kılavuz
 ├── cluster.yaml         ← topoloji (SSOT)
 ├── nodeDE/              ← systemd unit'leri, env/redis şablonları, tier-2 yedek scripti
-├── node102/             ← blob, tanık, tier-2 yedek unit'leri
+├── node102/             ← blob, tier-2 yedek unit'leri (witness unit'i artık kullanılmaz)
 ├── node2/               ← offsite rest-server ve bakım unit'leri
 ├── scripts/             ← bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local, gen_secrets_local, push_secrets_local (hepsi varsayılan DRY-RUN)
 └── fikrimdir-restart.sh, nginx-fikrimdir.conf
@@ -41,6 +41,7 @@ Mimari bir karar değiştiğinde **aynı değişiklikte** `01_architecture.md` v
 | nodeDE | `ssh nodeDE` | 10.10.0.21 | Ön yüz ve uygulama (nginx, FastAPI, PG, Redis, ledger, worker) |
 | node102 | `ssh node102` | 10.10.0.102 | Görseller, zincir tanığı, tier-1 yedek |
 | node2 | `ssh node2` | 10.10.0.2 | Tier-2 offsite yedek (RAID-1). **teqlif prod node'u** |
+| nodeL | `ssh nodeL` | 🔲 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | `ssh nodeMonitor` | 10.10.0.99 | İzleme |
 
 **node101 teqlif'indir.** fikrimdir ile ilgisi yoktur, buna dokunulmaz.
@@ -54,7 +55,7 @@ Repo yolu nodeDE'de `/var/www/fikrimdir.com`.
 - **Yazılım düzeyi: kimlik `fikrimdir`'dir.** PG rolü ve veritabanı `fikrimdir`, Redis ACL kullanıcısı `fikrimdir` (özel örnek `redis-fikrimdir`, unix socket).
 - `tucibeyin` şifresiz sudo yetkilidir. Bu yüzden fikrimdir systemd unit'lerinde `NoNewPrivileges=true`, `ProtectSystem=strict`, `ProtectHome=true`, `PrivateTmp=true`, `ReadWritePaths=` ve `MemoryMax=` zorunludur.
 
-Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fikrimdir-worker`, `fikrimdir-ledger`, `redis-fikrimdir`. Secret dizini `/etc/fikrimdir/` (`tucibeyin`, 700; `fikrimdir.env`, `*.pass`, anahtarlar). Webroot'ta secret tutulmaz. Backup repo adı `fikrimdir-restic` (node2) ve `fikrimdir` (node102).
+Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fikrimdir-worker`, `fkmd` (zincir node'u, `01_architecture.md` §6), `redis-fikrimdir`. Secret dizini `/etc/fikrimdir/` (`tucibeyin`, 700; `fikrimdir.env`, `*.pass`, anahtarlar). Webroot'ta secret tutulmaz. Backup repo adı `fikrimdir-restic` (node2) ve `fikrimdir` (node102).
 
 ---
 
@@ -103,20 +104,23 @@ Tüm `scripts/*.sh` **varsayılan olarak dry-run**'dır, `--apply` olmadan hiçb
 
 ## Zincir Değişmezleri (bozulmaz)
 
-1. **Zincirde yalnızca hash vardır.** Fikir metni, görsel ve kişisel veri zincire yazılmaz (KVKK silme hakkı).
-2. **Append-only:** Blok ve kayıt güncellenmez, silinmez. Düzeltme yeni kayıtla yapılır.
-3. **Tek yazıcı** (`fikrimdir-ledger`) ve PG advisory lock. Çift yazıcı fork üretir.
-4. **Kanonik serileştirme** sabittir. Format değişikliği sürüm alanıyla yapılır, eski bloklar yeniden hesaplanmaz.
-5. **Tanık çeker, nodeDE itmez.** node102 blokları kendisi alır ve doğrular. Fork görürse reddedip alarm verir.
-6. **İmza anahtarı repoda yoktur** (`/etc/fikrimdir/ledger_ed25519`, chmod 600).
-7. Dış çıpa (OpenTimestamps ve RFC 3161) tek başına yeterli sayılmaz ama silinmez. Çıpa kanıtları saklanır.
-8. Dil kuralı: sistem bir **varlık ve zaman kanıtı** üretir. Yasal patent tescili gibi sunulmaz.
+Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_architecture.md` §6: protokol spesifikasyonu, tek kaynak). Uygulama **Go** (`chain/`, `fkmd`, `fkm`).
+
+1. **Metin zincirdedir, görsel yoktur.** Metin olayın gövdesinde taşınır, herkese açık ve kalıcıdır, üst sınır **16 KiB UTF-8**. Görsel zincire yazılmaz, yalnızca `image_sha256` yazılır. Kaldırma uygulanmaz.
+2. **Gövde ve hash ayrıktır:** `event_id` ve Merkle yaprağı yalnızca `text_sha256`'yı içerir, metin baytlarını değil. Bu ayrım bozulmaz.
+3. **Append-only ve çıktı kuralı:** Blok ve olay güncellenmez, silinmez. Güncelleme ve devir, fikrin güncel başını harcayan yeni olaydır (`MINT`, `UPDATE`, `TRANSFER`). Harcanmış çıktıyı tekrar harcayan olay geçersizdir.
+4. **Kimlik kullanıcının anahtarıdır:** her olay `owner_sig` (Ed25519, katı doğrulama) ve hashcash taşır. Sunucuda kullanıcı özel anahtarı tutulmaz. Cüzdan dosyasına sahip olmak sahiplik değildir, güncel sahibi zincirdeki durum belirler.
+5. **Tek yazıcı yoktur.** Herkes node ve madenci olabilir. fikrimdir.com ağın sahibi değil, seed node'u ve ilk madencisidir. Ödül ve token yoktur.
+6. **Kanonik serileştirme ve parametreler sabittir** (spec §6.1, §6.2). Değişiklik `version` alanı ve yeni spec sürümüyle yapılır, eski bloklar yeniden hesaplanmaz. Test vektörleri olmadan konsensüs koduna dokunulmaz.
+7. **Bitcoin çıpası** (OpenTimestamps, 144 blokta bir) güvenlik katmanıdır, silinmez. Çıpa kanıtları saklanır ve cüzdan paketine girer.
+8. **Anahtar dosyaları ve kurtarma ifadeleri repoda ve sunucuda yoktur.** (`ledger_ed25519` ve `witness_ed25519` eski tasarımdandır, kullanılmaz.)
+9. Dil kuralı: sistem **kayıtlı sahiplik ve zaman kaydı** üretir. Yasal patent tescili, telif veya mülkiyet devri gibi sunulmaz ("zincirde kayıtlı sahip" denir).
 
 ---
 
 ## Görsel Kuralları
 
-Fikir başına 1 görsel. Girdi 8 MB ve 24 MP üstünde reddedilir. Sadece JPEG/PNG/WebP (dosya imzasıyla). Worker'da WebP'ye, en fazla 1920×1080'e (büyütmeden) dönüştürülür, EXIF silinir, sert üst sınır 1 MB. Kimlik dönüştürülmüş dosyanın SHA-256'sıdır. Orijinal saklanmaz. Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
+Fikir başına 1 görsel, zincirde yalnızca SHA-256'sı durur. **Dönüştürme istemcide yapılır:** JPEG/PNG/WebP girdi, çıktı WebP **≤ 1 MiB, ≤ 2,5 MP, en uzun kenar ≤ 2400 px**, EXIF silinir. Kimlik, kullanıcının imzaladığı tam dosya baytlarının SHA-256'sıdır. Blob deposu bu sınırlara uymayan görseli saklamaz (uygulama katmanı kuralı, konsensüs değil). Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
 
 ---
 
@@ -128,4 +132,4 @@ Doküman ve commit mesajları **Türkçe**dir. Commit biçimi mevcut geçmiştek
 
 ## Bu Aşamada Henüz Uygulanmamış Olanlar
 
-Repoda şablonlar ve scriptler hazır ama **canlıda çalıştırılmadı**: fikrimdir PG rolü ve DB, `redis-fikrimdir`, unit'ler, `/api` nginx proxy bloğu, nodeDE ↔ node102 WG peer'i, node2 offsite servisi. **Henüz yazılmadı:** `backend/` (API, görsel pipeline, ledger), `services/blob`, `services/witness`, çıpalama worker'ı. Verilen kararlar: WG topolojisi A (gruplar + nodeMonitor/node2 köprüleri), node2 kanalı B' (WG IP'sinde append-only rest-server, SSH anahtarı yok), fikir başına 1 görsel. Kalan açık kararlar `01_architecture.md` §12'dedir. Uygulama sırası ve her adımın durumu §13'tedir, bir adım canlıya alınınca orası güncellenir.
+**Canlıda (2026-12-18):** nginx izin listesi, nodeDE `bootstrap` (PG rolü/DB `fikrimdir`, `redis-fikrimdir`, unit'ler kurulu ama enable değil), WG mesh (nodeDE, node102, node2), node2 offsite rest-server, node102 klonu. **Henüz yok:** zincir protokolü kodu (Go: `chain/`, `fkmd`, `fkm`), site API (`backend/`), blob servisi, çıpa işi, `/api` nginx proxy bloğu, 7717/tcp ufw açılışı (nodeDE seed). Protokol spesifikasyonu v0.1 taslaktır (`01_architecture.md` §6), onay bekleyen kararlar §12'dedir (metin ve görsel sınırları, genesis mesajı). Verilen kararlar: izinsiz PoW defteri, Go, WG topolojisi A, node2 kanalı B', fikir başına 1 görsel. Uygulama sırası ve durum §13'tedir, bir adım canlıya alınınca orası güncellenir.
