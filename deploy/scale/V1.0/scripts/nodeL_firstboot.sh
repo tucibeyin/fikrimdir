@@ -19,6 +19,7 @@ if step "paketler: sudo, openssh-server, ufw (yoksa)"; then
 fi
 if step "hostname=$HOST; grup 2gai; kullanıcılar tucibeyin (grup 2gai'de) ve 2gai"; then
   hostnamectl set-hostname "$HOST"
+  grep -q "127.0.1.1 $HOST" /etc/hosts || echo "127.0.1.1 $HOST" >> /etc/hosts
   getent group 2gai >/dev/null || groupadd 2gai
   id tucibeyin >/dev/null 2>&1 || useradd -m -s /bin/bash tucibeyin
   id 2gai >/dev/null 2>&1 || useradd -m -s /bin/bash -g 2gai 2gai
@@ -47,8 +48,8 @@ if step "dizin düzeni (node1/node2 gibi): /project/fikrimdir/{data,config,logs}
   install -d -m 750 -o tucibeyin -g tucibeyin /project/fikrimdir/config
   install -d -m 2775 -o tucibeyin -g 2gai /var/lib/fikrimdir 2>/dev/null || true
 fi
-if step "sshd sertleştirme: root girişi KAPALI, parola KAPALI, yalnız tucibeyin ve 2gai (drop-in 00-nodeL.conf)"; then
-  cat > /etc/ssh/sshd_config.d/00-nodeL.conf <<'SSHD'
+if step "sshd sertleştirme: root girişi KAPALI, parola KAPALI, yalnız tucibeyin ve 2gai (drop-in 00-0-nodeL.conf, sağlayıcının 00-deluxhost-root-password.conf dosyasından önce okunur)"; then
+  cat > /etc/ssh/sshd_config.d/00-0-nodeL.conf <<'SSHD'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -56,6 +57,10 @@ PubkeyAuthentication yes
 AllowUsers tucibeyin 2gai
 SSHD
   sshd -t
+  EFF="$(sshd -T)"   # önce değişkene al: 'grep -q' erken çıkınca pipefail SIGPIPE'ı hata sayar
+  if ! grep -qx 'permitrootlogin no' <<<"$EFF" || ! grep -qx 'passwordauthentication no' <<<"$EFF"; then
+    echo "HATA: etkin ayar sertleştirmeyi yansıtmıyor (başka bir drop-in öne geçiyor), geri alınıyor"; rm -f /etc/ssh/sshd_config.d/00-0-nodeL.conf; exit 1
+  fi
   systemctl reload ssh 2>/dev/null || systemctl reload sshd
   passwd -l root >/dev/null
   echo "  sshd etkin ayarlar:"; sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication|allowusers) '

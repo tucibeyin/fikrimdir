@@ -41,7 +41,7 @@ Mimari bir karar değiştiğinde **aynı değişiklikte** `01_architecture.md` v
 | nodeDE | `ssh nodeDE` | 10.10.0.21 | Ön yüz ve uygulama (nginx, FastAPI, PG, Redis, ledger, worker) |
 | node102 | `ssh node102` | 10.10.0.102 | Görseller, zincir tanığı, tier-1 yedek |
 | node2 | `ssh node2` | 10.10.0.2 | Tier-2 offsite yedek (RAID-1). **teqlif prod node'u** |
-| nodeL | `ssh nodeL` | 🔲 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
+| nodeL | `ssh nodeL` | 10.10.0.104 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | `ssh nodeMonitor` | 10.10.0.99 | İzleme |
 
 **node101 teqlif'indir.** fikrimdir ile ilgisi yoktur, buna dokunulmaz.

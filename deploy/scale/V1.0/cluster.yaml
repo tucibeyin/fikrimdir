@@ -53,9 +53,9 @@ nodes:
     clients: [nodeDE, node102]   # WG üzerinden, ufw insert: yalnız 8200/tcp
   nodeL:
     role: miner-compute          # yalnızca madencilik; node102/nodeDE'de madencilik kapalı
-    status: planned              # IP ve WG atanınca doldurulur
-    wg_ip: null
-    public_ip: null
+    status: wg-ready             # WG ve ufw hazır (2026-12-18), fkmd henüz yok
+    wg_ip: 10.10.0.104
+    public_ip: 148.135.207.239
     ssh: {alias: nodeL, user: tucibeyin, key: "~/.ssh/nodeL"}
     layout: /project/fikrimdir/{data,config,logs}   # node1/node2 düzeni
     services:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # wg_mesh_sync.sh — A topolojisi: "projeler" grubu iç mesh'i + node2 köprüsü (YERELDEN çalışır)
 # Kullanım: bash wg_mesh_sync.sh [--apply]
-# Bugünkü çiftler: nodeDE<->node102, nodeDE<->node2, node102<->node2. Yeni node eklemek = NODES/PAIRS/SVC'ye satır.
+# Bugünkü çiftler: nodeDE<->node102, nodeDE<->node2, node102<->node2, nodeL<->nodeDE, nodeL<->node102 (nodeL madenci: seed'lere 7717). Yeni node eklemek = NODES/PAIRS/SVC'ye satır.
 # DEĞİŞMEZLER (CLAUDE.md): yalnız EKLER; AllowedIPs /32; mevcut peer ve ufw kurallarına (özellikle 10.10.0.99) dokunmaz;
 #   her değişiklikte nodeMonitor probu, başarısızsa o node'daki değişiklik GERİ ALINIR.
 set -euo pipefail
@@ -12,11 +12,13 @@ NODES=(
   "nodeDE|nodeDE|10.10.0.21|31.56.7.48|51820|tcp"
   "node102|node102|10.10.0.102|195.206.234.5|51820|tcp"
   "node2|node2|10.10.0.2|135.125.223.43|51820|hs"
+  "nodeL|nodeL|10.10.0.104|148.135.207.239|51820|tcp"
 )
-PAIRS=("nodeDE node102" "nodeDE node2" "node102 node2")
+PAIRS=("nodeDE node102" "nodeDE node2" "node102 node2" "nodeDE nodeL" "node102 nodeL")   # nodeL yalnız seed'lere bağlanır (node2 ile eşleşmez)
 # svc: "<host> <peer>" -> TCP portu (host'un peer'den kabul edeceği). 0 = yok
 declare -A SVC=( ["nodeDE node102"]="$LEDGER_EXPORT_PORT" ["node102 nodeDE"]="$BLOB_PORT"
-                 ["node2 nodeDE"]="$NODE2_REST_PORT" ["node2 node102"]="$NODE2_REST_PORT" )
+                 ["node2 nodeDE"]="$NODE2_REST_PORT" ["node2 node102"]="$NODE2_REST_PORT"
+                 ["nodeDE nodeL"]="$FKM_P2P_PORT" ["node102 nodeL"]="$FKM_P2P_PORT" )
 
 field() { local n="$1" i="$2" row; for row in "${NODES[@]}"; do IFS='|' read -ra f <<<"$row"; [[ "${f[0]}" == "$n" ]] && { echo "${f[$i]}"; return; }; done; die "bilinmeyen node: $n"; }
 pubkey() { ssh -o BatchMode=yes "$(field "$1" 1)" 'sudo wg show wg0 public-key'; }
@@ -70,9 +72,13 @@ echo "OK: $peername"
 REMOTE
 }
 
-for pr in "${PAIRS[@]}"; do read -r a b <<<"$pr"; add_peer "$a" "$b"; add_peer "$b" "$a"; done
+# ONLY=<node> verilirse yalnız o node'u içeren çiftler işlenir (ör. ONLY=nodeL bash wg_mesh_sync.sh --apply)
+for pr in "${PAIRS[@]}"; do
+  [[ -z "${ONLY:-}" || " $pr " == *" $ONLY "* ]] || continue
+  read -r a b <<<"$pr"; add_peer "$a" "$b"; add_peer "$b" "$a"
+done
 
 if step "doğrulama: el sıkışmalar ve nodeMonitor erişimi"; then
   sleep 5
-  for n in nodeDE node102 node2; do echo "== $n"; ssh -o BatchMode=yes "$(field "$n" 1)" 'sudo wg show wg0 latest-handshakes | awk "{print \$1, (\$2>0 ? systime()-\$2 \"s önce\" : \"hiç\")}" | head -20' || true; done
+  for n in nodeDE node102 node2 nodeL; do echo "== $n"; ssh -o BatchMode=yes "$(field "$n" 1)" 'sudo wg show wg0 latest-handshakes | awk "{print \$1, (\$2>0 ? systime()-\$2 \"s önce\" : \"hiç\")}" | head -20' || true; done
 fi

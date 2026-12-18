@@ -25,7 +25,7 @@ fikrimdir, kullanıcıların fikirlerini paylaştığı ve fikirlerin **blockcha
 | **nodeDE** | 10.10.0.21 | 31.56.7.48 | Almanya | 3 vCPU, 3.8 GB RAM, 59 GB disk | Ön yüz ve uygulama (Cloudflare'ın baktığı tek origin) |
 | **node102** | 10.10.0.102 | 195.206.234.5 | DELUXHOST NL | 2 vCPU, 2.9 GB RAM, 1 TB HDD (`/mnt/data`) | Veri deposu: görseller, zincir tanığı, tier-1 yedek |
 | **node2** | 10.10.0.2 | 135.125.223.43 | OVH Saarbrücken | 8 çekirdek, 31 GB RAM, 2×3.6 TB HDD RAID-1 | Tier-2 offsite yedek (teqlif'in prod node'u, paylaşımlı) |
-| **nodeL** | 🔲 atanacak | 🔲 | nodeDE/node102 ile aynı sağlayıcı | 2 vCPU, 1 GB RAM + swap, 20 GB NVMe | **Madenci (compute node'u)**: yalnızca CPU, dışarı bağlanır, port açmaz (§6.10). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
+| **nodeL** | 10.10.0.104 ✅ | 148.135.207.239 | nodeDE/node102 ile aynı sağlayıcı | 1 vCPU (2'ye çıkacak), 1 GB RAM + 2 GB swap, 20 GB NVMe, Debian 13, KVM | **Madenci (compute node'u)**: yalnızca CPU, dışarı bağlanır, port açmaz (§6.10). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | 10.10.0.99 | 94.16.105.135 | Netcup | — | Prometheus, Loki, Uptime Kuma |
 | 2gAI | — | — | — | — | WG üzerinden node'lara erişen yönetim ajanı |
 
