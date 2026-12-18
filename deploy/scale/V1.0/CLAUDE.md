@@ -67,7 +67,7 @@ Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fikrimdir-worker`
 4. fikrimdir-restart (yeni sürümde migration, sağlık kontrolü ve rollback içerir)
 ```
 
-**ÖNCE nginx izin listesi:** nodeDE'de webroot bir git checkout'udur. Canlı nginx'te `fikrimdir-allowlist-v1` işaretçisi yoksa nodeDE'de `git pull` veya `fikrimdir-restart` çalıştırılmaz (deploy/, backend/, *.md internetten okunur hale gelir). Detay: `01_architecture.md` §9-7 ve §11.
+**nginx izin listesi (canlıda uygulandı, 2026-12-18):** nodeDE'de webroot bir git checkout'udur. Canlı nginx'te `fikrimdir-allowlist-v1` işaretçisi yoksa nodeDE'de `git pull` veya `fikrimdir-restart` çalıştırılmaz (deploy/, backend/, *.md internetten okunur hale gelir). Detay: `01_architecture.md` §9-7 ve §11.
 
 **SCP YASAK.** İstisnalar: (1) git'e girmeyen secret'lar, bunlar `scripts/sync_secrets.sh` ile ssh borusundan taşınır, ekrana yazılmaz ve diske inmez; (2) node2'de repo klonu olmadığı için `node2/systemd/*` unit'leri, commit edilmiş halleriyle `setup_node2_offsite.sh` tarafından kurulur. Config dosyaları repodan `git pull` ile gelir. Canlı config'de secret varsa dosya baştan yazılmaz, `sed` ile yalnızca değişen satır güncellenir.
 
@@ -127,4 +127,4 @@ Doküman ve commit mesajları **Türkçe**dir. Commit biçimi mevcut geçmiştek
 
 ## Bu Aşamada Henüz Uygulanmamış Olanlar
 
-Repoda şablonlar ve scriptler hazır ama **canlıda çalıştırılmadı**: fikrimdir PG rolü ve DB, `redis-fikrimdir`, unit'ler, `/api` nginx proxy, nodeDE ↔ node102 WG peer'i, node2 offsite servisi. **Henüz yazılmadı:** `backend/` (API, görsel pipeline, ledger), `services/blob`, `services/witness`, çıpalama worker'ı. Verilen kararlar: WG topolojisi A (gruplar + nodeMonitor/node2 köprüleri), node2 kanalı B' (WG IP'sinde append-only rest-server, SSH anahtarı yok), fikir başına 1 görsel. Kalan açık kararlar `01_architecture.md` §12'dedir. Uygulama sırası ve her adımın durumu §13'tedir, bir adım canlıya alınınca orası güncellenir.
+Repoda şablonlar ve scriptler hazır ama **canlıda çalıştırılmadı**: fikrimdir PG rolü ve DB, `redis-fikrimdir`, unit'ler, `/api` nginx proxy bloğu, nodeDE ↔ node102 WG peer'i, node2 offsite servisi. **Henüz yazılmadı:** `backend/` (API, görsel pipeline, ledger), `services/blob`, `services/witness`, çıpalama worker'ı. Verilen kararlar: WG topolojisi A (gruplar + nodeMonitor/node2 köprüleri), node2 kanalı B' (WG IP'sinde append-only rest-server, SSH anahtarı yok), fikir başına 1 görsel. Kalan açık kararlar `01_architecture.md` §12'dedir. Uygulama sırası ve her adımın durumu §13'tedir, bir adım canlıya alınınca orası güncellenir.

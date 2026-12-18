@@ -209,7 +209,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 - nodeDE'deki diğer servisler `tucibeyin` ile çalışır ve bu hesap şifresiz sudo'ya sahiptir. Biri ele geçirilirse sunucu root'a düşer (fikrimdir bu riski §4'teki sertleştirmeyle azaltır, diğer projelere dokunmayız).
 - node102 80/443 portları açık ama yalnızca nginx varsayılan sayfasını sunuyor. Kullanılmıyorsa kapatılabilir.
 - node2'deki thevetaris SFTP anahtarının `from=` kısıtı yok ve append-only değil (§8-A). fikrimdir kapsamında değil, ayrıca ele alınmalı.
-- **Mevcut açık (2026-12-18 testi):** `https://fikrimdir.com/deploy/cluster.yaml`, `/deploy/fikrimdir-restart.sh` ve `/deploy/nginx-fikrimdir.conf` şu an herkese açık (HTTP 200). `cluster.yaml` içinde nodeDE'nin gerçek IP'si (`31.56.7.48`) yazdığı için Cloudflare'ın arkasındaki origin IP'si de ifşa oluyor. `.git` 403 ile korunuyor. Düzeltme: §9-7'deki izin listesi (repoda hazır, canlıda uygulanmadı). **nodeDE'de izin listesi uygulanmadan `git pull` veya `fikrimdir-restart` çalıştırılmamalı**, yoksa bu dokümanlar da açığa çıkar.
+- **Kapatıldı (2026-12-18):** `/deploy/*` dosyaları internetten okunabiliyordu (`cluster.yaml` origin IP'yi ifşa ediyordu). Canlı nginx'e izin listesi eklendi, bu yollar artık 404, `.git` 403. Yedek: nodeDE `/var/backups/fikrimdir-nginx/`. **Dikkat:** `nodeDE-provision-site` fikrimdir için yeniden çalıştırılırsa dosya yeniden üretilir ve izin listesi kaybolabilir, işaretçi `fikrimdir-allowlist-v1` kontrol edilmelidir. Canlı dosyanın `/api/` bloğu backend yayına girince eklenir.
 - nodeDE'de `/var/www/fikrimdir.com` sahibi `2gai`. Uygulama `tucibeyin` ile çalışacağı için sahiplik ve grup izinleri düzenlenmeli ❓.
 
 ---
@@ -235,7 +235,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | # | Adım | Dosya | Durum |
 |---|---|---|---|
 | 1 | Repo şablonları, unit'ler, scriptler | bu dizin | ✅ hazır (commit bekliyor) |
-| 1b | **nodeDE nginx izin listesi** (ÖNCE, `git pull`'dan önce): `nginx-fikrimdir.conf` canlıya uygulanır, `nginx -t` ve reload | `nginx-fikrimdir.conf` | 🔲 test edildi (geçici nginx), canlıda uygulanmadı |
+| 1b | **nodeDE nginx izin listesi** (ÖNCE, `git pull`'dan önce): `nginx-fikrimdir.conf` canlıya uygulanır, `nginx -t` ve reload | `nginx-fikrimdir.conf` | ✅ canlıda uygulandı (2026-12-18); canlı dosyaya yalnızca son `location /` bloğu değiştirilerek yama yapıldı, `/api/` henüz yok |
 | 2 | nodeDE: dizinler, secret'lar, PG rolü ve db, `redis-fikrimdir`, unit kurulumu | `scripts/bootstrap_nodeDE.sh` | 🔲 canlıda çalıştırılmadı |
 | 3 | WG peer'leri nodeDE ↔ node102, nodeDE ↔ node2, node102 ↔ node2 (+ufw 8211, 8300, node2 `insert` 8200) | `scripts/wg_mesh_sync.sh` | 🔲 |
 | 4 | node102: dizinler, tanık anahtarı, unit kurulumu (**ön koşul:** repo klonu) | `scripts/bootstrap_node102.sh` | 🔲 |
