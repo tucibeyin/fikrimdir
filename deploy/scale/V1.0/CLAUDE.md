@@ -67,6 +67,8 @@ Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fikrimdir-worker`
 4. fikrimdir-restart (yeni sürümde migration, sağlık kontrolü ve rollback içerir)
 ```
 
+**ÖNCE nginx izin listesi:** nodeDE'de webroot bir git checkout'udur. Canlı nginx'te `fikrimdir-allowlist-v1` işaretçisi yoksa nodeDE'de `git pull` veya `fikrimdir-restart` çalıştırılmaz (deploy/, backend/, *.md internetten okunur hale gelir). Detay: `01_architecture.md` §9-7 ve §11.
+
 **SCP YASAK.** İstisnalar: (1) git'e girmeyen secret'lar, bunlar `scripts/sync_secrets.sh` ile ssh borusundan taşınır, ekrana yazılmaz ve diske inmez; (2) node2'de repo klonu olmadığı için `node2/systemd/*` unit'leri, commit edilmiş halleriyle `setup_node2_offsite.sh` tarafından kurulur. Config dosyaları repodan `git pull` ile gelir. Canlı config'de secret varsa dosya baştan yazılmaz, `sed` ile yalnızca değişen satır güncellenir.
 
 ---

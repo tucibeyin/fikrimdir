@@ -189,6 +189,7 @@ block: { height, prev_hash, merkle_root, ts, signer_pub, sig }   hash = SHA-256(
 4. Görsel dönüştürme worker'da yapılır (API sürecinde değil), piksel limitiyle.
 5. Tüm secret'lar chmod 600, repoda yok. `.env` ve imza anahtarı yalnızca yedeğin restic şifrelemesiyle dışarı çıkar.
 6. SSH key-only. Yeni anahtarlar `from=` ve `restrict` ile sınırlandırılır.
+7. **Webroot izin listesi:** nginx kökü (`/var/www/fikrimdir.com`) bir git checkout'udur. Bu yüzden nginx yalnızca bilinen yolları sunar (`/`, `/index.html`, `/favicon.svg`, `/robots.txt`, `/sitemap.xml`, `/assets/`, `/api/`), gerisi 404'tür (`nginx-fikrimdir.conf`). Aksi halde `deploy/`, `backend/`, `.git` ve `*.md` (topoloji, IP'ler, portlar) internetten okunabilir. `fikrimdir-restart.sh` canlı nginx'te `fikrimdir-allowlist-v1` işaretçisi yoksa dağıtımı reddeder.
 
 ---
 
@@ -208,7 +209,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 - nodeDE'deki diğer servisler `tucibeyin` ile çalışır ve bu hesap şifresiz sudo'ya sahiptir. Biri ele geçirilirse sunucu root'a düşer (fikrimdir bu riski §4'teki sertleştirmeyle azaltır, diğer projelere dokunmayız).
 - node102 80/443 portları açık ama yalnızca nginx varsayılan sayfasını sunuyor. Kullanılmıyorsa kapatılabilir.
 - node2'deki thevetaris SFTP anahtarının `from=` kısıtı yok ve append-only değil (§8-A). fikrimdir kapsamında değil, ayrıca ele alınmalı.
-- Mevcut repo içeriği `deploy/` kökünden `deploy/scale/V1.0/`'a taşınmış, değişiklik henüz commit edilmemiş.
+- **Mevcut açık (2026-12-18 testi):** `https://fikrimdir.com/deploy/cluster.yaml`, `/deploy/fikrimdir-restart.sh` ve `/deploy/nginx-fikrimdir.conf` şu an herkese açık (HTTP 200). `cluster.yaml` içinde nodeDE'nin gerçek IP'si (`31.56.7.48`) yazdığı için Cloudflare'ın arkasındaki origin IP'si de ifşa oluyor. `.git` 403 ile korunuyor. Düzeltme: §9-7'deki izin listesi (repoda hazır, canlıda uygulanmadı). **nodeDE'de izin listesi uygulanmadan `git pull` veya `fikrimdir-restart` çalıştırılmamalı**, yoksa bu dokümanlar da açığa çıkar.
 - nodeDE'de `/var/www/fikrimdir.com` sahibi `2gai`. Uygulama `tucibeyin` ile çalışacağı için sahiplik ve grup izinleri düzenlenmeli ❓.
 
 ---
@@ -234,6 +235,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | # | Adım | Dosya | Durum |
 |---|---|---|---|
 | 1 | Repo şablonları, unit'ler, scriptler | bu dizin | ✅ hazır (commit bekliyor) |
+| 1b | **nodeDE nginx izin listesi** (ÖNCE, `git pull`'dan önce): `nginx-fikrimdir.conf` canlıya uygulanır, `nginx -t` ve reload | `nginx-fikrimdir.conf` | 🔲 test edildi (geçici nginx), canlıda uygulanmadı |
 | 2 | nodeDE: dizinler, secret'lar, PG rolü ve db, `redis-fikrimdir`, unit kurulumu | `scripts/bootstrap_nodeDE.sh` | 🔲 canlıda çalıştırılmadı |
 | 3 | WG peer'leri nodeDE ↔ node102, nodeDE ↔ node2, node102 ↔ node2 (+ufw 8211, 8300, node2 `insert` 8200) | `scripts/wg_mesh_sync.sh` | 🔲 |
 | 4 | node102: dizinler, tanık anahtarı, unit kurulumu (**ön koşul:** repo klonu) | `scripts/bootstrap_node102.sh` | 🔲 |

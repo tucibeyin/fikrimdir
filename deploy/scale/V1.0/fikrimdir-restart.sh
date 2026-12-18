@@ -32,6 +32,13 @@ if [[ -n "$(git status --porcelain)" ]]; then
     fi
 fi
 
+# 2b. GÜVENCE: webroot bir git checkout'udur. nginx izin listesi (nginx-fikrimdir.conf) canlıda yoksa
+#     deploy/, backend/, *.md (mimari, IP'ler) internetten okunabilir olur. Bu durumda dağıtım reddedilir.
+if ! grep -q 'fikrimdir-allowlist-v1' /etc/nginx/sites-enabled/fikrimdir.com 2>/dev/null; then
+    log "HATA: canlı nginx'te izin listesi (fikrimdir-allowlist-v1) yok. Önce deploy/scale/V1.0/nginx-fikrimdir.conf'u uygulayın."
+    exit 1
+fi
+
 # 3. Güncelle (geri alma noktası kaydedilir)
 PREV="$(git rev-parse HEAD)"
 git fetch origin "$BRANCH"
