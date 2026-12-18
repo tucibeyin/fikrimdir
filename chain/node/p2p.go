@@ -1,0 +1,430 @@
+package node
+
+import (
+	"bytes"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/binary"
+	"errors"
+	"io"
+	"net"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/tucibeyin/fikrimdir/chain"
+)
+
+const (
+	protoVersion  = 1
+	maxPayload    = chain.MaxBlockBody + 1024
+	maxInv        = 500
+	maxAddrs      = 100
+	maxInbound    = 64
+	maxOutbound   = 8
+	maxOrphans    = 100
+	banThreshold  = 100
+	handshakeWait = 10 * time.Second
+	idleTimeout   = 5 * time.Minute
+	pingEvery     = 2 * time.Minute
+	byteBudget    = 2 << 20 // peer başına saniyede ortalama bayt hakkı (üst sınır 8 MiB burst)
+)
+
+const (
+	invEvent = 1
+	invBlock = 2
+)
+
+type frame struct {
+	cmd     string
+	payload []byte
+}
+
+func writeFrame(w io.Writer, magic [4]byte, cmd string, payload []byte) error {
+	hdr := make([]byte, 24)
+	copy(hdr, magic[:])
+	copy(hdr[4:16], cmd)
+	binary.BigEndian.PutUint32(hdr[16:], uint32(len(payload)))
+	sum := sha256.Sum256(payload)
+	copy(hdr[20:], sum[:4])
+	_, err := w.Write(append(hdr, payload...))
+	return err
+}
+
+func readFrame(r io.Reader, magic [4]byte) (*frame, error) {
+	hdr := make([]byte, 24)
+	if _, err := io.ReadFull(r, hdr); err != nil {
+		return nil, err
+	}
+	if !bytes.Equal(hdr[:4], magic[:]) {
+		return nil, errors.New("yanlış ağ sihirli baytı")
+	}
+	n := binary.BigEndian.Uint32(hdr[16:])
+	if n > maxPayload {
+		return nil, errors.New("çerçeve çok büyük")
+	}
+	p := make([]byte, n)
+	if _, err := io.ReadFull(r, p); err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(p)
+	if !bytes.Equal(sum[:4], hdr[20:24]) {
+		return nil, errors.New("sağlama toplamı hatalı")
+	}
+	return &frame{cmd: strings.TrimRight(string(hdr[4:16]), "\x00"), payload: p}, nil
+}
+
+type peer struct {
+	n       *Node
+	conn    net.Conn
+	addr    string // eşin dinleme adresi (biliniyorsa)
+	inbound bool
+	out     chan *frame
+	done    chan struct{}
+	once    sync.Once
+
+	mu       sync.Mutex
+	ban      int
+	height   uint32
+	nonce    uint64
+	ready    bool
+	budget   float64
+	lastFill time.Time
+	tail     chain.Hash // son istenen blok toplu işinin son kimliği
+	lastGB   time.Time
+}
+
+func (p *peer) isReady() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.ready }
+
+func (p *peer) close() { p.once.Do(func() { close(p.done); p.conn.Close() }) }
+
+func (p *peer) send(cmd string, payload []byte) {
+	select {
+	case p.out <- &frame{cmd, payload}:
+	default: // kuyruk dolu: yavaş eş, bağlantıyı kes
+		p.close()
+	}
+}
+
+// sendWait, toplu yanıtlarda kuyruk dolarsa bağlantıyı kesmek yerine bekler.
+func (p *peer) sendWait(cmd string, payload []byte) {
+	select {
+	case p.out <- &frame{cmd, payload}:
+	case <-p.done:
+	case <-time.After(30 * time.Second):
+		p.close()
+	}
+}
+
+func (p *peer) misbehave(score int) {
+	p.mu.Lock()
+	p.ban += score
+	b := p.ban
+	p.mu.Unlock()
+	if b >= banThreshold {
+		p.n.banIP(p.conn.RemoteAddr().String())
+		p.close()
+	}
+}
+
+func (p *peer) spend(n int) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	now := time.Now()
+	p.budget += now.Sub(p.lastFill).Seconds() * byteBudget
+	if p.budget > 4*byteBudget {
+		p.budget = 4 * byteBudget
+	}
+	p.lastFill = now
+	p.budget -= float64(n)
+	return p.budget >= 0
+}
+
+func (p *peer) writeLoop() {
+	t := time.NewTicker(pingEvery)
+	defer t.Stop()
+	for {
+		select {
+		case f := <-p.out:
+			p.conn.SetWriteDeadline(time.Now().Add(30 * time.Second))
+			if writeFrame(p.conn, p.n.P.Magic, f.cmd, f.payload) != nil {
+				p.close()
+				return
+			}
+		case <-t.C:
+			p.send("ping", nil)
+		case <-p.done:
+			return
+		}
+	}
+}
+
+func (n *Node) versionPayload() []byte {
+	id, h := n.Chain.Tip()
+	b := binary.BigEndian.AppendUint32(nil, protoVersion)
+	b = binary.BigEndian.AppendUint32(b, h)
+	b = append(b, id[:]...)
+	b = binary.BigEndian.AppendUint64(b, n.nonce)
+	b = binary.BigEndian.AppendUint16(b, uint16(n.listenPort))
+	return b
+}
+
+// run, el sıkışma + mesaj döngüsüdür.
+func (p *peer) run() {
+	defer p.n.removePeer(p)
+	defer p.close()
+	go p.writeLoop()
+	p.send("version", p.n.versionPayload())
+	p.conn.SetReadDeadline(time.Now().Add(handshakeWait))
+	for {
+		f, err := readFrame(p.conn, p.n.P.Magic)
+		if err != nil {
+			return
+		}
+		if !p.spend(len(f.payload) + 24) {
+			p.misbehave(50)
+		}
+		if !p.isReady() && f.cmd != "version" && f.cmd != "verack" {
+			p.misbehave(100)
+			return
+		}
+		if err := p.handle(f); err != nil {
+			p.n.logf("eş %s: %s: %v", p.conn.RemoteAddr(), f.cmd, err)
+			p.misbehave(20)
+		}
+		select {
+		case <-p.done:
+			return
+		default:
+		}
+		if p.isReady() {
+			p.conn.SetReadDeadline(time.Now().Add(idleTimeout))
+		}
+	}
+}
+
+func (p *peer) handle(f *frame) error {
+	n := p.n
+	switch f.cmd {
+	case "version":
+		if len(f.payload) != 4+4+32+8+2 || binary.BigEndian.Uint32(f.payload) != protoVersion {
+			p.close()
+			return nil
+		}
+		p.mu.Lock()
+		p.height = binary.BigEndian.Uint32(f.payload[4:])
+		p.nonce = binary.BigEndian.Uint64(f.payload[40:])
+		port := binary.BigEndian.Uint16(f.payload[48:])
+		p.mu.Unlock()
+		if p.nonce == n.nonce {
+			p.close() // kendimize bağlandık
+			return nil
+		}
+		if p.inbound && port != 0 {
+			host, _, _ := net.SplitHostPort(p.conn.RemoteAddr().String())
+			p.addr = net.JoinHostPort(host, itoa(int(port)))
+		}
+		p.send("verack", nil)
+	case "verack":
+		p.mu.Lock()
+		first := !p.ready
+		p.ready = true
+		p.lastFill = time.Now()
+		p.budget = 4 * byteBudget
+		h := p.height
+		p.mu.Unlock()
+		if first {
+			p.send("getaddr", nil)
+			if h > n.Chain.Height() {
+				p.sendGetBlocks()
+			}
+		}
+	case "ping":
+		p.send("pong", nil)
+	case "pong":
+	case "getaddr":
+		p.send("addr", []byte(strings.Join(n.sampleAddrs(maxAddrs), "\n")))
+	case "addr":
+		for i, a := range strings.Split(string(f.payload), "\n") {
+			if i >= maxAddrs {
+				break
+			}
+			n.addAddr(a)
+		}
+	case "inv":
+		return p.onInv(f.payload)
+	case "getdata":
+		return p.onGetData(f.payload)
+	case "getblocks":
+		return p.onGetBlocks(f.payload)
+	case "event":
+		e, err := chain.UnmarshalEvent(f.payload)
+		if err != nil {
+			p.misbehave(50)
+			return err
+		}
+		if ok, err := n.Pool.Add(e); err != nil {
+			return err
+		} else if ok {
+			n.relay(invEvent, e.ID(), p)
+		}
+	case "block":
+		b, err := chain.UnmarshalBlock(f.payload)
+		if err != nil {
+			p.misbehave(50)
+			return err
+		}
+		return p.onBlock(b)
+	default:
+		return errors.New("bilinmeyen komut")
+	}
+	return nil
+}
+
+func (p *peer) sendGetBlocks() {
+	p.mu.Lock()
+	if time.Since(p.lastGB) < time.Second {
+		p.mu.Unlock()
+		return
+	}
+	p.lastGB = time.Now()
+	p.mu.Unlock()
+	loc := p.n.Chain.Locator()
+	b := make([]byte, 0, len(loc)*32)
+	for _, h := range loc {
+		b = append(b, h[:]...)
+	}
+	p.send("getblocks", b)
+}
+
+func parseHashes(b []byte) ([]chain.Hash, error) {
+	if len(b)%32 != 0 {
+		return nil, errors.New("hash listesi bozuk")
+	}
+	out := make([]chain.Hash, len(b)/32)
+	for i := range out {
+		copy(out[i][:], b[i*32:])
+	}
+	return out, nil
+}
+
+func (p *peer) onGetBlocks(b []byte) error {
+	loc, err := parseHashes(b)
+	if err != nil || len(loc) > 64 {
+		p.misbehave(50)
+		return errors.New("locator bozuk")
+	}
+	fork := p.n.Chain.FindFork(loc)
+	ids := p.n.Chain.MainIDs(fork, maxInv)
+	if len(ids) == 0 {
+		return nil
+	}
+	out := []byte{invBlock}
+	for _, id := range ids {
+		out = append(out, id[:]...)
+	}
+	p.send("inv", out)
+	return nil
+}
+
+func (p *peer) onInv(b []byte) error {
+	if len(b) < 1 || (len(b)-1)/32 > maxInv {
+		p.misbehave(50)
+		return errors.New("inv bozuk")
+	}
+	kind := b[0]
+	ids, err := parseHashes(b[1:])
+	if err != nil {
+		p.misbehave(50)
+		return err
+	}
+	var want []chain.Hash
+	for _, id := range ids {
+		switch kind {
+		case invBlock:
+			if p.n.Chain.Has(id) {
+				continue
+			}
+		case invEvent:
+			if p.n.Pool.Has(id) {
+				continue
+			}
+		default:
+			return errors.New("inv türü")
+		}
+		want = append(want, id)
+	}
+	if len(want) == 0 {
+		return nil
+	}
+	out := []byte{kind}
+	for _, id := range want {
+		out = append(out, id[:]...)
+	}
+	if kind == invBlock {
+		p.mu.Lock()
+		p.tail = want[len(want)-1]
+		p.mu.Unlock()
+	}
+	p.send("getdata", out)
+	return nil
+}
+
+func (p *peer) onGetData(b []byte) error {
+	if len(b) < 1 || (len(b)-1)/32 > maxInv {
+		p.misbehave(50)
+		return errors.New("getdata bozuk")
+	}
+	ids, err := parseHashes(b[1:])
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		switch b[0] {
+		case invBlock:
+			if blk, err := p.n.Chain.BlockByID(id); err == nil {
+				p.sendWait("block", blk.Marshal())
+			}
+		case invEvent:
+			if e, ok := p.n.Pool.Get(id); ok {
+				p.send("event", e.Marshal())
+			}
+		}
+	}
+	return nil
+}
+
+func (p *peer) onBlock(b *chain.Block) error {
+	n := p.n
+	id := b.Header.ID()
+	err := n.AcceptBlock(b)
+	switch {
+	case err == nil:
+		n.relay(invBlock, id, p)
+		// toplu eşitleme: parti bittiğinde, eş hâlâ ilerideyse devam et
+		p.mu.Lock()
+		h, last := p.height, p.tail == id
+		p.mu.Unlock()
+		if last && h > n.Chain.Height() {
+			p.sendGetBlocks()
+		}
+	case errors.Is(err, chain.ErrOrphan):
+		n.addOrphan(b)
+		p.sendGetBlocks()
+	case errors.Is(err, chain.ErrDeepReorg):
+		p.close()
+	default:
+		n.logf("eş %s: geçersiz blok %d: %v", p.conn.RemoteAddr(), b.Header.Height, err)
+		p.misbehave(100)
+	}
+	return nil
+}
+
+func randNonce() uint64 {
+	var b [8]byte
+	rand.Read(b[:])
+	return binary.BigEndian.Uint64(b[:])
+}
+
+func itoa(i int) string { return strconv.Itoa(i) }

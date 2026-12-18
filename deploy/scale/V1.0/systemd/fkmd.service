@@ -1,0 +1,24 @@
+# fkmd — fikrimdir zincir düğümü. Kurulum: /usr/local/bin/fkmd, /etc/fikrimdir/fkmd.env (FKMD_ARGS=...).
+# seed (nodeDE/node102): FKMD_ARGS="-net mainnet -data /project/fikrimdir/data/chain -listen 10.10.0.X:7717 -seeds ..."
+# madenci (nodeL):       FKMD_ARGS="-net mainnet -data /project/fikrimdir/data/chain -mine -seeds 10.10.0.21:7717,10.10.0.102:7717"
+[Unit]
+Description=fikrimdir zincir düğümü (fkmd)
+After=network-online.target wg-quick@wg0.service
+Wants=network-online.target
+
+[Service]
+User=tucibeyin
+EnvironmentFile=/etc/fikrimdir/fkmd.env
+ExecStart=/usr/local/bin/fkmd $FKMD_ARGS
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/project/fikrimdir/data
+MemoryMax=400M
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

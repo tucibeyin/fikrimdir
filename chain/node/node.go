@@ -1,0 +1,425 @@
+package node
+
+import (
+	"context"
+	"errors"
+	"log"
+	"math/rand"
+	"net"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/tucibeyin/fikrimdir/chain"
+)
+
+// Config, düğüm ayarlarıdır.
+type Config struct {
+	Params     *chain.Params
+	DataDir    string
+	Listen     string   // "" = dinleme yok (örn. madenci nodeL)
+	Seeds      []string // host:port
+	Mine       bool
+	Logf       func(string, ...any)
+	MaxOut     int // 0 = varsayılan
+	NoDiscover bool
+}
+
+type Node struct {
+	P     *chain.Params
+	Chain *chain.Chain
+	Pool  *Mempool
+	Store *Store
+	cfg   Config
+	logf  func(string, ...any)
+
+	nonce      uint64
+	listenPort int
+	ln         net.Listener
+
+	mu      sync.Mutex
+	peers   map[*peer]struct{}
+	addrs   map[string]time.Time // bilinen dinleyen adresler
+	banned  map[string]time.Time // IP -> bitiş
+	orphans map[chain.Hash]*chain.Block
+	ctx     context.Context
+	cancel  context.CancelFunc
+	wg      sync.WaitGroup
+	tipCh   chan struct{}
+}
+
+func New(cfg Config) (*Node, error) {
+	if cfg.Logf == nil {
+		cfg.Logf = log.Printf
+	}
+	chain.Network = cfg.Params.Magic
+	st, err := OpenStore(filepath.Join(cfg.DataDir, "chain.db"))
+	if err != nil {
+		return nil, err
+	}
+	ch := chain.New(cfg.Params)
+	ch.Content = st
+	ch.Loader = st.LoaderByID
+	// diskten tekrar oynat (PoW doğrulaması atlanır: kendi yazdığımız veri)
+	count := 0
+	err = st.LoadMain(func(b *chain.Block) error {
+		count++
+		return ch.AddBlockTrusted(b)
+	})
+	if err != nil {
+		st.Close()
+		return nil, err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	n := &Node{P: cfg.Params, Chain: ch, Store: st, cfg: cfg, logf: cfg.Logf, nonce: randNonce(),
+		peers: map[*peer]struct{}{}, addrs: map[string]time.Time{}, banned: map[string]time.Time{},
+		orphans: map[chain.Hash]*chain.Block{}, ctx: ctx, cancel: cancel, tipCh: make(chan struct{}, 1)}
+	n.Pool = NewMempool(ch)
+	ch.OnTip = func(fork uint32, blocks []*chain.Block) {
+		if err := st.SaveMain(fork, blocks); err != nil {
+			n.logf("depo yazma hatası: %v", err)
+		}
+		select {
+		case n.tipCh <- struct{}{}:
+		default:
+		}
+	}
+	n.logf("zincir yüklendi: %d blok diskten, yükseklik %d, fikir %d", count, ch.Height(), ch.IdeaCount())
+	return n, nil
+}
+
+// Start, dinleme/bağlantı/madencilik döngülerini başlatır.
+func (n *Node) Start() error {
+	if n.cfg.Listen != "" {
+		ln, err := net.Listen("tcp", n.cfg.Listen)
+		if err != nil {
+			return err
+		}
+		n.ln = ln
+		n.listenPort = ln.Addr().(*net.TCPAddr).Port
+		n.goLoop(n.acceptLoop)
+	}
+	n.goLoop(n.connectLoop)
+	n.goLoop(n.tipLoop)
+	if n.cfg.Mine {
+		n.goLoop(n.mineLoop)
+	}
+	return nil
+}
+
+func (n *Node) ListenAddr() string {
+	if n.ln == nil {
+		return ""
+	}
+	return n.ln.Addr().String()
+}
+
+func (n *Node) goLoop(f func()) { n.wg.Add(1); go func() { defer n.wg.Done(); f() }() }
+
+func (n *Node) Stop() {
+	n.cancel()
+	if n.ln != nil {
+		n.ln.Close()
+	}
+	n.mu.Lock()
+	for p := range n.peers {
+		p.close()
+	}
+	n.mu.Unlock()
+	n.wg.Wait()
+	n.Store.Close()
+}
+
+// AcceptBlock, bloğu zincire ekler; dallanan yetim blokları dener.
+func (n *Node) AcceptBlock(b *chain.Block) error {
+	if err := n.Chain.AddBlock(b); err != nil {
+		return err
+	}
+	n.tryOrphans(b.Header.ID())
+	return nil
+}
+
+func (n *Node) addOrphan(b *chain.Block) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if len(n.orphans) >= maxOrphans {
+		for k := range n.orphans { // rastgele birini at
+			delete(n.orphans, k)
+			break
+		}
+	}
+	n.orphans[b.Header.ID()] = b
+}
+
+func (n *Node) tryOrphans(parent chain.Hash) {
+	for {
+		n.mu.Lock()
+		var next *chain.Block
+		for id, b := range n.orphans {
+			if b.Header.PrevID == parent {
+				next = b
+				delete(n.orphans, id)
+				break
+			}
+		}
+		n.mu.Unlock()
+		if next == nil {
+			return
+		}
+		if err := n.Chain.AddBlock(next); err != nil {
+			return
+		}
+		parent = next.Header.ID()
+	}
+}
+
+// tipLoop, uç değişince mempool'u yeniden doğrular.
+func (n *Node) tipLoop() {
+	for {
+		select {
+		case <-n.ctx.Done():
+			return
+		case <-n.tipCh:
+			n.Pool.Revalidate()
+		}
+	}
+}
+
+// SubmitEvent, yerel olayı (RPC) mempool'a ekler ve yayar.
+func (n *Node) SubmitEvent(e *chain.Event) error {
+	ok, err := n.Pool.Add(e)
+	if err != nil {
+		return err
+	}
+	if ok {
+		n.relay(invEvent, e.ID(), nil)
+	}
+	return nil
+}
+
+// relay, yeni nesneyi kaynak eş dışındaki hazır eşlere duyurur.
+func (n *Node) relay(kind byte, id chain.Hash, except *peer) {
+	msg := append([]byte{kind}, id[:]...)
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for p := range n.peers {
+		if p != except && p.isReady() {
+			p.send("inv", msg)
+		}
+	}
+}
+
+// ---- eş yönetimi ----
+
+func ipOf(a string) string { h, _, _ := net.SplitHostPort(a); return h }
+
+func prefix16(ip string) string {
+	p := net.ParseIP(ip)
+	if p4 := p.To4(); p4 != nil {
+		return string(p4[:2])
+	}
+	return ip
+}
+
+func (n *Node) banIP(a string) {
+	n.mu.Lock()
+	n.banned[ipOf(a)] = time.Now().Add(24 * time.Hour)
+	n.mu.Unlock()
+}
+
+func (n *Node) isBanned(a string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	t, ok := n.banned[ipOf(a)]
+	if ok && time.Now().After(t) {
+		delete(n.banned, ipOf(a))
+		return false
+	}
+	return ok
+}
+
+func (n *Node) removePeer(p *peer) { n.mu.Lock(); delete(n.peers, p); n.mu.Unlock() }
+
+func (n *Node) addPeer(c net.Conn, inbound bool, addr string) *peer {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	cnt, ipCnt := 0, 0
+	for q := range n.peers {
+		if q.inbound == inbound {
+			cnt++
+		}
+		if prefix16(ipOf(q.conn.RemoteAddr().String())) == prefix16(ipOf(c.RemoteAddr().String())) && inbound && q.inbound {
+			ipCnt++
+		}
+		if q.addr != "" && q.addr == addr && !inbound {
+			return nil
+		}
+	}
+	max := maxOutbound
+	if n.cfg.MaxOut > 0 {
+		max = n.cfg.MaxOut
+	}
+	if inbound {
+		max = maxInbound
+	}
+	// loopback/özel ağlar /16 kuralından muaf değil ama WG içinde zaten az eş var
+	if cnt >= max || (inbound && ipCnt >= 4) {
+		return nil
+	}
+	p := &peer{n: n, conn: c, addr: addr, inbound: inbound, out: make(chan *frame, 256), done: make(chan struct{})}
+	n.peers[p] = struct{}{}
+	return p
+}
+
+func (n *Node) acceptLoop() {
+	for {
+		c, err := n.ln.Accept()
+		if err != nil {
+			return
+		}
+		if n.isBanned(c.RemoteAddr().String()) {
+			c.Close()
+			continue
+		}
+		p := n.addPeer(c, true, "")
+		if p == nil {
+			c.Close()
+			continue
+		}
+		go p.run()
+	}
+}
+
+func (n *Node) addAddr(a string) {
+	if _, _, err := net.SplitHostPort(a); err != nil {
+		return
+	}
+	n.mu.Lock()
+	if len(n.addrs) < 1000 {
+		n.addrs[a] = time.Now()
+	}
+	n.mu.Unlock()
+}
+
+func (n *Node) sampleAddrs(max int) []string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	out := make([]string, 0, max)
+	for a := range n.addrs {
+		if len(out) >= max {
+			break
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+// PeerCount, hazır eş sayısıdır.
+func (n *Node) PeerCount() int {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	c := 0
+	for p := range n.peers {
+		if p.isReady() {
+			c++
+		}
+	}
+	return c
+}
+
+// Connect, verilen adrese giden bağlantı kurar.
+func (n *Node) Connect(addr string) error {
+	if n.isBanned(addr) {
+		return errors.New("yasaklı")
+	}
+	c, err := net.DialTimeout("tcp", addr, 8*time.Second)
+	if err != nil {
+		return err
+	}
+	p := n.addPeer(c, false, addr)
+	if p == nil {
+		c.Close()
+		return errors.New("bağlantı sınırı veya yinelenen eş")
+	}
+	go p.run()
+	return nil
+}
+
+func (n *Node) connectLoop() {
+	t := time.NewTimer(0)
+	defer t.Stop()
+	for {
+		select {
+		case <-n.ctx.Done():
+			return
+		case <-t.C:
+		}
+		n.mu.Lock()
+		out := 0
+		have := map[string]bool{}
+		for p := range n.peers {
+			if !p.inbound {
+				out++
+			}
+			if p.addr != "" {
+				have[p.addr] = true
+			}
+		}
+		n.mu.Unlock()
+		max := maxOutbound
+		if n.cfg.MaxOut > 0 {
+			max = n.cfg.MaxOut
+		}
+		if out < max {
+			cands := append([]string(nil), n.cfg.Seeds...)
+			if !n.cfg.NoDiscover {
+				cands = append(cands, n.sampleAddrs(20)...)
+			}
+			rand.Shuffle(len(cands), func(i, j int) { cands[i], cands[j] = cands[j], cands[i] })
+			for _, a := range cands {
+				if have[a] || (n.ListenAddr() != "" && a == n.ListenAddr()) {
+					continue
+				}
+				if err := n.Connect(a); err == nil {
+					out++
+					have[a] = true
+				}
+				if out >= max {
+					break
+				}
+			}
+		}
+		t.Reset(10 * time.Second)
+	}
+}
+
+// ---- madencilik ----
+
+func (n *Node) mineLoop() {
+	n.logf("madencilik açık")
+	for n.ctx.Err() == nil {
+		tipID, _ := n.Chain.Tip()
+		cand, err := n.Chain.NewCandidate(n.Pool.Events(), time.Now())
+		if err != nil {
+			time.Sleep(time.Second)
+			continue
+		}
+		deadline := time.Now().Add(30 * time.Second) // zaman ve olayları tazelemek için
+		stop := func() bool {
+			if n.ctx.Err() != nil || time.Now().After(deadline) {
+				return true
+			}
+			id, _ := n.Chain.Tip()
+			return id != tipID
+		}
+		if !chain.MineHeader(&cand.Header, stop) {
+			continue
+		}
+		if err := n.AcceptBlock(cand); err != nil {
+			n.logf("kendi bloğumuz reddedildi: %v", err)
+			continue
+		}
+		n.logf("blok bulundu: yükseklik %d, %d olay", cand.Header.Height, len(cand.Events))
+		n.relay(invBlock, cand.Header.ID(), nil)
+	}
+}

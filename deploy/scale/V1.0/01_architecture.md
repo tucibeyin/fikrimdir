@@ -312,6 +312,8 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
 | 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
 
+**Durum (2026-12):** Aşama 1 ve 2 tamam, Aşama 3'ün CLI kısmı tamam (tarayıcı/WASM cüzdan yok). `chain/node` (bbolt depo, mempool, P2P, madenci, RPC `127.0.0.1:7718`), `cmd/fkmd`, `cmd/fkm` (BIP-39 24 kelime, SLIP-0010 `m/7717'/0'/i'`, bech32m `fkm1…`, Argon2id+XChaCha20 anahtar deposu; new/restore/addr/status/mint/list/show/update/transfer/reveal), `cmd/fkblob` (görsel blob deposu, sha256 adlı, eklemeli) yazıldı. Testler nodeL'de geçti: 3 düğümlü eşitleme/yayılım/yeniden başlatma (`-race`) ve cüzdanla uçtan uca mint→güncelle→devir. Unit şablonları `systemd/`. Henüz yok: `fkm reveal` için otomatik test, blob yükleme komutu, mainnet genesis, OTS çıpası, canlı düğümlere kurulum (ayrı onay).
+
 **Boyut (kaba):** olay ≈ 317 B gövde + 72 B (nonce, imza dahil 8+64) + not + içerik; ortalama 2 KB'lık metinle 1 milyon olay ≈ 2–3 GB. En kötü durum (256 KiB gövde, her blok dolu) ≈ 13 GB/yıl, ama her olay hashcash ister, spam pahalıdır.
 
 ---

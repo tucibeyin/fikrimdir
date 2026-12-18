@@ -223,7 +223,7 @@ type Params struct {
 
 // TestParams, hızlı testler için en kolay hedefli ağdır.
 func TestParams() *Params {
-	return &Params{Magic: [4]byte{'F', 'K', 'M', 'T'}, GenesisBits: 0x207fffff, GenesisTime: 1_800_000_000,
+	return &Params{Magic: [4]byte{'F', 'K', 'M', 'T'}, GenesisBits: 0x207fffff, GenesisTime: 1_700_000_000,
 		GenesisMessage: "fikrimdir test", GenesisBTCHeight: 0}
 }
 
@@ -287,4 +287,11 @@ func (p *Params) StallBits(expected uint32, parentTime, t uint64) uint32 {
 		tg = max
 	}
 	return BigToCompact(tg)
+}
+
+// MainnetParams, mainnet sabitleridir. Ready=false iken düğüm mainnet'i başlatmayı reddeder:
+// GenesisTime, GenesisMessage ve Bitcoin referansı lansman gününde belirlenir (spec §6.5), GenesisBits ölçümden (§6.12).
+func MainnetParams() (*Params, bool) {
+	t := new(big.Int).Div(two256, big.NewInt(21000)) // ≈ 21.000 hash/blok (tek çekirdek, 600 sn)
+	return &Params{Magic: [4]byte{'F', 'K', 'M', 'D'}, GenesisBits: BigToCompact(t), GenesisMessage: "TODO-lansman-gunu"}, false
 }
