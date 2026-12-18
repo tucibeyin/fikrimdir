@@ -1,0 +1,18 @@
+[Unit]
+Description=fikrimdir zincir tanığı (blokları nodeDE'den çeker, doğrular, co-sign eder)
+After=network-online.target wg-quick@wg0.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tucibeyin
+Group=tucibeyin
+WorkingDirectory=/var/www/fikrimdir.com
+EnvironmentFile=/etc/fikrimdir/witness.env
+ExecStart=/var/www/fikrimdir.com/venv/bin/python services/witness/witness.py pull --from http://10.10.0.21:8211 --data /mnt/data/fikrimdir-witness
+MemoryMax=200M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/mnt/data/fikrimdir-witness

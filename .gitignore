@@ -3,3 +3,9 @@ __pycache__/
 .env
 .venv/
 node_modules/
+
+# fikrimdir: yerel secret kopyası ve anahtarlar GİTHUBA GİTMEZ
+secrets.env
+**/secrets.env
+*_ed25519
+*.pass

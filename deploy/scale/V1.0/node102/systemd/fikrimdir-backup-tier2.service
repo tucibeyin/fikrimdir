@@ -1,0 +1,18 @@
+[Unit]
+Description=fikrimdir tier-2 yedek (node102 -> node2, append-only restic)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tucibeyin
+Group=tucibeyin
+ExecStart=/var/www/fikrimdir.com/deploy/scale/V1.0/node102/resources/fikrimdir-backup-tier2.sh
+Nice=15
+IOSchedulingClass=idle
+TimeoutSec=3600
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/fikrimdir /etc/fikrimdir

@@ -1,0 +1,22 @@
+[Unit]
+Description=fikrimdir offsite restic REST server (append-only, yalnız WG IP)
+After=network.target local-fs.target wg-quick@wg0.service
+Wants=wg-quick@wg0.service
+
+[Service]
+User=tucibeyin
+Group=tucibeyin
+ExecStart=/usr/bin/restic-rest-server --path /project/2g/backups/fikrimdir-restic --listen 10.10.0.2:8200 --append-only --htpasswd-file /etc/fikrimdir-offsite/htpasswd
+Restart=always
+RestartSec=5
+MemoryMax=512M
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/project/2g/backups/fikrimdir-restic
+
+[Install]
+WantedBy=multi-user.target

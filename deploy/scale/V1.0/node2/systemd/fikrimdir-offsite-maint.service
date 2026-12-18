@@ -1,0 +1,24 @@
+[Unit]
+Description=fikrimdir offsite bakım (forget+prune, check) — node2 yerelde
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=tucibeyin
+Group=tucibeyin
+Environment=RESTIC_REPOSITORY=/project/2g/backups/fikrimdir-restic
+Environment=RESTIC_PASSWORD_FILE=/etc/fikrimdir-offsite/restic.pass
+Environment=RESTIC_CACHE_DIR=/project/2g/backups/fikrimdir-restic/.cache-maint
+Nice=19
+IOSchedulingClass=idle
+MemoryMax=1G
+TimeoutSec=3600
+# yalnızca pg ve config etiketleri budanır; ledger, media ve witness ASLA silinmez
+ExecStart=/usr/bin/restic forget --tag pg --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --keep-yearly 5 --prune
+ExecStart=/usr/bin/restic forget --tag config --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --keep-yearly 5 --prune
+ExecStart=/usr/bin/restic check --read-data-subset=5%
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/project/2g/backups/fikrimdir-restic

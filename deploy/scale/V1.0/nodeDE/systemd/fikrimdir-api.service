@@ -1,0 +1,23 @@
+[Unit]
+Description=fikrimdir API (FastAPI)
+After=network.target postgresql.service redis-fikrimdir.service
+Requires=redis-fikrimdir.service
+Wants=postgresql.service
+
+[Service]
+User=tucibeyin
+Group=tucibeyin
+WorkingDirectory=/var/www/fikrimdir.com/backend
+EnvironmentFile=/etc/fikrimdir/fikrimdir.env
+ExecStart=/var/www/fikrimdir.com/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8210 --workers 2 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+MemoryMax=400M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/fikrimdir
+
+[Install]
+WantedBy=multi-user.target

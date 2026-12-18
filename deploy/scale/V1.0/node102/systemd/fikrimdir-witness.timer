@@ -1,0 +1,10 @@
+[Unit]
+Description=fikrimdir tanık çekme (10 dakikada bir)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

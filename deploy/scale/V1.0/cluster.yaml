@@ -1,0 +1,114 @@
+# fikrimdir.com — Küme Topoloji Haritası (SSOT) — V1.0
+# Mimari referans: 01_architecture.md  |  Çalışma kuralları: CLAUDE.md
+# Durum: ✅ canlı · 🔲 planlanan (bu dosya hedef durumu anlatır; canlı farklar 01_architecture.md'de)
+
+project:
+  id: fikrimdir
+  name: fikrimdir.com
+  type: app            # statik landing + FastAPI + zincir
+  description: "Fikir paylaşım ve zaman damgalı kayıt platformu (varlık ve zaman kanıtı; yasal patent değildir)"
+
+identity:
+  os_user: tucibeyin          # tüm OS işlemleri
+  component_user: fikrimdir   # PG rolü/db, Redis ACL kullanıcısı, rest-server kullanıcısı
+  secrets_dir: /etc/fikrimdir # tucibeyin:tucibeyin 700
+  local_secrets: deploy/scale/V1.0/secrets.env   # yerel kopya, .gitignore'da
+
+nodes:
+  nodeDE:
+    role: frontend-app
+    wg_ip: 10.10.0.21
+    public_ip: 31.56.7.48
+    shared_with: [nazar, vetaris, yonned, mottosoft, tucibeyin, asiridusuksorgu]
+    webroot: /var/www/fikrimdir.com
+    state_dir: /var/lib/fikrimdir
+    services:
+      api:     {unit: fikrimdir-api,    listen: "127.0.0.1:8210", memory_max: 400M}
+      worker:  {unit: fikrimdir-worker, memory_max: 300M}
+      ledger:  {unit: fikrimdir-ledger, export_listen: "10.10.0.21:8211", single_instance: true, memory_max: 200M}
+      redis:   {unit: redis-fikrimdir,  socket: /run/redis-fikrimdir/redis.sock, acl_user: fikrimdir, memory_max: 128M}
+      postgres: {db: fikrimdir, role: fikrimdir, host: 127.0.0.1, port: 5432}
+      nginx:   {site: /etc/nginx/sites-available/fikrimdir.com, deploy_script: /usr/local/sbin/fikrimdir-restart}
+  node102:
+    role: data-witness-tier1
+    wg_ip: 10.10.0.102
+    public_ip: 195.206.234.5
+    media_dir: /mnt/data/media/fikrimdir
+    witness_dir: /mnt/data/fikrimdir-witness
+    services:
+      blob:    {unit: fikrimdir-blob,    listen: "10.10.0.102:8300"}
+      witness: {unit: fikrimdir-witness, pull_from: "http://10.10.0.21:8211", interval: 10m}
+    tier1_backup:   # mevcut, nodeDE-backup.timer (projects.conf)
+      repo: /mnt/data/projects/fikrimdir
+      rest_server: "127.0.0.1:8000 (append-only, SSH tüneli: noded-tunnel)"
+  node2:
+    role: tier2-offsite   # TÜM PROJELERİN offsite yedek node'u + köprü; teqlif PROD node'u — yalnızca eklemeli değişiklik
+    wg_ip: 10.10.0.2
+    public_ip: 135.125.223.43
+    ssh_port: 2222
+    storage: /project/2g/backups/fikrimdir-restic   # RAID-1, mod 700
+    services:
+      rest:  {unit: fikrimdir-offsite-rest, listen: "10.10.0.2:8200 (B', WG IP)", append_only: true, user: fikrimdir}
+      maint: {unit: fikrimdir-offsite-maint, schedule: "Sun 05:15 UTC", prune_tags: [pg, config], never_prune: [ledger, media, witness]}
+    clients: [nodeDE, node102]   # WG üzerinden, ufw insert: yalnız 8200/tcp
+  nodeMonitor:
+    role: monitoring-and-2gai-bridge   # 2gAI servisi tüm node'lara WG üzerinden erişir
+    wg_ip: 10.10.0.99
+    public_ip: 94.16.105.135
+    accepts_from_all: ["3100/tcp Loki", "19100/tcp gossip", "9090/9093/9094 izleme"]
+
+wireguard:
+  # Tek wg0, tek 10.10.0.0/24. Peer matrisi gruplara bölünür (KARAR: A, 01_architecture.md §18).
+  groups:
+    teqlif: [node1, node2, node3, node4, node5, node6, nodeData, node101]   # teqlif'e dokunulmaz
+    projects: [nodeDE, node102, node103, nodeEU, nodeUSA, nodeAMS]          # kendi içinde tam mesh
+  bridges: [nodeMonitor, node2]   # her gruba ve birbirine eşli; WG görünürlüğü ufw erişimi demek DEĞİLDİR
+  invariants:
+    - "nodeMonitor (10.10.0.99) erişimi (2gAI SSH, Prometheus, Loki 3100, gossip 19100) hiçbir değişiklikle kesilmez"
+    - "peer eklenirken AllowedIPs yalnızca /32; mevcut peer ve ufw kuralları değiştirilmez/silinmez"
+    - "her değişiklikte 10.10.0.99:3100 probu; başarısızsa otomatik geri alma"
+    - "hiçbir node'a blanket 'allow in on wg0' kuralı eklenmez; node2'de yeni peer için ufw insert (allow özel port, sonra deny)"
+  new_peers:        # ilk artış
+    - {a: nodeDE,  b: node102, script: scripts/wg_mesh_sync.sh}
+    - {a: nodeDE,  b: node2,   script: scripts/wg_mesh_sync.sh}
+    - {a: node102, b: node2,   script: scripts/wg_mesh_sync.sh}
+  ufw:
+    nodeDE:  ["8211/tcp on wg0 from 10.10.0.102"]
+    node102: ["8300/tcp on wg0 from 10.10.0.21"]
+    node2:   ["8200/tcp on wg0 from 10.10.0.21 ve 10.10.0.102 (ufw insert 1), ardından deny in on wg0 from aynı peer'ler"]
+
+ledger:
+  hash: sha256
+  signature: ed25519
+  block_interval_s: 600
+  on_chain: hashes_only          # metin ve görsel zincire yazılmaz
+  witness: {node: node102, mode: pull, cosign: true}
+  anchors:
+    - {type: opentimestamps, schedule: daily}
+    - {type: rfc3161,        schedule: daily}
+
+image_policy:
+  per: idea                      # fikir başına 1 görsel
+  accept: [jpeg, png, webp]
+  max_upload_bytes: 8388608
+  max_pixels: 24000000
+  stored: {format: webp, max_w: 1920, max_h: 1080, quality: 80, hard_max_bytes: 1048576}
+  strip_exif: true
+
+backup:
+  tier1: {target: node102, via: "SSH tüneli (mevcut) + saatlik fikrimdir işi 🔲", rpo: "≤1h"}
+  tier2: {target: node2,   via: "append-only rest-server, WG doğrudan (B')", schedule: "nodeDE 03:20, node102 03:50 UTC"}
+  retention: {pg: "14d/8w/12m/5y", config: "14d/8w/12m/5y", ledger: forever, media: forever, witness: forever}
+
+edge:
+  provider: cloudflare
+  zone: fikrimdir.com
+  records:
+    - {type: A,     name: "@",   value: 31.56.7.48,    proxied: true}
+    - {type: CNAME, name: www,   value: fikrimdir.com, proxied: true}
+  security: {ssl_mode: full(strict), always_use_https: true}
+  origin_lock: "🔲 nodeDE 80/443 yalnız Cloudflare aralıklarına"
+
+monitoring:
+  uptime_kuma: {target: "https://fikrimdir.com"}
+  extra_metrics: [last_backup_age, anchor_queue_age, witness_height_gap, ots_last_confirm, node102_disk_used]

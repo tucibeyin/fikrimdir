@@ -1,0 +1,22 @@
+[Unit]
+Description=fikrimdir özel Redis (unix socket, ACL)
+After=network.target
+
+[Service]
+Type=notify
+User=tucibeyin
+Group=tucibeyin
+ExecStart=/usr/bin/redis-server /etc/fikrimdir/redis.conf --supervised systemd --daemonize no
+RuntimeDirectory=redis-fikrimdir
+RuntimeDirectoryMode=0750
+StateDirectory=redis-fikrimdir
+Restart=always
+RestartSec=3
+MemoryMax=128M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
