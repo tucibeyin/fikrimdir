@@ -94,10 +94,13 @@ chain:   # spec: 01_architecture.md §6 (v0.1 taslak)
   block_pow: {alg: argon2id, t: 1, m_mib: 16, p: 1}
   block_interval_s: 600
   retarget_blocks: 144
-  max_text_bytes: 16384
+  max_text_bytes: 16384          # düz metin; PRIVATE'ta şifreli içerik +72 bayt
+  max_note_bytes: 512            # açık not (başlık/özet)
+  default_mode: private          # private | public (sürüm başına seçilir); reveal ile kalıcı açılır
+  event_body_bytes: 317
   max_block_body_bytes: 1048576
   p2p_port: 7717
-  on_chain: text_and_image_sha256   # metin zincirde, görsel baytları zincirde değil
+  on_chain: encrypted_or_public_text_and_image_sha256   # PRIVATE: şifreli içerik + taahhüt; görsel baytları zincirde değil
   anchors:
     - {type: opentimestamps, every_blocks: 144}
     - {type: rfc3161,        optional: true}

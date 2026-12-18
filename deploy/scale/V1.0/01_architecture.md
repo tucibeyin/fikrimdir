@@ -107,13 +107,17 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 
 ## 6. Zincir Protokolü (Fikrimdir Defteri, taslak v0.1)
 
-**Karar:** Zincir izinsiz (permissionless), dağınık ve PoW tabanlı bir **fikir varlık defteri**dir: BTC'nin sayı yerine metin taşıyan hali. fikrimdir.com bu ağın ilk node'u, ilk madencisi, web cüzdanı ve gezginidir; ağın sahibi değildir. Kullanıcı isterse kendi bilgisayarında node, cüzdan ve madenci çalıştırır. Beklenen kullanıcı sayısı küçüktür, zincir BTC'nin ilk yılları gibi uzun süre sessizce çalışmak üzere tasarlanır. Uygulama dili **Go** (tek çalıştırılabilir dosya), site tarafı FastAPI.
+**Vizyon:** Patent ile fikri buluşturan, BTC gibi çalışan dijital bir yapı: bir fikir **gizli (şifreli) bir dijital varlık** olarak kullanıcının cüzdanında durur, zaman damgalı **öncelik kaydı** zincirde herkesçe doğrulanır, varlık imzayla devredilir ve güncellenir. İçeriğin açılıp açılmayacağına sahibi karar verir.
+
+**Karar:** Zincir izinsiz (permissionless), dağınık ve PoW tabanlı bir **fikir varlık defteri**dir: BTC'nin sayı yerine fikir taşıyan hali. fikrimdir.com bu ağın ilk node'u, ilk madencisi, web cüzdanı ve gezginidir; ağın sahibi değildir. Kullanıcı isterse kendi bilgisayarında node, cüzdan ve madenci çalıştırır. Beklenen kullanıcı sayısı küçüktür, zincir BTC'nin ilk yılları gibi uzun süre sessizce çalışmak üzere tasarlanır. Uygulama dili **Go** (tek çalıştırılabilir dosya), site tarafı FastAPI.
 
 **Dürüst sınırlar:**
 - **Küçük ağda PoW zayıftır:** birkaç madenci varsa biri çoğunluğu alıp geçmişi yeniden yazabilir. Bu riski **Bitcoin çıpası** kapatır (§6.9). Çıpasız zincir tek başına güçlü zaman kanıtı sayılmaz.
 - **Zaman:** blok zamanı madenci beyanıdır (BTC'deki gibi gevşek). Güçlü zaman kanıtı Bitcoin çıpasından gelir.
 - **Madenciliğin ödülü yoktur** (token yok). Madencilik; kendi olayını onaylatmak isteyen kullanıcılar, gönüllüler ve bizim seed node'larımız içindir. Zincir ilerlemezse hiçbir olay onaylanmaz, bu yüzden bizim node'larımız sürekli madencilik yapar.
-- **Kalıcılık:** metin blok gövdesindedir, herkese açıktır ve silinmez. Gövde ile hash ayrıktır (§6.3) ama kaldırma uygulanmaz.
+- **Gizlilik varsayılan, seçimli:** her sürüm **PRIVATE** (şifreli, varsayılan) veya **PUBLIC** (açık metin) yazılır. PRIVATE'ta zincirde yalnızca şifreli veri, taahhüt ve sahibine sarılı anahtar vardır; içeriği yalnızca sahip (veya ona anahtar devredilen kişi) okur. Açık not (başlık/özet) isteğe bağlıdır. Gerektiğinde `REVEAL` ile kalıcı açıklanır.
+- **Kalıcılık:** yazılan şifreli ya da açık içerik silinmez. Gövde ile hash ayrıktır (§6.3) ama kaldırma uygulanmaz.
+- **Fikir kıt bir şey değildir:** devirden sonra satıcı fikri bilmeye devam eder, bunu hiçbir protokol engelleyemez. Devredilen şey **zincirdeki kayıtlı hak ve öncelik tarihidir**. Patent (hakkı vermek için ifşa ister) değil, ticari sır gibi çalışan bir öncelik kanıtıdır; hukuki değeri ayrıca teyit edilmelidir.
 - **"Sahiplik" yasal telif, patent veya mülkiyet devri değildir;** zincirde kayıtlı sahiplik anlamına gelir. Arayüz bu dili kullanır.
 
 ### 6.1 Parametreler (sürüm 1)
@@ -130,30 +134,38 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | Durma kuralı | Ebeveyn ile arası ≥ 12×600 sn ise hedef, her tam 12×600 sn için 2 kat kolaylaşır (genesis hedefini aşamaz) |
 | Başlangıç zorluğu | Tek çekirdekte ≈ 10 dk (≈ 2¹⁴ Argon2id), genesis'te sabitlenir |
 | Blok gövdesi üst sınırı | 1 MiB (1.048.576 bayt) |
-| Olay metni üst sınırı | **16 KiB (16.384 bayt, UTF-8)** |
-| Görsel (uygulama katmanı) | ≤ 1 MiB WebP, ≤ 2,5 MP, en uzun kenar ≤ 2400 px (§7); zincirde yalnızca SHA-256 |
-| Olay PoW (hashcash) | metin ≤ 4 KiB: 20 bit; ≤ 8 KiB: 21 bit; ≤ 16 KiB: 22 bit baştaki sıfır |
+| Düz metin üst sınırı | **16 KiB (16.384 bayt, UTF-8)**; PRIVATE'ta şifreli içerik +72 bayt. Açık not ≤ 512 bayt. Gövde sabit 317 bayt |
+| Görsel (uygulama katmanı) | ≤ 1 MiB WebP (PRIVATE'ta +40 bayt şifreli), ≤ 2,5 MP, en uzun kenar ≤ 2400 px (§7); zincirde yalnızca SHA-256 |
+| Olay PoW (hashcash) | `note+content` ≤ 4 KiB: 20 bit; ≤ 8 KiB: 21 bit; daha büyük: 22 bit baştaki sıfır |
+| Varsayılan mod | **PRIVATE** (cüzdan varsayılanı); sürüm başına PUBLIC seçilebilir |
 | Onay kuralı | 0 = bekliyor, 1 = bloğa girdi, **6 = kesin** (devir için önerilen) |
 | Boş blok | Geçerlidir (zincir ilerlemesi ve zaman kanıtı için) |
 | Ödül | Yok |
 
 ### 6.2 Olay (işlem) biçimi
 
+**Tipler:** `1 MINT` (oluştur) · `2 UPDATE` (yeni sürüm) · `3 TRANSFER` (devir) · `4 REVEAL` (gizli içeriği kalıcı olarak açıkla).
+**Modlar (sürüm başına):** `0 PUBLIC` (içerik açık metin) · `1 PRIVATE` (içerik şifreli, **varsayılan**).
+
 Tüm tamsayılar büyük-endian. `H(etiket, ...)` = `SHA-256(etiket-baytları || ...)`.
 
 ```
-body (sabit 178 bayt):
+body (sabit 317 bayt):
   version        u8    = 1
-  type           u8    1 MINT | 2 UPDATE | 3 TRANSFER
+  type           u8    1 MINT | 2 UPDATE | 3 TRANSFER | 4 REVEAL
+  mode           u8    0 PUBLIC | 1 PRIVATE
   idea_id        32    MINT'te 0x00…; diğerlerinde MINT olayının event_id'si
   prev_event_id  32    MINT'te 0x00…; diğerlerinde fikrin güncel başı (head)
   seq            u32   MINT=1; sonrası önceki seq+1
   owner_pub      32    olaydan SONRAKİ sahip (TRANSFER'de alıcı)
-  text_sha256    32    metnin SHA-256'sı (her olayda var)
-  image_sha256   32    görselin SHA-256'sı, 0x00… = görsel yok
+  content_hash   32    PUBLIC: SHA-256(içerik) · PRIVATE: taahhüt H("FKM-COMMIT-1", salt || metin)
+  payload_sha256 32    SHA-256(payload), payload boşsa 0x00…  (taşınan baytları olay kimliğine bağlar)
+  image_sha256   32    saklanan görsel baytlarının SHA-256'sı, 0x00… = görsel yok (§6.8)
   t              u64   istemcinin beyan ettiği zaman (bilgilendirici)
-  text_len       u32   bu olayla taşınan metin baytı; 0 = metin taşınmıyor (önceki geçerli)
-payload: text_len bayt (UTF-8 metin)
+  note_len       u16   açık not uzunluğu (≤ 512), 0 = not yok
+  content_len    u32   taşınan içerik baytı, 0 = içerik taşınmıyor (önceki geçerli)
+  wrapped_key    104   PRIVATE'ta alıcı sahibe sarılmış içerik anahtarı K (aşağıda), aksi halde 0x00…
+payload: note (note_len bayt, UTF-8, HER ZAMAN açık) || içerik (content_len bayt)
 trailer:
   nonce          u64   hashcash
   sig            64    Ed25519
@@ -164,21 +176,36 @@ sig      = Ed25519(signer_priv, H("FKM-SIG-1", event_id || nonce))
 leaf     = H(0x00 || event_id || nonce || sig)
 ```
 
-**Olay kuralları (doğrulama):**
-1. `version=1`, `type` tanımlı, `body` uzunluğu doğru, `text_len ≤ 16384`.
-2. **MINT:** `idea_id`, `prev_event_id` sıfır; `seq=1`; `text_len ≥ 1`; `SHA-256(payload)=text_sha256`; imzalayan `owner_pub`. Fikrin kimliği artık `idea_id := event_id`.
-3. **UPDATE:** `idea_id`'nin güncel başına bağlanır (`prev_event_id` = head, `seq`=head.seq+1); imzalayan = güncel sahip, `owner_pub` değişmez. `text_len>0` ise `SHA-256(payload)=text_sha256`, değilse `text_sha256` öncekiyle aynı olmalı. Görsel hash'i değiştirilebilir.
-4. **TRANSFER:** aynı bağlama kuralları; imzalayan = güncel sahip, `owner_pub` = yeni sahip. İçerik değişemez (`text_sha256`, `image_sha256` aynı kalır, `text_len=0`).
-5. Metin geçerli UTF-8 olmalı, NUL içermemeli. (Normalizasyon istemci önerisidir; hash tam baytlar üzerindendir.)
-6. Hashcash yeterli bit içermeli. İmza geçerli olmalı.
-7. **Çıktı kuralı (çift harcama engeli):** bir idea'nın güncel başı yalnızca bir kez harcanır. Aynı blokta veya zincirde aynı `prev_event_id`'yi harcayan ikinci olay geçersizdir.
-8. `t`, bloğun zamanından 2 saatten fazla ileride olamaz.
+**İçerik biçimi**
 
-**Durum:** `idea_id → { head_event_id, owner_pub, seq, text_sha256, image_sha256 }`. Bir fikrin güncel sahibi bu tablodan okunur. Tablo bloklar baştan oynatılarak bulunur (reorg'da geri alınır).
+| Mod | `content` baytları | `content_hash` | `wrapped_key` |
+|---|---|---|---|
+| **PUBLIC** | UTF-8 metin | `SHA-256(content)` | sıfır |
+| **PRIVATE** | `nonce(24) \|\| XChaCha20-Poly1305(K, nonce, salt(32) \|\| metin, AAD = "FKM-CT-1" \|\| content_hash)` | `H("FKM-COMMIT-1", salt \|\| metin)` | `sar(K, sahip)` |
+
+- **K**: her sürüm için rastgele 32 bayt; `salt`: rastgele 32 bayt (taahhüt kısa metinlerin tahminle kırılmasını önler).
+- **Anahtar sarma** `sar(K, alıcı_pub)`: alıcının Ed25519 açık anahtarı libsodium'daki gibi X25519'a çevrilir (`crypto_sign_ed25519_pk_to_curve25519`). Tek kullanımlık `eph` anahtarıyla `shared = X25519(eph_priv, alıcı_x)`, `wk = HKDF-SHA256(shared, tuz=eph_pub‖alıcı_x, bilgi="FKM-WRAP-1")`. `wrapped_key = eph_pub(32) || nonce(24) || XChaCha20-Poly1305(wk, nonce, K)(32+16)` = 104 bayt.
+- **Boyut sınırları:** düz metin ≤ **16 KiB** (16.384 bayt). PUBLIC `content_len ≤ 16384`; PRIVATE `content_len ≤ 16384 + 72` (nonce, salt, etiket). `note_len ≤ 512`. Bir olay en fazla ≈ 17,4 KB'tır.
+- **Açık not** (başlık/özet, ≤ 512 bayt) PRIVATE modda da açıktır; alıcıya fikrin ne olduğunu içeriği açmadan göstermek içindir (Arrow paradoksunun çözümü).
+
+**Olay kuralları (doğrulama):**
+1. `version=1`, `type` ve `mode` tanımlı, `body` uzunluğu doğru, `note_len` ve `content_len` sınırlar içinde, `SHA-256(payload) = payload_sha256`.
+2. **MINT:** `idea_id`, `prev_event_id` sıfır; `seq=1`; `content_len ≥ 1`; imzalayan `owner_pub`. Fikrin kimliği `idea_id := event_id`.
+3. **UPDATE:** `idea_id`'nin güncel başına bağlanır (`prev_event_id` = head, `seq`=head.seq+1); imzalayan = güncel sahip, `owner_pub` değişmez. `mode` her sürümde değiştirilebilir. İçerik taşınıyorsa (`content_len>0`) yeni `content_hash` ve (PRIVATE ise) yeni `wrapped_key` zorunludur. Taşınmıyorsa `content_hash` ve `mode` öncekiyle aynı olmalıdır. Görsel hash'i değiştirilebilir.
+4. **TRANSFER:** aynı bağlama kuralları; imzalayan = güncel sahip, `owner_pub` = yeni sahip. İçerik değişemez (`content_len=0`, `content_hash`, `mode`, `image_sha256` aynı). **PRIVATE'ta `wrapped_key` yeni sahip için zorunludur** (satıcı K'yı açıp alıcıya yeniden sarar); PUBLIC'te sıfırdır.
+5. **REVEAL:** yalnızca `mode=PRIVATE` ve henüz açıklanmamış head'e; imzalayan = güncel sahip, `owner_pub` değişmez, `content_hash`, `mode`, `image_sha256` aynı. İçerik = `K(32) || salt(32) || metin` (açık baytlar). Düğüm, `H("FKM-COMMIT-1", salt||metin) = content_hash` ve `XChaCha20-Poly1305` ile içerik taşıyan olaydaki şifreli veriyi `K` ile açınca `salt||metin`'in çıkmasını doğrular. Başarılıysa fikrin o sürümü **kalıcı olarak açık** sayılır (`revealed`); görsel de `K`'dan türetilen anahtarla (§6.8) herkesçe çözülür.
+6. PUBLIC içerik ve açıklanan metin geçerli UTF-8 olmalı, NUL içermemeli. Not da UTF-8. (Normalizasyon istemci önerisidir.)
+7. Hashcash yeterli bit içermeli, imza geçerli olmalı.
+8. **Çıktı kuralı (çift harcama engeli):** bir idea'nın güncel başı yalnızca bir kez harcanır. Aynı `prev_event_id`'yi harcayan ikinci olay geçersizdir.
+9. `t`, bloğun zamanından 2 saatten fazla ileride olamaz.
+
+**Önemli dürüst sınır (PRIVATE):** düğümler şifreli içeriğin taahhütle **eşleştiğini doğrulayamaz** (içeriği göremezler). Bozuk bir kayıt yazan sahip kendine zarar verir. Alıcı, devirden sonra K'yı açıp taahhüdü kontrol eder. Cüzdan, devirden önce sahibe bunu otomatik doğrulatır ve alıcıya "içerik doğrulandı mı" bilgisini gösterir. Sözleşmeye bağlı güvence (örneğin REVEAL'ı bir kerelik alıcıya göstermek) protokol dışıdır.
+
+**Durum:** `idea_id → { head_event_id, owner_pub, seq, mode, content_hash, content_event_id, image_sha256, revealed }`. Bir fikrin güncel sahibi bu tablodan okunur, tablo bloklar baştan oynatılarak bulunur (reorg'da geri alınır).
 
 ### 6.3 Gövde / hash ayrımı
 
-Merkle yaprağı ve `event_id` metin baytlarını değil `text_sha256`'yı içerir. Metin blok gövdesinde taşınır. Bu yüzden ileride gövde kaldırılsa bile zincir doğrulanabilir kalır. **Kaldırma bu sürümde uygulanmaz ve kararlaştırılmıştır: yapılmaz.**
+Merkle yaprağı ve `event_id` payload'ı baytlarıyla değil `payload_sha256` ile bağlar. Payload blok gövdesinde taşınır. Bu yüzden ileride gövde kaldırılsa bile zincir doğrulanabilir kalır. **Kaldırma bu sürümde uygulanmaz ve kararlaştırılmıştır: yapılmaz.** PRIVATE içerik zaten okunamaz şifreli veridir. Zincirde saklanan şifreli içerik kalıcıdır; anahtar bir gün sızarsa o sürüm açık sayılır.
 
 ### 6.4 Blok
 
@@ -203,21 +230,27 @@ merkle   = RFC 6962 biçimi: yaprak H(0x00||…), düğüm H(0x01||sol||sağ), t
 - **Çerçeve:** `magic(4) | komut(12) | uzunluk u32 | sağlama(4: SHA-256 çift, ilk 4 bayt) | yük`. Düz TCP; içerik zaten herkese açıktır.
 - **Komutlar:** `version`, `verack`, `ping`, `pong`, `getaddr`, `addr`, `inv`, `getdata`, `notfound`, `event`, `block`, `getheaders`, `headers`.
 - **Keşif:** kodda sabit seed adları (`seed1.fikrimdir.com`, `seed2.fikrimdir.com`) ve `addr` söylentisi. Giden bağlantı 8, gelen en çok 64.
-- **Savunma:** önce ucuz kontrol, sonra pahalı. Olay için hashcash ve imza; blok için başlık ve Argon2id PoW (~50 ms) gövdeden önce. Geçersiz veri için ceza puanı ve yasaklama. Mesaj boyutu üst sınırları (blok ≤ 1 MiB + başlık, olay ≤ 17 KiB).
+- **Savunma:** önce ucuz kontrol, sonra pahalı. Olay için hashcash ve imza; blok için başlık ve Argon2id PoW (~50 ms) gövdeden önce. Geçersiz veri için ceza puanı ve yasaklama. Mesaj boyutu üst sınırları (blok ≤ 1 MiB + başlık, olay ≤ 18 KiB).
 - **Mempool:** aynı `prev_event_id`'yi harcayan ilk olay tutulur. Üst sınır (bellek ve olay sayısı) konur.
 - **Hafif istemci:** yalnızca başlıklar (92 bayt, günde ≈ 13 KB) ve olay için Merkle yolu. fikrimdir.com API'sinden alınan veri bu yolla bağımsız doğrulanır.
 
 ### 6.7 Cüzdan
 
-- **Anahtar:** Ed25519. **24 kelimelik BIP-39 kurtarma ifadesi** ve SLIP-0010 türetme (`m/7717'/0'/i'`). Anahtar kaybı ifade ile çözülür, ifade kaybolursa fikir kurtarılamaz.
+- **Anahtar:** Ed25519 (imza). **24 kelimelik BIP-39 kurtarma ifadesi** ve SLIP-0010 türetme (`m/7717'/0'/i'`). Şifreleme için X25519 anahtarı aynı Ed25519 anahtarından (libsodium dönüşümüyle) türetilir. İfade kaybolursa fikirler kurtarılamaz.
+- **Kurtarma zincirden:** `wrapped_key` ve şifreli içerik zincirde durduğu için, cüzdan yalnızca 24 kelimeyle sıfırdan taranıp (`owner_pub = ben` olan olaylar) tüm fikirler açılır. Cüzdan dosyası kaybolsa bile fikir kaybolmaz.
 - **Adres:** `owner_pub` için Bech32m, ön ek `fkm` (kontrol toplamı dahil).
 - **Anahtar dosyası:** parola ile Argon2id + XChaCha20-Poly1305 şifreli.
-- **Cüzdan dosyası (paket):** açık anahtar, sahip olunan fikirler (metin, görsel baytları veya hash'i), olaylar, Merkle yolları, blok başlıkları, OTS çıpa kanıtları. Çevrimdışı doğrulanır ve okunabilir. **Dosyaya sahip olmak sahiplik değildir:** güncel sahibi her zaman zincirdeki durum tablosu belirler. Dosya kopyası devir yetkisi vermez.
-- **Olay üretimi:** cüzdan olayı kurar, hashcash çözer (Go'da ~1–2 sn, tarayıcıda WASM ile birkaç sn), imzalar ve bir node'a gönderir. "Bedel" bilgisayar emeğidir.
+- **Cüzdan dosyası (paket):** açık anahtar, sahip olunan fikirler (çözülmüş metin ve görsel veya yalnızca hash'i), olaylar, Merkle yolları, blok başlıkları, OTS çıpa kanıtları. Paket **hassastır** (çözülmüş içerik taşır), parolayla şifreli dışa aktarılabilir. Çevrimdışı doğrulanır. **Dosyaya sahip olmak sahiplik değildir:** güncel sahibi her zaman zincirdeki durum tablosu belirler.
+- **Olay üretimi:** cüzdan olayı kurar, PRIVATE'ta içeriği şifreler ve taahhüdü hesaplar, hashcash çözer (Go'da ~1–2 sn, tarayıcıda WASM ile birkaç sn), imzalar ve bir node'a gönderir. "Bedel" bilgisayar emeğidir.
+- **Devirde:** cüzdan önce taahhüdü kendi içeriğine karşı doğrular, sonra K'yı alıcıya sarar.
 
 ### 6.8 Görsel
 
-Görsel zincire girmez; olayda yalnızca `image_sha256` bulunur. Kimlik, **kullanıcının cüzdanındaki tam dosya baytlarının** SHA-256'sıdır. Dönüştürme (WebP, boyut, EXIF temizliği) **istemcide** yapılır; çünkü hash olaya imzalanmadan önce sabitlenmiş olmalıdır. Sınırlar (≤ 1 MiB, ≤ 2,5 MP, en uzun kenar ≤ 2400 px) **uygulama katmanıdır**, konsensüs değildir: fikrimdir.com blob deposu bu sınırlara uymayan görseli saklamaz, ama zincir yalnızca hash'e baktığı için başka node'lar farklı politika izleyebilir. Görselin kaybolması riski vardır (hash zincirde, baytlar değil); bu yüzden fikrimdir.com görselleri tutar, yedekler ve cüzdan paketi görseli içerir.
+Görsel zincire girmez; olayda yalnızca `image_sha256` bulunur, bu hash **blob deposunda saklanan baytların** SHA-256'sıdır.
+- **PUBLIC:** baytlar WebP dosyasının kendisi.
+- **PRIVATE:** baytlar `nonce(24) || XChaCha20-Poly1305(K_img, nonce, WebP)`, `K_img = HKDF-SHA256(K, bilgi="FKM-IMG-1")`. Blob deposu şifreli veri saklar ve görseli göremez. REVEAL'da `K` açıklandığı için herkes çözebilir.
+
+Dönüştürme (WebP, boyut, EXIF temizliği) ve şifreleme **istemcide** yapılır; çünkü hash olaya imzalanmadan önce sabitlenmiş olmalıdır. Sınırlar (WebP ≤ 1 MiB, ≤ 2,5 MP, en uzun kenar ≤ 2400 px; PRIVATE'ta şifreli blob +40 bayt) **uygulama katmanıdır**, konsensüs değildir: fikrimdir.com blob deposu bu sınırlara uymayan görseli saklamaz. Görselin kaybolması riski vardır (hash zincirde, baytlar değil); bu yüzden fikrimdir.com görselleri tutar, yedekler ve cüzdan paketi görseli içerir.
 
 ### 6.9 Bitcoin çıpası (güvenlik katmanı)
 
@@ -245,7 +278,7 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
 | 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
 
-**Boyut (kaba):** olay ≈ 178 B gövde + 72 B (nonce, imza dahil 8+64) + metin; ortalama 2 KB'lık metinle 1 milyon olay ≈ 2–3 GB. En kötü durum (1 MiB gövde, her blok dolu) ≈ 52 GB/yıl, ama her olay hashcash ister, spam pahalıdır.
+**Boyut (kaba):** olay ≈ 317 B gövde + 72 B (nonce, imza dahil 8+64) + not + içerik; ortalama 2 KB'lık metinle 1 milyon olay ≈ 2–3 GB. En kötü durum (1 MiB gövde, her blok dolu) ≈ 52 GB/yıl, ama her olay hashcash ister, spam pahalıdır.
 
 ---
 
@@ -356,10 +389,11 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | 13 | İçerik denetimi ve kaldırma | **Verildi:** yok (serbest ortam), kaldırma uygulanmaz |
 | 14 | Ağ modeli | **Verildi:** izinsiz, dağınık, PoW (Argon2id), ödülsüz; fikrimdir.com ilk node ve seed (§6) |
 | 15 | Uygulama dili | **Verildi:** Go (node, cüzdan, madenci), site FastAPI |
-| 16 | Metin sınırı | **16 KiB UTF-8** (önerildi, onay bekliyor) |
+| 16 | Metin sınırı | **16 KiB UTF-8** (önerildi, onay bekliyor); PRIVATE'ta +72 bayt |
 | 17 | Görsel sınırı | **≤ 1 MiB WebP, ≤ 2,5 MP, en uzun kenar ≤ 2400 px**; zincirde yalnızca hash (önerildi, onay bekliyor) |
 | 18 | Genesis mesajı ve Bitcoin referansı | ❓ lansman günü (§6.5) |
 | 19 | Ledger VPS | **Gerekmez** (tek yazıcı kalktı). İsteğe bağlı 3. seed/madenci |
+| 20 | Gizlilik modeli | **Verildi:** PRIVATE varsayılan, kullanıcı sürüm başına PUBLIC seçebilir; REVEAL ile kalıcı açıklama; açık not isteğe bağlı (§6.2) |
 
 ---
 

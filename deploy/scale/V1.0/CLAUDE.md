@@ -106,10 +106,10 @@ Tüm `scripts/*.sh` **varsayılan olarak dry-run**'dır, `--apply` olmadan hiçb
 
 Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_architecture.md` §6: protokol spesifikasyonu, tek kaynak). Uygulama **Go** (`chain/`, `fkmd`, `fkm`).
 
-1. **Metin zincirdedir, görsel yoktur.** Metin olayın gövdesinde taşınır, herkese açık ve kalıcıdır, üst sınır **16 KiB UTF-8**. Görsel zincire yazılmaz, yalnızca `image_sha256` yazılır. Kaldırma uygulanmaz.
-2. **Gövde ve hash ayrıktır:** `event_id` ve Merkle yaprağı yalnızca `text_sha256`'yı içerir, metin baytlarını değil. Bu ayrım bozulmaz.
-3. **Append-only ve çıktı kuralı:** Blok ve olay güncellenmez, silinmez. Güncelleme ve devir, fikrin güncel başını harcayan yeni olaydır (`MINT`, `UPDATE`, `TRANSFER`). Harcanmış çıktıyı tekrar harcayan olay geçersizdir.
-4. **Kimlik kullanıcının anahtarıdır:** her olay `owner_sig` (Ed25519, katı doğrulama) ve hashcash taşır. Sunucuda kullanıcı özel anahtarı tutulmaz. Cüzdan dosyasına sahip olmak sahiplik değildir, güncel sahibi zincirdeki durum belirler.
+1. **İçerik zincirdedir, görsel baytları yoktur.** Her sürüm **PRIVATE** (şifreli, **varsayılan**) veya **PUBLIC** (açık metin) yazılır. PRIVATE'ta zincirde şifreli içerik + taahhüt + sahibine sarılı anahtar vardır, düz metin hiçbir zaman zincire, loga veya sunucuya düşmez. Düz metin üst sınırı **16 KiB UTF-8**, açık not ≤ 512 bayt. Görsel zincire yazılmaz, yalnızca saklanan baytların SHA-256'sı yazılır. Kaldırma uygulanmaz.
+2. **Gövde ve hash ayrıktır:** `event_id` ve Merkle yaprağı payload'ı baytlarıyla değil `payload_sha256` ile bağlar. Bu ayrım ve payload'ın olay kimliğine bağlanması bozulmaz (aksi halde aktarıcı içeriği değiştirebilir).
+3. **Append-only ve çıktı kuralı:** Blok ve olay güncellenmez, silinmez. Güncelleme ve devir, fikrin güncel başını harcayan yeni olaydır (`MINT`, `UPDATE`, `TRANSFER`, `REVEAL`). Harcanmış çıktıyı tekrar harcayan olay geçersizdir.
+4. **Kimlik ve gizlilik kullanıcının anahtarıdır:** her olay `sig` (Ed25519, katı doğrulama) ve hashcash taşır. İçerik anahtarı (K) yalnızca sahibine sarılı durur. Sunucuda kullanıcının özel anahtarı, kurtarma ifadesi veya çözülmüş PRIVATE içerik tutulmaz. Cüzdan dosyasına sahip olmak sahiplik değildir, güncel sahibi zincirdeki durum belirler.
 5. **Tek yazıcı yoktur.** Herkes node ve madenci olabilir. fikrimdir.com ağın sahibi değil, seed node'u ve ilk madencisidir. Ödül ve token yoktur.
 6. **Kanonik serileştirme ve parametreler sabittir** (spec §6.1, §6.2). Değişiklik `version` alanı ve yeni spec sürümüyle yapılır, eski bloklar yeniden hesaplanmaz. Test vektörleri olmadan konsensüs koduna dokunulmaz.
 7. **Bitcoin çıpası** (OpenTimestamps, 144 blokta bir) güvenlik katmanıdır, silinmez. Çıpa kanıtları saklanır ve cüzdan paketine girer.
