@@ -20,7 +20,7 @@ deploy/scale/V1.0/
 ├── nodeDE/              ← systemd unit'leri, env/redis şablonları, tier-2 yedek scripti
 ├── node102/             ← blob, tanık, tier-2 yedek unit'leri
 ├── node2/               ← offsite rest-server ve bakım unit'leri
-├── scripts/             ← bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local (hepsi varsayılan DRY-RUN)
+├── scripts/             ← bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local, gen_secrets_local, push_secrets_local (hepsi varsayılan DRY-RUN)
 └── fikrimdir-restart.sh, nginx-fikrimdir.conf
 ```
 
