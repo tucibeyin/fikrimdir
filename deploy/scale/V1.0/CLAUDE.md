@@ -63,7 +63,8 @@ Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fikrimdir-worker`
 ```
 1. Değişikliği lokalde yap
 2. git push
-3. İlgili node'da: cd /var/www/fikrimdir.com && git pull --ff-only
+3. İlgili node'da: cd /var/www/fikrimdir.com && git pull --ff-only   (nodeDE'de GitHub anahtarı `2gai`'nindir:
+   `sudo -u 2gai git -c safe.directory=/var/www/fikrimdir.com pull --ff-only`; node102'de `tucibeyin` kendi anahtarıyla çeker)
 4. fikrimdir-restart (yeni sürümde migration, sağlık kontrolü ve rollback içerir)
 ```
 
