@@ -133,6 +133,46 @@ func (n *Node) RPCHandler() http.Handler {
 		}
 		js(w, out)
 	})
+	// /block/<yükseklik veya kimlik>: blok özeti (başlık + işlem özetleri), gezgin için
+	mux.HandleFunc("/block/", func(w http.ResponseWriter, r *http.Request) {
+		arg := strings.TrimPrefix(r.URL.Path, "/block/")
+		var b *chain.Block
+		var err error
+		if h, perr := strconv.ParseUint(arg, 10, 32); perr == nil {
+			b, err = n.Chain.BlockAt(uint32(h))
+		} else if id, ok := parseHash(arg); ok {
+			b, err = n.Chain.BlockByID(id)
+		} else {
+			fail(w, 400, "geçersiz yükseklik veya kimlik")
+			return
+		}
+		if err != nil || b == nil {
+			fail(w, 404, "blok yok")
+			return
+		}
+		id := b.Header.ID()
+		txs := []map[string]any{}
+		for _, t := range b.Txs {
+			txid := t.ID()
+			outs := []map[string]any{}
+			for i, o := range t.Outputs {
+				m := map[string]any{"value": o.Value, "owner": hx(o.Owner[:]), "record": o.Rec.Kind}
+				switch o.Rec.Kind {
+				case chain.RecNew:
+					iid := chain.DeriveIdeaID(txid, uint16(i))
+					m["idea_id"] = hx(iid[:])
+					m["mode"] = o.Rec.Mode
+				case chain.RecKeep, chain.RecUpdate, chain.RecReveal:
+					m["idea_id"] = hx(o.Rec.IdeaID[:])
+				}
+				outs = append(outs, m)
+			}
+			txs = append(txs, map[string]any{"txid": hx(txid[:]), "coinbase": t.Kind == chain.KindCoinbase,
+				"size": t.Size(), "inputs": len(t.Inputs), "outputs": outs})
+		}
+		js(w, map[string]any{"height": b.Header.Height, "id": hx(id[:]), "prev": hx(b.Header.PrevID[:]),
+			"merkle": hx(b.Header.MerkleRoot[:]), "time": b.Header.Time, "bits": b.Header.Bits, "size": len(b.Marshal()), "txs": txs})
+	})
 	mux.HandleFunc("/tx", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			fail(w, 405, "POST gerekir (gövde: ham işlem, hex)")

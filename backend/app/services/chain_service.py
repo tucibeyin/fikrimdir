@@ -3,9 +3,21 @@
 import re
 
 from app.domain.errors import InvalidInputError
-from app.domain.models import ADDRESS, HEX32, Address, ChainStatus, Idea, IdeaContent, IdeaPayload, Mempool, TxAccepted
+from app.domain.models import (
+    ADDRESS,
+    HEX32,
+    Address,
+    Block,
+    ChainStatus,
+    Idea,
+    IdeaContent,
+    IdeaPayload,
+    Mempool,
+    TxAccepted,
+)
 from app.services.ports import ChainGateway
 
+MAX_RECENT_BLOCKS = 20
 _HEX = re.compile(r"^(?:[0-9a-f]{2})+$")
 
 
@@ -21,6 +33,17 @@ class ChainService:
         if not ADDRESS.match(address):
             raise InvalidInputError("geçersiz adres")
         return await self._gw.address(address)
+
+    async def block(self, height: int) -> Block:
+        if height < 0:
+            raise InvalidInputError("geçersiz yükseklik")
+        return await self._gw.block(height)
+
+    async def recent_blocks(self, limit: int) -> list[Block]:
+        """En yeni `limit` blok (yeniden eskiye). Üst sınır `MAX_RECENT_BLOCKS`."""
+        limit = max(1, min(limit, MAX_RECENT_BLOCKS))
+        top = (await self._gw.status()).height
+        return [await self._gw.block(h) for h in range(top, max(top - limit, -1), -1)]
 
     async def idea(self, idea_id: str) -> Idea:
         return await self._gw.idea(self._idea_id(idea_id))

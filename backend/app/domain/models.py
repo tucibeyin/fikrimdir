@@ -67,6 +67,33 @@ class IdeaContent(_Frozen):
     image_bytes: int
 
 
+class TxOutput(_Frozen):
+    value: int
+    owner: Hex32
+    record: int  # 0 yok, 1 NEW, 2 KEEP, 3 UPDATE, 4 REVEAL
+    idea_id: Hex32 | None = None
+    mode: Literal["public", "private"] | None = None
+
+
+class TxSummary(_Frozen):
+    txid: Hex32
+    coinbase: bool
+    size: int
+    inputs: int
+    outputs: list[TxOutput]
+
+
+class Block(_Frozen):
+    height: int
+    id: Hex32
+    prev: Hex32
+    merkle: Hex32
+    time: int
+    bits: int
+    size: int
+    txs: list[TxSummary]
+
+
 class Mempool(_Frozen):
     count: int
     txs: list[Hex32]

@@ -5,7 +5,7 @@ from typing import Any
 import httpx
 
 from app.domain.errors import ChainUnavailableError, InvalidInputError, NotFoundError, TransactionRejectedError
-from app.domain.models import Address, ChainStatus, Idea, IdeaInfo, IdeaPayload, Mempool, Output, TxAccepted
+from app.domain.models import Address, Block, ChainStatus, Idea, IdeaInfo, IdeaPayload, Mempool, Output, TxAccepted
 
 _MODES = {0: "public", 1: "private"}
 
@@ -60,6 +60,14 @@ class FkmdGateway:
     async def address(self, address: str) -> Address:
         d = await self._request("GET", f"/owner/{address}")
         return Address(balance=d["balance"], outputs=[_output(o) for o in d["outputs"]])
+
+    async def block(self, height: int) -> Block:
+        d = await self._request("GET", f"/block/{height}")
+        for tx in d["txs"]:
+            for o in tx["outputs"]:
+                if "mode" in o:
+                    o["mode"] = _MODES[o["mode"]]
+        return Block(**d)
 
     async def idea(self, idea_id: str) -> Idea:
         d = await self._request("GET", f"/idea/{idea_id}")

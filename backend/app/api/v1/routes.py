@@ -1,12 +1,12 @@
 """/api/v1 uç noktaları. İnce katman: doğrulama ve iş mantığı `ChainService`'tedir."""
 
-from fastapi import APIRouter, Depends, Path, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel
 
 from app.api.deps import get_chain_service
 from app.api.ratelimit import read_limiter, write_limiter
 from app.domain.errors import InvalidInputError, NotFoundError
-from app.domain.models import Address, ChainStatus, Idea, IdeaContent, Mempool, TxAccepted
+from app.domain.models import Address, Block, ChainStatus, Idea, IdeaContent, Mempool, TxAccepted
 from app.services.chain_service import ChainService
 
 router = APIRouter(prefix="/api/v1")
@@ -28,6 +28,18 @@ class SubmitTx(BaseModel):
 @router.get("/chain/status", response_model=ChainStatus, dependencies=reads)
 async def chain_status(svc: ChainService = Depends(get_chain_service)) -> ChainStatus:
     return await svc.status()
+
+
+@router.get("/blocks", response_model=list[Block], dependencies=reads)
+async def recent_blocks(
+    limit: int = Query(default=10, ge=1, le=20), svc: ChainService = Depends(get_chain_service)
+) -> list[Block]:
+    return await svc.recent_blocks(limit)
+
+
+@router.get("/blocks/{height}", response_model=Block, dependencies=reads)
+async def block(height: int = Path(ge=0, le=2**32 - 1), svc: ChainService = Depends(get_chain_service)) -> Block:
+    return await svc.block(height)
 
 
 @router.get("/addresses/{address}", response_model=Address, dependencies=reads)

@@ -3,7 +3,18 @@ from httpx import ASGITransport, AsyncClient
 
 from app.config import Settings
 from app.domain.errors import NotFoundError, TransactionRejectedError
-from app.domain.models import Address, ChainStatus, Idea, IdeaInfo, IdeaPayload, Mempool, Output, TxAccepted
+from app.domain.models import (
+    Address,
+    Block,
+    ChainStatus,
+    Idea,
+    IdeaInfo,
+    IdeaPayload,
+    Mempool,
+    Output,
+    TxAccepted,
+    TxSummary,
+)
 
 H = "ab" * 32
 OWNER = "cd" * 32
@@ -31,6 +42,12 @@ class FakeGateway:
         if not self.available:
             raise ChainUnavailableError("kapalı")
         return ChainStatus(height=5, tip=H, ideas=1, utxos=2, mempool=0, peers=2, mining=False, subsidy=5_000_000_000)
+
+    async def block(self, height: int) -> Block:
+        if height > 5:
+            raise NotFoundError("blok yok")
+        tx = TxSummary(txid=H, coinbase=True, size=120, inputs=0, outputs=[])
+        return Block(height=height, id=H, prev=H, merkle=H, time=1_700_000_000 + height, bits=1, size=200, txs=[tx])
 
     async def address(self, address: str) -> Address:
         return Address(balance=7, outputs=[Output(tx=H, idx=0, value=7, born=1, coinbase=True, idea=info())])

@@ -54,6 +54,14 @@ async def test_connection_error_and_bad_json_are_unavailable():
         await gw(lambda r: httpx.Response(200, text="<html>")).status()
 
 
+async def test_maps_block_summary():
+    out = {"value": 5, "owner": H, "record": 1, "idea_id": H, "mode": 1}
+    d = {"height": 2, "id": H, "prev": H, "merkle": H, "time": 9, "bits": 1, "size": 99,
+         "txs": [{"txid": H, "coinbase": False, "size": 80, "inputs": 1, "outputs": [out]}]}
+    b = await gw(lambda r: httpx.Response(200, json=d)).block(2)
+    assert b.txs[0].outputs[0].mode == "private" and b.txs[0].outputs[0].idea_id == H
+
+
 async def test_submit_posts_hex_body():
     def h(req):
         assert req.method == "POST" and req.content == b"abcd"

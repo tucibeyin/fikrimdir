@@ -611,6 +611,8 @@ backend/app/
 | `GET /api/health` | Canlılık (süreç ayakta, fkmd'den bağımsız). Dağıtım sağlık kontrolü bunu kullanır |
 | `GET /api/ready` | Hazırlık: fkmd yanıt veriyor mu (503 değilse) |
 | `GET /api/v1/chain/status` | Yükseklik, tip, fikir/UTXO sayısı, mempool, eş, sonraki blok ödülü |
+| `GET /api/v1/blocks?limit=10` | En yeni bloklar (yeniden eskiye, en çok 20): başlık ve işlem özetleri |
+| `GET /api/v1/blocks/{yükseklik}` | Tek blok özeti (işlemler, çıktılar, fikir kimlikleri) |
 | `GET /api/v1/addresses/{adres}` | Bakiye ve harcanmamış çıktılar (`fkm1…` veya 64 hex) |
 | `GET /api/v1/ideas/{id}` | Fikrin sahibi ve güncel çıktısı (64 hex kimlik) |
 | `GET /api/v1/ideas/{id}/content` | Not ve içerik (hex; PRIVATE'ta şifreli), görsel var mı ve boyutu |
@@ -624,4 +626,6 @@ Hata gövdesi `{"error": "…"}`; 400 geçersiz girdi, 404 yok, 422 işlem redde
 
 **Geliştirme ve test:** `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pytest && .venv/bin/ruff check .` (ağ gerektirmez, fkmd sahtedir). Ayrı bir deploy sonrası duman testi: `curl https://fikrimdir.com/api/v1/chain/status`.
 
-**Henüz yok (🔲):** blok/işlem gezgini (ham bloğu ayrıştırma), WebSocket/SSE yenilemesi, hesap/oturum, kanıt paketi indirme, OTS çıpası.
+**Gezgin (✅):** `frontend/explorer.html` (`/explorer.html`) `/api/v1` uçlarını kullanır: durum, son bloklar, adres sorgusu. Düz HTML/JS, bağımlılık yok, veri `textContent` ile yazılır (XSS yok). Blok özeti `fkmd` RPC'sinin `/block/<yükseklik|kimlik>` ucundan gelir (Go'da ayrıştırılır, Python ham blok biçimini bilmez).
+
+**Henüz yok (🔲):** işlem kimliğiyle arama (işlem indeksi yok, bilinçli), WebSocket/SSE yenilemesi, hesap/oturum, kanıt paketi indirme, OTS çıpası.

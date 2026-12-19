@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fikrimdir — IDEA zinciri gezgini</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="robots" content="index, follow">
+<style>
+  :root { --bg:#0b1220; --card:#121b2e; --line:#223050; --fg:#e6ecf8; --mut:#8fa0c0; --acc:#4f8cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 28px 0 10px; color: var(--mut); font-weight: 600; }
+  a { color: var(--acc); text-decoration: none; } .mut { color: var(--mut); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card b { display:block; font-size:20px; } .card span { color:var(--mut); font-size:12px; }
+  table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-weight:600; font-size:12px; } td.mono, .mono { font-family: ui-monospace,Menlo,monospace; font-size:12px; word-break:break-all; }
+  form { display:flex; gap:8px; } input { flex:1; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:10px; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; }
+  .err { color:#ff8a8a; } .tag { display:inline-block; padding:1px 8px; border-radius:99px; background:#1b2a4a; font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IDEA zinciri</h1>
+  <div class="mut">fikrimdir mainnet · salt okunur gezgin · <a href="/">ana sayfa</a></div>
+
+  <h2>Durum</h2>
+  <div class="grid" id="status"></div>
+
+  <h2>Adres sorgula</h2>
+  <form id="addr-form"><input id="addr" placeholder="fkm1… adresi veya 64 haneli hex" autocomplete="off" spellcheck="false"><button>Sorgula</button></form>
+  <div id="addr-out" style="margin-top:12px"></div>
+
+  <h2>Son bloklar</h2>
+  <div class="card" style="padding:0;overflow:auto"><table>
+    <thead><tr><th>Yükseklik</th><th>Zaman (UTC)</th><th>İşlem</th><th>Boyut</th><th>Kimlik</th></tr></thead>
+    <tbody id="blocks"></tbody>
+  </table></div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const idea = (v) => (v / 1e8).toLocaleString("tr-TR", { maximumFractionDigits: 8 });
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+async function api(path) {
+  const r = await fetch("/api/v1" + path, { headers: { Accept: "application/json" } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "istek başarısız (" + r.status + ")");
+  return j;
+}
+function card(value, label) { const c = el("div", undefined, "card"); c.append(el("b", value), el("span", label)); return c; }
+
+async function loadStatus() {
+  const s = await api("/chain/status");
+  const box = $("status"); box.replaceChildren(
+    card(s.height.toLocaleString("tr-TR"), "yükseklik"), card(s.ideas.toLocaleString("tr-TR"), "fikir"),
+    card(String(s.mempool), "bekleyen işlem"), card(String(s.peers), "eş"),
+    card(idea(s.subsidy) + " IDEA", "sonraki blok ödülü"));
+}
+async function loadBlocks() {
+  const list = await api("/blocks?limit=10");
+  const body = $("blocks"); body.replaceChildren();
+  for (const b of list) {
+    const tr = el("tr");
+    tr.append(el("td", String(b.height)), el("td", new Date(b.time * 1000).toISOString().replace("T", " ").slice(0, 19)),
+      el("td", String(b.txs.length)), el("td", (b.size / 1024).toFixed(1) + " KiB"), el("td", b.id.slice(0, 20) + "…", "mono"));
+    body.append(tr);
+  }
+}
+$("addr-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const out = $("addr-out"); out.replaceChildren();
+  try {
+    const a = await api("/addresses/" + encodeURIComponent($("addr").value.trim()));
+    out.append(card(idea(a.balance) + " IDEA", "bakiye"));
+    const t = el("table"); t.style.marginTop = "10px";
+    const head = el("tr"); ["Çıktı", "Değer", "Fikir"].forEach((h) => head.append(el("th", h))); t.append(head);
+    for (const o of a.outputs) {
+      const tr = el("tr");
+      tr.append(el("td", o.tx.slice(0, 12) + "…:" + o.idx, "mono"), el("td", idea(o.value)));
+      const td = el("td");
+      if (o.idea) { td.append(el("span", o.idea.mode === "private" ? "PRIVATE" : "PUBLIC", "tag"), document.createTextNode(" "), el("span", o.idea.id.slice(0, 16) + "…", "mono")); }
+      tr.append(td); t.append(tr);
+    }
+    out.append(t);
+  } catch (err) { out.append(el("div", err.message, "err")); }
+});
+async function refresh() { try { await Promise.all([loadStatus(), loadBlocks()]); } catch (e) { $("status").replaceChildren(el("div", e.message, "err")); } }
+refresh(); setInterval(refresh, 30000);
+</script>
+</body>
+</html>
