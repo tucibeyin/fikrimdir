@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     rate_read_burst: int = Field(default=40, ge=1)
     rate_write_per_s: float = Field(default=0.5, gt=0)
     rate_write_burst: int = Field(default=5, ge=1)
+    # Bitcoin çıpası (OpenTimestamps): her `anchor_interval` blokta bir, tip en az `anchor_depth` blok ilerideyken
+    anchor_dir: str = "/var/lib/fikrimdir/anchors"
+    anchor_interval: int = Field(default=144, ge=1)
+    anchor_depth: int = Field(default=6, ge=0)
+    ots_calendars: str = "https://alice.btc.calendar.opentimestamps.org,https://bob.btc.calendar.opentimestamps.org"
+    ots_timeout_s: float = Field(default=20.0, gt=0)
     max_tx_hex_chars: int = 2 * (1 << 20) + 2 * 96 * 1024 + 2 * 128 * 64 + 8192  # zincir MaxTxSize + imzalar, hex
 
 

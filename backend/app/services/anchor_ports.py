@@ -1,0 +1,29 @@
+"""Çıpa kullanım senaryolarının bağımlı olduğu portlar."""
+
+from dataclasses import dataclass
+from typing import Protocol
+
+from app.domain.models import Anchor
+
+
+@dataclass(frozen=True)
+class Upgraded:
+    raw: bytes
+    bitcoin_height: int | None  # Bitcoin onayı varsa blok yüksekliği
+
+
+class Timestamper(Protocol):
+    async def submit(self, digest: bytes) -> bytes:
+        """Özeti takvim sunucularına gönderir; bekleyen (pending) .ots baytlarını döner."""
+        ...
+
+    async def upgrade(self, raw: bytes) -> Upgraded:
+        """Bekleyen kanıtı Bitcoin onayıyla tamamlamayı dener; olmuyorsa aynı baytları döner."""
+        ...
+
+
+class AnchorStore(Protocol):
+    def list(self) -> list[Anchor]: ...
+    def get(self, height: int) -> Anchor | None: ...
+    def proof(self, height: int) -> bytes | None: ...
+    def save(self, anchor: Anchor, proof: bytes) -> None: ...

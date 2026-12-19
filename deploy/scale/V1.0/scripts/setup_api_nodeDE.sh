@@ -25,11 +25,14 @@ step "$N: /etc/fikrimdir/fikrimdir.env: FKMD_RPC_URL ve hız sınırı anahtarla
   for kv in FKMD_RPC_URL=http://127.0.0.1:7718 RATE_READ_PER_S=10 RATE_READ_BURST=40 RATE_WRITE_PER_S=0.5 RATE_WRITE_BURST=5; do
     k=${kv%%=*}; grep -q "^$k=" /etc/fikrimdir/fikrimdir.env || echo "$kv" >> /etc/fikrimdir/fikrimdir.env
   done'
-step "$N: fikrimdir-restart (repodaki sürüm) ve fikrimdir-api.service kur; eski worker/ledger unit'leri kaldır" && ssh "$N" "
+step "$N: fikrimdir-restart (repodaki sürüm) ve fikrimdir-api.service ve çıpa timer'ını kur; eski worker/ledger unit'leri kaldır" && ssh "$N" "
   sudo install -m 755 $WEB/deploy/scale/V1.0/fikrimdir-restart.sh /usr/local/sbin/fikrimdir-restart
   sudo install -m 644 $D/nodeDE/systemd/fikrimdir-api.service /etc/systemd/system/fikrimdir-api.service
   sudo rm -f /etc/systemd/system/fikrimdir-worker.service /etc/systemd/system/fikrimdir-ledger.service
-  sudo systemctl daemon-reload && sudo systemctl enable fikrimdir-api && sudo systemctl restart fikrimdir-api"
+  sudo install -m 644 $D/nodeDE/systemd/fikrimdir-anchor.service $D/nodeDE/systemd/fikrimdir-anchor.timer /etc/systemd/system/
+  install -d -m 750 /var/lib/fikrimdir/anchors
+  sudo systemctl daemon-reload && sudo systemctl enable fikrimdir-api && sudo systemctl restart fikrimdir-api
+  sudo systemctl enable --now fikrimdir-anchor.timer"
 if (( APPLY )); then
   sleep 3
   ssh "$N" 'systemctl is-active fikrimdir-api; curl -fsS http://127.0.0.1:8210/api/health; echo; curl -fsS http://127.0.0.1:8210/api/v1/chain/status; echo'

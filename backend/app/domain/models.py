@@ -94,6 +94,16 @@ class Block(_Frozen):
     txs: list[TxSummary]
 
 
+class Anchor(_Frozen):
+    """Bir bloğun Bitcoin'e çıpalanması (OpenTimestamps). `bitcoin_height` onaylanınca dolar."""
+
+    height: int
+    block_id: Hex32
+    status: Literal["pending", "confirmed"]
+    created_at: int  # unix saniye
+    bitcoin_height: int | None = None
+
+
 class Mempool(_Frozen):
     count: int
     txs: list[Hex32]

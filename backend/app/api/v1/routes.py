@@ -3,10 +3,11 @@
 from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel
 
-from app.api.deps import get_chain_service
+from app.api.deps import get_anchor_reader, get_chain_service
 from app.api.ratelimit import read_limiter, write_limiter
 from app.domain.errors import InvalidInputError, NotFoundError
-from app.domain.models import Address, Block, ChainStatus, Idea, IdeaContent, Mempool, TxAccepted
+from app.domain.models import Address, Anchor, Block, ChainStatus, Idea, IdeaContent, Mempool, TxAccepted
+from app.services.anchor_service import AnchorReader
 from app.services.chain_service import ChainService
 
 router = APIRouter(prefix="/api/v1")
@@ -74,6 +75,27 @@ async def idea_image(idea_id: str = Path(max_length=64), svc: ChainService = Dep
         p.image, media_type=mime,
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
                  "Content-Security-Policy": "default-src 'none'"},
+    )
+
+
+@router.get("/anchors", response_model=list[Anchor], dependencies=reads)
+async def anchors(reader: AnchorReader = Depends(get_anchor_reader)) -> list[Anchor]:
+    """Bitcoin'e çıpalanmış bloklar (OpenTimestamps), yeniden eskiye."""
+    return reader.list()
+
+
+@router.get("/anchors/{height}/proof", dependencies=reads, response_class=Response)
+async def anchor_proof(
+    height: int = Path(ge=0, le=2**32 - 1), reader: AnchorReader = Depends(get_anchor_reader)
+) -> Response:
+    """`.ots` kanıtı: dosya özeti blok kimliğidir (`ots verify` ile doğrulanır)."""
+    return Response(
+        reader.proof(height),
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="fikrimdir-{height}.ots"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

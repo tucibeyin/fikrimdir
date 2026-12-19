@@ -1,0 +1,19 @@
+[Unit]
+Description=fikrimdir Bitcoin çıpası (OpenTimestamps): yeni blokları damgala, bekleyenleri yükselt
+After=network-online.target fkmd.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tucibeyin
+Group=tucibeyin
+WorkingDirectory=/var/www/fikrimdir.com/backend
+EnvironmentFile=/etc/fikrimdir/fikrimdir.env
+ExecStart=/var/www/fikrimdir.com/venv/bin/python -m app.anchor
+Nice=10
+MemoryMax=200M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/fikrimdir

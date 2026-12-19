@@ -235,7 +235,7 @@ merkle   = RFC 6962/9162: yaprak = Tx.Leaf (0x00 önekli), düğüm H(0x01||sol|
 
 Görsel **zincirdedir** (işlemin içinde, kayıt payload'ında); ayrı blob deposu yoktur, `image_sha256` alanı kaldırıldı. Konsensüs yalnızca uzunluğa (≤ 1 MiB) bakar, görseli çözmez (decoder saldırı yüzeyi yok). PRIVATE'ta görsel `K`'dan türetilen anahtarla şifrelenir; REVEAL sonrası herkes çözebilir. Biçim ve çözünürlük (1080p, WebP/JPEG) cüzdan ve site politikasıdır. Depolama: ortalama 300 KB görselle 10.000 fikir ≈ 3 GB; büyümeyi bayt başına ücret/hashcash ve 2 MiB blok sınırı sınırlar.
 
-### 6.9 Bitcoin çıpası (güvenlik katmanı)
+### 6.9 Bitcoin çıpası (güvenlik katmanı, uygulama: §19)
 
 Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimestamps**'e gönderir. Kanıt (`.ots`) önce bekleyen, sonra Bitcoin'e sabitlenmiş olur ve `/anchors/<height>.ots` olarak yayımlanır, cüzdan paketlerine girer. Node'lar isteğe bağlı olarak çıpalı blokları **kontrol noktası** sayabilir: çıpalı bloğu içermeyen daha ağır bir zinciri reddeder (konsensüs değil, node politikasıdır, varsayılan açık). Ek isteğe bağlı bağımsız zaman otoritesi: RFC 3161 TSA.
 
@@ -423,7 +423,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | 6 | node2: WG IP'sinde append-only rest-server, htpasswd, unit'ler (SSH anahtarı yok) | `scripts/setup_node2_offsite.sh` | ✅ canlıda (2026-12-18): rest-server `10.10.0.2:8200`, kimliksiz 401 (nodeDE ve node102); bakım timer'ı ilk yedekten sonra |
 | 7 | Go zincir kütüphanesi ve node (`chain/`, `fkmd`, `fkm`) | `chain/` | ✅ mainnet canlı (2026-12-19) |
 | 7b | FastAPI `/api/v1` (zincir okuma ve işlem aktarımı) + nginx `/api/` bloğu + `frontend/` kökü | `backend/`, `frontend/`, `nginx-fikrimdir.conf` | ✅ bkz. §19 |
-| 8 | Çıpa işi (OpenTimestamps, 144 blokta bir) | `chain/anchor/` | 🔲 |
+| 8 | Çıpa işi (OpenTimestamps, 144 blokta bir) | `backend/app/anchor.py`, `nodeDE/systemd/fikrimdir-anchor.*` | ✅ kod ve timer (ilk çıpa blok 144'te); tarayıcıda doğrulama 🔲 |
 | 9 | Yedek: `projects.conf` güncelleme, tier-2 timer'ları, node2 bakım timer'ı, nodeMonitor metrikleri, restore tatbikatı | `nodeDE/systemd`, `node102/systemd`, `node2/systemd` | 🔲 |
 
 **Çalıştırma sırası:** 2 → 3 → 5 → 6 (3, node2'nin WG ve ufw'sini hazırlar; 6 öncesi 5 htpasswd için gerekli).
@@ -617,6 +617,8 @@ backend/app/
 | `GET /api/v1/ideas/{id}` | Fikrin sahibi ve güncel çıktısı (64 hex kimlik) |
 | `GET /api/v1/ideas/{id}/content` | Not ve içerik (hex; PRIVATE'ta şifreli), görsel var mı ve boyutu |
 | `GET /api/v1/ideas/{id}/image` | Görsel baytı (yalnızca PUBLIC veya REVEAL edilmiş; PRIVATE'ta 400). Tür dosya imzasından (WebP/PNG/JPEG), `nosniff` |
+| `GET /api/v1/anchors` | Bitcoin'e çıpalanmış bloklar: yükseklik, blok kimliği, `pending`/`confirmed`, Bitcoin yüksekliği |
+| `GET /api/v1/anchors/{yükseklik}/proof` | `.ots` kanıt dosyası (özet = blok kimliği; `ots verify` ile doğrulanır) |
 | `GET /api/v1/mempool` | Bekleyen işlem kimlikleri |
 | `POST /api/v1/transactions` | Gövde `{"raw_hex": "…"}` imzalı ham işlem. 202 ve `txid`; kural ihlalinde 422 |
 
@@ -627,6 +629,8 @@ Hata gövdesi `{"error": "…"}`; 400 geçersiz girdi, 404 yok, 422 işlem redde
 **Geliştirme ve test:** `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pytest && .venv/bin/ruff check .` (ağ gerektirmez, fkmd sahtedir). Ayrı bir deploy sonrası duman testi: `curl https://fikrimdir.com/api/v1/chain/status`.
 
 **Ana sayfa (✅ 2026-12-19):** `frontend/index.html` IDEA zinciri vizyonuna göre yeniden yazıldı (e-patent, plan/fiyat ve ölü yasal bağlantılar kaldırıldı; canlı sayaçlar `/api/v1/chain/status`'tan). Dil kuralı: "kayıtlı sahiplik ve zaman kaydı", yasal koruma iddiası yok. Planlanan özellikler (çıpa, tarayıcı cüzdanı) "planlanıyor" olarak etiketlenir.
+
+**Bitcoin çıpası (✅ kod, 2026-12-19):** `fikrimdir-anchor.timer` saatlik `python -m app.anchor` çalıştırır (`AnchorJob`). Yüksekliği 144'ün katı ve tip'ten en az 6 blok geride olan her bloğun kimliğini (32 bayt, herkese açık veri) OpenTimestamps takvimlerine (`alice`/`bob.btc.calendar.opentimestamps.org`) gönderir, `.ots` kanıtını ve meta'yı `/var/lib/fikrimdir/anchors/` altına atomik yazar, bekleyenleri Bitcoin onayı gelince yükseltir (`pending` → `confirmed`). Yanıttaki bekleyen URI'ler yalnızca yapılandırılmış takvim sunucularına gider (SSRF). Kanıtlar yedeğe girer. İlk çıpa blok 144'e ulaşınca (yavaş ağda 1–3 gün) oluşur. Ayarlar: `ANCHOR_DIR`, `ANCHOR_INTERVAL`, `ANCHOR_DEPTH`, `OTS_CALENDARS`.
 
 **Gezgin (✅):** `frontend/explorer.html` (`/explorer.html`) `/api/v1` uçlarını kullanır: durum, son bloklar, adres sorgusu. Düz HTML/JS, bağımlılık yok, veri `textContent` ile yazılır (XSS yok). Blok özeti `fkmd` RPC'sinin `/block/<yükseklik|kimlik>` ucundan gelir (Go'da ayrıştırılır, Python ham blok biçimini bilmez).
 
