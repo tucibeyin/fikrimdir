@@ -11,11 +11,14 @@ ROOT="$(cd "$HERE/.." && pwd)"
 
 HASH=""
 if (( APPLY )); then
-  HASH="$(ssh -o BatchMode=yes nodeDE 'sudo cat /etc/fikrimdir/offsite-rest.pass | openssl passwd -apr1 -stdin')"
-  [[ -n "$HASH" ]] || die "htpasswd özeti üretilemedi (önce sync_secrets.sh)"
+  # restic-rest-server 0.13 apr1 özetini kabul etmez ("Invalid htpasswd entry"); {SHA} kabul eder. Parola 192 bit rastgele,
+  # bu yüzden tuzsuz SHA1 yeterlidir ve özet WG üzerinden taşınır.
+  SUM="$(ssh -o BatchMode=yes nodeDE 'printf %s "$(sudo cat /etc/fikrimdir/offsite-rest.pass)" | openssl dgst -sha1 -binary | base64')"
+  [[ ${#SUM} -eq 28 ]] || die "htpasswd özeti üretilemedi (önce sync_secrets.sh)"
+  HASH="{SHA}$SUM"
 fi
 if step "node2: restic-rest-server (yoksa apt), repo dizini 700, htpasswd (kullanıcı fikrimdir, yalnız özet)"; then
-  # %q: özet `$apr1$…` içerir; uzak kabukta genişletilmemesi için kaçırılır
+  # %q: özet uzak kabukta yorumlanmasın diye kaçırılır
   ssh -o BatchMode=yes node2 "sudo bash -s -- $(printf '%q' "$HASH")" <<'REMOTE'
 set -euo pipefail
 command -v restic-rest-server >/dev/null || { apt-get update -qq && apt-get install -y -qq restic-rest-server; }

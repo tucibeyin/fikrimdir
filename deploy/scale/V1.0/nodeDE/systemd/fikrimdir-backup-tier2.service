@@ -1,6 +1,6 @@
 [Unit]
 Description=fikrimdir tier-2 yedek (nodeDE -> node2, append-only restic)
-After=network-online.target postgresql.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
