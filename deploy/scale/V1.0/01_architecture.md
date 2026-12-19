@@ -247,7 +247,7 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | node2 | Zincir veri dizininin restic yedeği (mevcut B' kanalı) |
 | **nodeD** (3 vCPU, 4 GB RAM + 2 GB swap, 59 GB NVMe) | **Tek madenci (compute slave).** `fkmd -mine -miner <fkm1… ödül adresi>` (özel anahtar nodeD'de değildir, ödül adresi ayrı bir cüzdandadır). 7717'yi dinlemez, seed'lere WG üzerinden (`10.10.0.21:7717`, `10.10.0.102:7717`) giden bağlantı kurar. Anahtar, cüzdan ve secret tutmaz. Düşerse blok üretilmez, durma kuralı zorluğu kolaylaştırır ve seed'lerden biri geçici olarak madenciliğe alınabilir. |
 
-Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kaldırıldı** (repodan silindi; canlıda kalan `/etc/fikrimdir/{ledger,witness}_ed25519`, `blob_token` ve ufw 8211/8300 kuralları kullanılmaz, elle temizlenebilir).
+Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kaldırıldı** (repodan ve canlıdan silindi: `ledger`/`witness` anahtarları, `blob_token`, node102'deki offsite parolaları, ufw 8211/8300 kuralları ve boş dizinler; 2026-12-19).
 
 ### 6.12 Güvenlik önlemleri ve hafiflik ilkesi
 
