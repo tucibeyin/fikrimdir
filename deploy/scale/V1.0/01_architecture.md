@@ -98,9 +98,9 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | fkmd | 300 MB |
 | redis-fikrimdir | 96 MB |
 
-**nginx (🔲):** Statik landing olduğu gibi kalır, `/api/` 127.0.0.1:8210'a proxy edilir. Cloudflare dışı IP'lerden gelen 80/443 trafiği ufw ile kapatılır. Gerçek origin IP'sinin açık kalması Cloudflare korumasını atlatır.
+**nginx (✅):** Kök `frontend/` klasörüdür, `/api/` 127.0.0.1:8210'a proxy edilir (`limit_req`, gövde sınırı; bkz. §19). Cloudflare dışı IP'lerden gelen 80/443 trafiği ufw ile kapatılır. Gerçek origin IP'sinin açık kalması Cloudflare korumasını atlatır.
 
-**Deploy (🔲):** `git push` → nodeDE'de `git pull --ff-only` → `fikrimdir-restart`. Yeni sürümde `fikrimdir-restart` şunları yapar: venv güncelleme, migration, sağlık kontrolü ve başarısızlıkta önceki commit'e rollback. Mevcut sürümdeki `git checkout -- .` takip edilmeyen dosyaları temizlemez ve rollback yoktur.
+**Deploy (✅ 2026-12-19):** `git push` → nodeDE'de `fikrimdir-restart` (git işlemleri `2gai` anahtarıyla). `fikrimdir-restart` mevcut commit'i kaydeder, `fetch` + `reset --hard origin/main` yapar, venv'i günceller, varsa Alembic migration'ı çalıştırır, `fikrimdir-api`'yi yeniden başlatır, `/api/health` ile doğrular, başarısızlıkta önceki commit'e **otomatik geri alır**, sonra `nginx -t` ve reload yapar. İlk kurulum `scripts/setup_api_nodeDE.sh` iledir.
 
 ---
 
@@ -483,12 +483,12 @@ Secret'lar `scp` ile taşınmaz ve dosya olarak diske inmez: `scripts/sync_secre
 
 ## 16. Deploy ve Geri Alma
 
-1. Lokalde değişiklik, `git push`, nodeDE'de `git pull --ff-only`, `fikrimdir-restart`.
-2. `fikrimdir-restart` (🔲 yeni sürüm): mevcut commit'i kaydeder, `git fetch` ve `reset --hard origin/main`, `pip install -r requirements.txt`, migration, `nginx -t`, servis restart, `/api/health` kontrolü.
+1. Lokalde değişiklik ve test (`pytest`, `ruff`), `git push`, nodeDE'de `fikrimdir-restart`.
+2. `fikrimdir-restart` (✅): mevcut commit'i kaydeder, `git fetch` ve `reset --hard origin/main` (`2gai` anahtarıyla), `pip install -r requirements.txt`, migration, `nginx -t`, servis restart, `/api/health` kontrolü.
 3. Sağlık kontrolü başarısız olursa kaydedilen commit'e **otomatik geri alınır**, venv ve servis eski haline döner, hata loglanır.
 4. Migration geriye uyumlu (expand/contract) yazılır, geri alma veritabanını bozmaz. Geri alınamaz migration öncesi `pg_dump` alınır.
 5. Yerel değişiklik varsa script durur. Yalnızca `--force` ile sıfırlar (takip edilmeyen dosyalar dahil temizlenmez, bilinçli).
-6. Statik landing değişiklikleri aynı akıştadır, yalnızca nginx reload gerekir.
+6. Statik (frontend/) değişiklikler aynı akıştadır; nginx yapılandırması değiştiyse `nginx-fikrimdir.conf` ayrıca canlıya yansıtılır (yedek, `nginx -t`, reload).
 
 **Zincir verisi geri alınmaz.** Deploy veya rollback, ledger dosyalarına ve PG'deki blok tablolarına dokunmaz.
 
