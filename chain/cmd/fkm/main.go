@@ -44,6 +44,9 @@ func parseID(s string) chain.Hash {
 }
 
 func main() {
+	if os.Getenv("FKM_NET") != "testnet" {
+		wallet.UseMainnet()
+	}
 	home, _ := os.UserHomeDir()
 	fs := flag.NewFlagSet("fkm", flag.ExitOnError)
 	rpc := fs.String("rpc", "http://127.0.0.1:7718", "düğüm RPC adresi")

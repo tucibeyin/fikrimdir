@@ -134,6 +134,7 @@ type coinJSON struct {
 }
 
 func main() {
+	wallet.UseMainnet()
 	api := map[string]any{
 		"newMnemonic": js.FuncOf(func(this js.Value, a []js.Value) any {
 			m, err := wallet.NewMnemonic()

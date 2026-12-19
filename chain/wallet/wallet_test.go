@@ -3,6 +3,8 @@ package wallet
 import (
 	"bytes"
 	"testing"
+
+	"github.com/tucibeyin/fikrimdir/chain"
 )
 
 func TestAddressAndDerivation(t *testing.T) {
@@ -55,5 +57,14 @@ func TestSealUnseal(t *testing.T) {
 	}
 	if _, err := Seal("x", ""); err == nil {
 		t.Fatal("boş parola kabul edildi")
+	}
+}
+
+func TestUseMainnetSetsNetwork(t *testing.T) {
+	old := chain.Network
+	defer func() { chain.Network = old }()
+	UseMainnet()
+	if chain.Network != [4]byte{'F', 'K', 'M', 'D'} {
+		t.Fatalf("ağ kimliği %q", chain.Network)
 	}
 }
