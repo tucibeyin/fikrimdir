@@ -4,7 +4,10 @@ import (
 	"crypto/ed25519"
 	"encoding/hex"
 	"errors"
-	"time"
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/tucibeyin/fikrimdir/chain"
 )
@@ -14,6 +17,7 @@ const KeyCount = 20 // taranan türetilmiş anahtar sayısı
 type Wallet struct {
 	privs []ed25519.PrivateKey
 	C     *Client
+	Fee   uint64 // sonraki işlemlere konan madenci ücreti (IDEA tanesi); 0 = hashcash ile ücretsiz
 }
 
 func Open(mnemonic string, c *Client) *Wallet {
@@ -35,248 +39,365 @@ func (w *Wallet) keyIndex(pub [32]byte) int {
 	return -1
 }
 
-func unhex(s string) (h chain.Hash) { b, _ := hex.DecodeString(s); copy(h[:], b); return }
+func hexHash(s string) (h chain.Hash) { b, _ := hex.DecodeString(s); copy(h[:], b); return }
 
-func (w *Wallet) finish(e *chain.Event, note, content []byte, signer ed25519.PrivateKey) (*chain.Event, error) {
-	st, err := w.C.Status()
-	if err != nil {
-		return nil, err
-	}
-	e.Version = chain.EventVersion
-	e.NoteLen, e.ContentLen = uint16(len(note)), uint32(len(content))
-	e.Payload = append(append([]byte(nil), note...), content...)
-	if len(e.Payload) > 0 {
-		e.PayloadSHA256 = chain.SHA256(e.Payload)
-	}
-	e.T = uint64(time.Now().Unix())
-	e.Mine(st.ExtraBits)
-	e.Sign(signer)
-	if err := e.CheckStateless(st.ExtraBits); err != nil {
-		return nil, err
-	}
-	return e, nil
+// Coin, cüzdanın bir çıktısıdır (hangi anahtarın sahibi olduğuyla).
+type Coin struct {
+	Out      chain.Outpoint
+	Value    uint64
+	Key      int
+	Born     uint32
+	Coinbase bool
+	Idea     *IdeaView
 }
 
-// sealNew, yeni içerik için mod'a göre içerik alanlarını hazırlar. Özel görsel blob'u (varsa) ayrıca döner.
-func sealNew(e *chain.Event, owner [32]byte, private bool, text, image []byte) (content, blob []byte, err error) {
-	if !private {
-		e.Mode = chain.ModePublic
-		e.ContentHash = chain.SHA256(text)
-		if len(image) > 0 {
-			e.ImageSHA256 = chain.SHA256(image)
-			blob = image
-		}
-		return text, blob, nil
-	}
-	e.Mode = chain.ModePrivate
-	k, salt := chain.NewKey(), chain.NewKey()
-	content, h, err := chain.SealContent(k, salt, text)
-	if err != nil {
-		return nil, nil, err
-	}
-	e.ContentHash = h
-	if e.WrappedKey, err = chain.WrapKey(k, owner); err != nil {
-		return nil, nil, err
-	}
-	if len(image) > 0 {
-		if blob, err = chain.SealImage(chain.ImageKey(k), image); err != nil {
-			return nil, nil, err
-		}
-		e.ImageSHA256 = chain.SHA256(blob)
-	}
-	return content, blob, nil
-}
-
-// Mint, yeni fikir olayı kurar. Dönen blob (görsel) kullanıcının blob deposuna yüklenmelidir.
-func (w *Wallet) Mint(key int, private bool, note string, text string, image []byte) (*chain.Event, []byte, error) {
-	if key < 0 || key >= len(w.privs) {
-		return nil, nil, errors.New("anahtar dizini sınır dışı")
-	}
-	e := &chain.Event{Type: chain.TypeMint, Seq: 1, OwnerPub: w.Pub(key)}
-	content, blob, err := sealNew(e, e.OwnerPub, private, []byte(text), image)
-	if err != nil {
-		return nil, nil, err
-	}
-	ev, err := w.finish(e, []byte(note), content, w.privs[key])
-	return ev, blob, err
-}
-
-// Idea, bir fikrin zincirdeki olay geçmişidir.
-type Idea struct {
-	ID     chain.Hash
-	Events []*chain.Event
-	Info   IdeaInfo
-}
-
-// Collect, cüzdan anahtarlarından en az birine ait olayı bulunan fikirleri toplar (yalnızca güncel sahibi cüzdanda olanlar).
-func (w *Wallet) Collect() ([]*Idea, error) {
-	all := map[chain.Hash][]*chain.Event{}
-	var order []chain.Hash
-	mine := map[chain.Hash]bool{}
-	err := w.C.Scan(1, func(h uint32, e *chain.Event) {
-		id := e.IdeaID
-		if e.Type == chain.TypeMint {
-			id = e.ID()
-		}
-		if _, ok := all[id]; !ok {
-			order = append(order, id)
-		}
-		all[id] = append(all[id], e)
-		if w.keyIndex(e.OwnerPub) >= 0 {
-			mine[id] = true
-		}
-	})
-	if err != nil {
-		return nil, err
-	}
-	var out []*Idea
-	for _, id := range order {
-		if !mine[id] {
-			continue
-		}
-		info, err := w.C.Idea(id)
+// Coins, cüzdan anahtarlarının tüm harcanmamış çıktılarıdır.
+func (w *Wallet) Coins() ([]Coin, uint64, error) {
+	var out []Coin
+	var total uint64
+	for i := range w.privs {
+		o, err := w.C.Owner(w.Pub(i))
 		if err != nil {
-			continue
+			return nil, 0, err
 		}
-		var o [32]byte
-		b, _ := hex.DecodeString(info.Owner)
-		copy(o[:], b)
-		if w.keyIndex(o) < 0 {
-			continue
+		total += o.Balance
+		for _, v := range o.Outputs {
+			out = append(out, Coin{Out: chain.Outpoint{Tx: hexHash(v.Tx), Idx: v.Idx}, Value: v.Value, Key: i, Born: v.Born, Coinbase: v.Coinbase, Idea: v.Idea})
 		}
-		out = append(out, &Idea{ID: id, Events: all[id], Info: info})
+	}
+	return out, total, nil
+}
+
+// Ideas, cüzdandaki fikirlerdir.
+func (w *Wallet) Ideas() ([]Coin, error) {
+	cs, _, err := w.Coins()
+	if err != nil {
+		return nil, err
+	}
+	var out []Coin
+	for _, c := range cs {
+		if c.Idea != nil {
+			out = append(out, c)
+		}
 	}
 	return out, nil
 }
 
-func (w *Wallet) Find(id chain.Hash) (*Idea, error) {
-	ideas, err := w.Collect()
+// FindIdea, cüzdandaki fikrin çıktısını bulur.
+func (w *Wallet) FindIdea(id chain.Hash) (Coin, error) {
+	ideas, err := w.Ideas()
+	if err != nil {
+		return Coin{}, err
+	}
+	for _, c := range ideas {
+		if hexHash(c.Idea.ID) == id {
+			return c, nil
+		}
+	}
+	return Coin{}, errors.New("bu fikir cüzdanda yok (sahibi değilsiniz)")
+}
+
+// spendable, harcanabilir (olgun, fikirsiz) para çıktılarını büyükten küçüğe verir.
+func (w *Wallet) spendable() ([]Coin, error) {
+	st, err := w.C.Status()
 	if err != nil {
 		return nil, err
 	}
-	for _, i := range ideas {
-		if i.ID == id {
-			return i, nil
+	cs, _, err := w.Coins()
+	if err != nil {
+		return nil, err
+	}
+	var out []Coin
+	for _, c := range cs {
+		if c.Idea == nil && c.Value > 0 && !(c.Coinbase && st.Height+1 < c.Born+chain.CoinbaseMaturity) {
+			out = append(out, c)
 		}
 	}
-	return nil, errors.New("bu fikir cüzdanda yok (sahibi değilsiniz)")
+	sort.Slice(out, func(i, j int) bool { return out[i].Value > out[j].Value })
+	return out, nil
 }
 
-func (i *Idea) ownerIndex(w *Wallet) int {
-	var o [32]byte
-	b, _ := hex.DecodeString(i.Info.Owner)
-	copy(o[:], b)
-	return w.keyIndex(o)
-}
-
-// secret, güncel sahibin açabildiği K ve içeriğin kendisini verir.
-func (i *Idea) secret(w *Wallet) (k [32]byte, contentEv *chain.Event, err error) {
-	oi := i.ownerIndex(w)
-	if oi < 0 {
-		return k, nil, errors.New("sahibi değilsiniz")
+func (w *Wallet) selectCoins(need uint64) ([]Coin, error) {
+	cs, err := w.spendable()
+	if err != nil {
+		return nil, err
 	}
-	for j := len(i.Events) - 1; j >= 0; j-- {
-		if e := i.Events[j]; contentEv == nil && e.ContentLen > 0 && e.Type != chain.TypeReveal {
-			contentEv = e
-		}
-		_ = j
-	}
-	for j := len(i.Events) - 1; j >= 0; j-- {
-		e := i.Events[j]
-		var z [32]byte
-		if string(e.WrappedKey[:32]) != string(z[:]) {
-			k, err = chain.UnwrapKey(e.WrappedKey, w.privs[oi])
-			return k, contentEv, err
-		}
-	}
-	return k, contentEv, errors.New("anahtar bulunamadı")
-}
-
-// Text, fikrin metnini verir (PUBLIC/açıklanmış ise anahtarsız, PRIVATE ise cüzdan anahtarıyla).
-func (w *Wallet) Text(i *Idea) (note, text string, err error) {
-	var ce *chain.Event
-	for j := len(i.Events) - 1; j >= 0; j-- {
-		if e := i.Events[j]; e.ContentLen > 0 && e.Type != chain.TypeReveal {
-			ce = e
+	var sel []Coin
+	var sum uint64
+	for _, c := range cs {
+		if sum >= need || len(sel) >= 100 {
 			break
 		}
+		sel = append(sel, c)
+		sum += c.Value
 	}
-	if ce == nil {
-		return "", "", errors.New("içerik olayı yok")
+	if sum < need {
+		return nil, fmt.Errorf("bakiye yetersiz: %s IDEA gerekli, harcanabilir %s", FormatIDEA(need), FormatIDEA(sum))
 	}
-	note = string(ce.Note())
-	if ce.Mode == chain.ModePublic {
-		return note, string(ce.Content()), nil
-	}
-	k, _, err := i.secret(w)
-	if err != nil {
-		return note, "", err
-	}
-	_, t, err := chain.OpenContent(k, ce.Content(), ce.ContentHash)
-	return note, string(t), err
+	return sel, nil
 }
 
-func (w *Wallet) spendBase(i *Idea, typ uint8) (*chain.Event, ed25519.PrivateKey, error) {
-	oi := i.ownerIndex(w)
-	if oi < 0 {
-		return nil, nil, errors.New("sahibi değilsiniz")
+// build, ins'i harcayan, outs'u üreten işlemi kurar: ücret/değişim hesaplar, gerekirse hashcash çözer ve imzalar.
+// ins'teki fikir çıktılarının fikirleri outs'ta devam etmelidir (kurallar zincirde denetlenir).
+// extraFee: ins para çıktılarını da kapsıyorsa ücret için yeterli para olmalı (çağıran seçer).
+func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.Tx, error) {
+	tx := &chain.Tx{Kind: chain.KindNormal, Outputs: append([]chain.Output(nil), outs...)}
+	var in, out uint64
+	for _, c := range ins {
+		tx.Inputs = append(tx.Inputs, chain.Input{Prev: c.Out})
+		in += c.Value
 	}
-	e := &chain.Event{Type: typ, IdeaID: i.ID, PrevEventID: unhex(i.Info.Head), Seq: i.Info.Seq + 1,
-		OwnerPub: w.Pub(oi), Mode: i.Info.Mode, ContentHash: unhex(i.Info.Content), ImageSHA256: unhex(i.Info.Image)}
-	return e, w.privs[oi], nil
+	for _, o := range outs {
+		out += o.Value
+	}
+	if in < out {
+		return nil, errors.New("çıktılar girdilerden büyük")
+	}
+	tx.Outputs = append(tx.Outputs, chain.Output{Value: 1, Owner: w.Pub(changeKey)}) // değişim yer tutucusu
+	tx.Sigs = make([][64]byte, len(ins))
+	fee := uint64(0)
+	if w.Fee > 0 {
+		fee = w.Fee
+		if m := chain.MinFee(tx.Size()); fee < m {
+			fee = m
+		}
+	}
+	if in < out+fee {
+		return nil, fmt.Errorf("ücret için bakiye yetersiz (gerekli: %s IDEA)", FormatIDEA(out+fee))
+	}
+	change := in - out - fee
+	if change == 0 {
+		tx.Outputs = tx.Outputs[:len(tx.Outputs)-1]
+		if w.Fee > 0 && fee < chain.MinFee(tx.Size()) {
+			fee = chain.MinFee(tx.Size())
+			if in < out+fee {
+				return nil, errors.New("ücret için bakiye yetersiz")
+			}
+		}
+	} else {
+		tx.Outputs[len(tx.Outputs)-1].Value = change
+	}
+	tx.Invalidate()
+	if fee < chain.MinFee(tx.Size()) { // ücret hashcash yerine geçmiyor: iş çöz
+		tx.Mine()
+	}
+	for i, c := range ins {
+		tx.SignInput(i, w.privs[c.Key])
+	}
+	return tx, nil
 }
 
-// Update, yeni sürüm içeriği (mod seçilebilir) yazar.
-func (w *Wallet) Update(i *Idea, private bool, note, text string, image []byte) (*chain.Event, []byte, error) {
-	e, priv, err := w.spendBase(i, chain.TypeUpdate)
-	if err != nil {
-		return nil, nil, err
+// newRecord, yeni içerik kaydını (NEW veya UPDATE) kurar; PRIVATE'ta içeriği ve görseli sahibin anahtarıyla şifreler.
+func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note, text string, image []byte) (chain.Record, error) {
+	if len(note) > chain.MaxNoteBytes {
+		return chain.Record{}, errors.New("not 512 bayttan uzun")
 	}
-	e.ImageSHA256 = chain.Hash{}
-	content, blob, err := sealNew(e, e.OwnerPub, private, []byte(text), image)
-	if err != nil {
-		return nil, nil, err
+	if len(text) == 0 || len(text) > chain.MaxTextBytes {
+		return chain.Record{}, fmt.Errorf("metin 1..%d bayt olmalı (≈ bir A4)", chain.MaxTextBytes)
 	}
-	ev, err := w.finish(e, []byte(note), content, priv)
-	return ev, blob, err
+	r := chain.Record{Kind: kind, IdeaID: ideaID, NoteLen: uint16(len(note))}
+	var content, img []byte
+	if !private {
+		r.Mode = chain.ModePublic
+		content = []byte(text)
+		r.ContentHash = chain.SHA256(content)
+		img = image
+	} else {
+		r.Mode = chain.ModePrivate
+		k, salt := chain.NewKey(), chain.NewKey()
+		var err error
+		if content, r.ContentHash, err = chain.SealContent(k, salt, []byte(text)); err != nil {
+			return r, err
+		}
+		if r.Wrapped, err = chain.WrapKey(k, owner); err != nil {
+			return r, err
+		}
+		if len(image) > 0 {
+			if img, err = chain.SealImage(k, image); err != nil {
+				return r, err
+			}
+		}
+	}
+	if len(img) > chain.MaxImageBytes {
+		return r, fmt.Errorf("görsel (şifrelenmiş hali dahil) %d bayttan büyük olamaz", chain.MaxImageBytes)
+	}
+	r.ContentLen, r.ImageLen = uint32(len(content)), uint32(len(img))
+	r.Payload = append(append(append([]byte(nil), note...), content...), img...)
+	return r, nil
 }
 
-// Transfer, kayıtlı sahipliği alıcı adrese devreder (PRIVATE'ta anahtarı alıcıya sarar).
-func (w *Wallet) Transfer(i *Idea, to [32]byte) (*chain.Event, error) {
-	e, priv, err := w.spendBase(i, chain.TypeTransfer)
+// Mint, yeni fikir yazar. Ücret verilmediyse (Fee=0) girdisiz işlem + hashcash kullanılır (IDEA gerekmez).
+func (w *Wallet) Mint(key int, private bool, note, text string, image []byte) (*chain.Tx, error) {
+	if key < 0 || key >= len(w.privs) {
+		return nil, errors.New("anahtar dizini sınır dışı")
+	}
+	rec, err := newRecord(chain.RecNew, chain.Hash{}, w.Pub(key), private, note, text, image)
 	if err != nil {
 		return nil, err
 	}
-	e.OwnerPub = to
-	if i.Info.Mode == chain.ModePrivate {
-		k, _, err := i.secret(w)
+	out := chain.Output{Owner: w.Pub(key), Rec: rec}
+	if w.Fee == 0 {
+		tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{out}}
+		tx.Sigs = make([][64]byte, 1)
+		tx.Mine()
+		tx.SignInput(0, w.privs[key])
+		return tx, nil
+	}
+	ins, err := w.selectCoins(w.Fee + 1)
+	if err != nil {
+		return nil, err
+	}
+	return w.build(ins, []chain.Output{out}, key)
+}
+
+// ideaTx, fikir çıktısını (ve ücret paraları gerekirse) girdi yapan işlemi kurar.
+func (w *Wallet) ideaTx(c Coin, out chain.Output) (*chain.Tx, error) {
+	ins := []Coin{c}
+	out.Value = c.Value
+	if w.Fee > 0 {
+		more, err := w.selectCoins(w.Fee + 1)
 		if err != nil {
 			return nil, err
 		}
-		if e.WrappedKey, err = chain.WrapKey(k, to); err != nil {
+		ins = append(ins, more...)
+	}
+	return w.build(ins, []chain.Output{out}, c.Key)
+}
+
+// Update, yeni sürüm içeriği yazar (mod seçilebilir).
+func (w *Wallet) Update(c Coin, private bool, note, text string, image []byte) (*chain.Tx, error) {
+	id := hexHash(c.Idea.ID)
+	rec, err := newRecord(chain.RecUpdate, id, w.Pub(c.Key), private, note, text, image)
+	if err != nil {
+		return nil, err
+	}
+	return w.ideaTx(c, chain.Output{Owner: w.Pub(c.Key), Rec: rec})
+}
+
+// secretKey, güncel sahibin K anahtarını (PRIVATE) çıktıdaki sarılı anahtardan açar.
+func (w *Wallet) secretKey(c Coin) ([32]byte, error) {
+	var k [32]byte
+	if c.Idea.Mode != chain.ModePrivate {
+		return k, errors.New("fikir PUBLIC")
+	}
+	wb, _ := hex.DecodeString(c.Idea.Wrapped)
+	var wk [chain.WrappedKeySize]byte
+	copy(wk[:], wb)
+	return chain.UnwrapKey(wk, w.privs[c.Key])
+}
+
+// Transfer, fikri (değeriyle birlikte) to adresine devreder; PRIVATE'ta anahtar alıcı için sarılır.
+func (w *Wallet) Transfer(c Coin, to [32]byte) (*chain.Tx, error) {
+	rec := chain.Record{Kind: chain.RecKeep, IdeaID: hexHash(c.Idea.ID)}
+	if c.Idea.Mode == chain.ModePrivate {
+		k, err := w.secretKey(c)
+		if err != nil {
+			return nil, err
+		}
+		if rec.Wrapped, err = chain.WrapKey(k, to); err != nil {
 			return nil, err
 		}
 	}
-	return w.finish(e, nil, nil, priv)
+	return w.ideaTx(c, chain.Output{Owner: to, Rec: rec})
 }
 
 // Reveal, PRIVATE fikrin anahtarını ve metnini herkese açar (geri alınamaz).
-func (w *Wallet) Reveal(i *Idea) (*chain.Event, error) {
-	if i.Info.Mode != chain.ModePrivate || i.Info.Revealed {
+func (w *Wallet) Reveal(c Coin) (*chain.Tx, error) {
+	if c.Idea.Mode != chain.ModePrivate || c.Idea.Revealed {
 		return nil, errors.New("yalnızca açıklanmamış PRIVATE fikir açıklanabilir")
 	}
-	e, priv, err := w.spendBase(i, chain.TypeReveal)
+	k, err := w.secretKey(c)
 	if err != nil {
 		return nil, err
 	}
-	k, ce, err := i.secret(w)
+	cv, err := w.C.Content(hexHash(c.Idea.ID))
 	if err != nil {
 		return nil, err
 	}
-	salt, text, err := chain.OpenContent(k, ce.Content(), ce.ContentHash)
+	ct, _ := hex.DecodeString(cv.Content)
+	salt, text, err := chain.OpenContent(k, ct, hexHash(cv.ContentHash))
 	if err != nil {
 		return nil, err
 	}
-	content := append(append(k[:], salt[:]...), text...)
-	return w.finish(e, nil, content, priv)
+	content := append(append(append([]byte(nil), k[:]...), salt[:]...), text...)
+	rec := chain.Record{Kind: chain.RecReveal, IdeaID: hexHash(c.Idea.ID), ContentLen: uint32(len(content)), Payload: content}
+	return w.ideaTx(c, chain.Output{Owner: w.Pub(c.Key), Rec: rec})
+}
+
+// Pay, amount tane IDEA'yı to adresine gönderir.
+func (w *Wallet) Pay(to [32]byte, amount uint64) (*chain.Tx, error) {
+	if amount == 0 {
+		return nil, errors.New("tutar 0 olamaz")
+	}
+	ins, err := w.selectCoins(amount + w.Fee)
+	if err != nil {
+		return nil, err
+	}
+	return w.build(ins, []chain.Output{{Value: amount, Owner: to}}, ins[0].Key)
+}
+
+// Shown, bir fikrin okunabilir hali.
+type Shown struct {
+	Note, Text string
+	Image      []byte
+	Mode       uint8
+	Revealed   bool
+}
+
+// Show, fikri herkes için (PUBLIC/açıklanmış) veya sahibi için (PRIVATE) okur. Sahip değilseniz PRIVATE açılamaz.
+func (w *Wallet) Show(id chain.Hash) (*Shown, error) {
+	cv, err := w.C.Content(id)
+	if err != nil {
+		return nil, err
+	}
+	note, _ := hex.DecodeString(cv.Note)
+	content, _ := hex.DecodeString(cv.Content)
+	img, _ := hex.DecodeString(cv.Image)
+	s := &Shown{Note: string(note), Mode: cv.Mode, Revealed: cv.Revealed}
+	if cv.Mode == chain.ModePublic {
+		s.Text, s.Image = string(content), img
+		return s, nil
+	}
+	c, err := w.FindIdea(id)
+	if err != nil {
+		return nil, errors.New("PRIVATE fikir yalnızca sahibi tarafından okunabilir (açıklanmadıysa)")
+	}
+	k, err := w.secretKey(c)
+	if err != nil {
+		return nil, err
+	}
+	_, text, err := chain.OpenContent(k, content, hexHash(cv.ContentHash))
+	if err != nil {
+		return nil, err
+	}
+	s.Text = string(text)
+	if len(img) > 0 {
+		if s.Image, err = chain.OpenImage(k, img); err != nil {
+			return nil, err
+		}
+	}
+	return s, nil
+}
+
+// FormatIDEA, tane cinsinden tutarı "12.50000000" biçiminde yazar.
+func FormatIDEA(n uint64) string {
+	return fmt.Sprintf("%d.%08d", n/chain.CoinUnit, n%chain.CoinUnit)
+}
+
+// ParseIDEA, "12.5" gibi ondalık yazımı tane'ye çevirir (en çok 8 ondalık).
+func ParseIDEA(s string) (uint64, error) {
+	whole, frac, _ := strings.Cut(strings.TrimSpace(s), ".")
+	if whole == "" && frac == "" || len(frac) > 8 {
+		return 0, errors.New("geçersiz tutar")
+	}
+	frac += strings.Repeat("0", 8-len(frac))
+	if whole == "" {
+		whole = "0"
+	}
+	wv, err1 := strconv.ParseUint(whole, 10, 64)
+	f, err2 := strconv.ParseUint(frac, 10, 64)
+	if err1 != nil || err2 != nil || wv > chain.MaxMoney/chain.CoinUnit {
+		return 0, errors.New("geçersiz tutar")
+	}
+	return wv*chain.CoinUnit + f, nil
 }

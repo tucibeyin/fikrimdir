@@ -4,179 +4,330 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"sort"
 )
 
-// Idea, bir fikrin güncel durumudur (spec §6.2 "Durum").
-type Idea struct {
-	Head           Hash // head_event_id
-	Owner          [32]byte
-	Seq            uint32
-	Mode           uint8
-	ContentHash    Hash
-	ContentEventID Hash
-	ImageSHA256    Hash
-	Revealed       bool
+// ContentStore, REVEAL doğrulaması için fikir içeriklerini (yalnızca not hariç metin/şifreli metin) tutar.
+type ContentStore interface {
+	Put(id Hash, content []byte)
+	Del(id Hash)
+	Get(id Hash) ([]byte, bool)
 }
 
-// ContentLookup, içerik taşıyan olayın içerik baytlarını verir (REVEAL doğrulaması için).
-type ContentLookup func(eventID Hash) ([]byte, bool)
+type memContent map[Hash][]byte
 
-// State, idea_id -> Idea tablosudur.
+func (m memContent) Put(id Hash, c []byte)      { m[id] = c }
+func (m memContent) Del(id Hash)                { delete(m, id) }
+func (m memContent) Get(id Hash) ([]byte, bool) { b, ok := m[id]; return b, ok }
+
+// ContentKey, içeriğin yazıldığı (işlem, çıktı) çiftinin depo anahtarıdır.
+func ContentKey(tx Hash, idx uint16) Hash { return H(TagContent, tx[:], be16(nil, idx)) }
+
+// IdeaInfo, bir fikrin güncel durumudur (çıktıya iliştirilmiş).
+type IdeaInfo struct {
+	ID            Hash
+	Mode          uint8
+	ContentHash   Hash
+	ContentTx     Hash // içeriği yazan işlem
+	ContentOut    uint16
+	ContentHeight uint32 // o işlemin bloğu (içeriği bulmak için)
+	Wrapped       [WrappedKeySize]byte
+	Revealed      bool
+}
+
+// Entry, harcanmamış bir çıktıdır (UTXO).
+type Entry struct {
+	Value    uint64
+	Owner    [32]byte
+	Born     uint32
+	Coinbase bool
+	HasIdea  bool
+	Idea     IdeaInfo
+}
+
+// Owned, bir adresin çıktılarını listelemek için kullanılır.
+type Owned struct {
+	Out Outpoint
+	Entry
+}
+
+// State, UTXO kümesidir (+ fikir ve sahip dizinleri; ikisi de çıktıdan türetilen hafif haritalardır).
 type State struct {
-	ideas map[Hash]Idea
-	// ExtraBits, bu blok için geçerli uyarlanabilir hashcash ek bitidir (zincir her blokta ayarlar).
-	ExtraBits int
+	utxo   map[Outpoint]Entry
+	ideas  map[Hash]Outpoint
+	owners map[[32]byte]map[Outpoint]struct{}
+
+	Height  uint32 // zincir, blok uygulanırken doldurur
+	Content ContentStore
 }
 
-func NewState() *State { return &State{ideas: make(map[Hash]Idea)} }
+func NewState() *State {
+	return &State{utxo: map[Outpoint]Entry{}, ideas: map[Hash]Outpoint{}, owners: map[[32]byte]map[Outpoint]struct{}{},
+		Content: memContent{}}
+}
 
-func (s *State) Get(id Hash) (Idea, bool) { i, ok := s.ideas[id]; return i, ok }
-func (s *State) Len() int                 { return len(s.ideas) }
+func (s *State) put(op Outpoint, e Entry) {
+	s.utxo[op] = e
+	if e.HasIdea {
+		s.ideas[e.Idea.ID] = op
+	}
+	m := s.owners[e.Owner]
+	if m == nil {
+		m = map[Outpoint]struct{}{}
+		s.owners[e.Owner] = m
+	}
+	m[op] = struct{}{}
+}
 
-// Undo, bir olayın etkisini geri alır (reorg için).
+func (s *State) del(op Outpoint) {
+	e, ok := s.utxo[op]
+	if !ok {
+		return
+	}
+	delete(s.utxo, op)
+	if e.HasIdea && s.ideas[e.Idea.ID] == op {
+		delete(s.ideas, e.Idea.ID)
+	}
+	if m := s.owners[e.Owner]; m != nil {
+		delete(m, op)
+		if len(m) == 0 {
+			delete(s.owners, e.Owner)
+		}
+	}
+}
+
+func (s *State) UTXOCount() int { return len(s.utxo) }
+func (s *State) IdeaCount() int { return len(s.ideas) }
+
+// Idea, fikrin güncel çıktısını verir.
+func (s *State) Idea(id Hash) (Owned, bool) {
+	op, ok := s.ideas[id]
+	if !ok {
+		return Owned{}, false
+	}
+	return Owned{op, s.utxo[op]}, true
+}
+
+// OwnedBy, adresin tüm harcanmamış çıktılarıdır (deterministik sırayla).
+func (s *State) OwnedBy(pub [32]byte) []Owned {
+	var out []Owned
+	for op := range s.owners[pub] {
+		out = append(out, Owned{op, s.utxo[op]})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Born != out[j].Born {
+			return out[i].Born < out[j].Born
+		}
+		a, b := out[i].Out, out[j].Out
+		if c := bytes.Compare(a.Tx[:], b.Tx[:]); c != 0 {
+			return c < 0
+		}
+		return a.Idx < b.Idx
+	})
+	return out
+}
+
+// Balance, adresin toplam değeridir.
+func (s *State) Balance(pub [32]byte) (v uint64) {
+	for op := range s.owners[pub] {
+		v += s.utxo[op].Value
+	}
+	return
+}
+
+// Undo, bir işlemin etkisini geri alır (reorg için).
 type Undo func()
 
-// Apply, olayı doğrular ve durumu günceller. Hata durumunda durum DEĞİŞMEZ.
-func (s *State) Apply(e *Event, lookup ContentLookup) (Undo, error) {
-	if err := e.CheckStateless(s.ExtraBits); err != nil {
-		return nil, err
+func undoAll(ops []func()) Undo {
+	return func() {
+		for i := len(ops) - 1; i >= 0; i-- {
+			ops[i]()
+		}
 	}
-	id := e.ID()
-	switch e.Type {
-	case TypeMint:
-		return s.mint(e, id)
-	case TypeUpdate, TypeTransfer, TypeReveal:
-		return s.spend(e, id, lookup)
-	}
-	return nil, errors.New("bilinmeyen tip")
 }
 
-func contentOK(e *Event) error {
-	c := e.Content()
-	if e.Mode == ModePublic {
-		if !zero(e.WrappedKey[:]) {
-			return errors.New("PUBLIC olayda wrapped_key sıfır olmalı")
-		}
-		if SHA256(c) != e.ContentHash {
-			return errors.New("content_hash uyuşmuyor")
-		}
-		if len(c) == 0 || !validText(c) {
-			return errors.New("PUBLIC içerik boş veya geçersiz UTF-8")
-		}
-		return nil
+// ApplyTx, normal işlemi doğrular ve uygular. Hata durumunda durum DEĞİŞMEZ. Ücreti döner.
+func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
+	if tx.Kind != KindNormal {
+		return 0, nil, errors.New("COINBASE yalnızca blokta, ilk işlem olarak")
 	}
-	if len(c) < MinPrivateContent {
-		return errors.New("PRIVATE içerik çok kısa")
+	if err := tx.CheckStateless(); err != nil {
+		return 0, nil, err
 	}
-	if zero(e.WrappedKey[:32]) {
-		return errors.New("PRIVATE olayda wrapped_key zorunlu")
+	id := tx.ID()
+	type inEnt struct {
+		op Outpoint
+		e  Entry
+	}
+	ins := make([]inEnt, 0, len(tx.Inputs))
+	ideaIn := map[Hash]int{}
+	var inSum uint64
+	for i, in := range tx.Inputs {
+		e, ok := s.utxo[in.Prev]
+		if !ok {
+			return 0, nil, errors.New("girdi yok veya harcanmış")
+		}
+		if e.Coinbase && s.Height < e.Born+CoinbaseMaturity {
+			return 0, nil, errors.New("coinbase çıktısı henüz olgunlaşmadı")
+		}
+		if !tx.VerifyInput(i, e.Owner) {
+			return 0, nil, fmt.Errorf("girdi %d imzası geçersiz", i)
+		}
+		inSum += e.Value
+		if e.HasIdea {
+			ideaIn[e.Idea.ID] = i
+		}
+		ins = append(ins, inEnt{in.Prev, e})
+	}
+	if len(tx.Inputs) == 0 && !tx.VerifyInput(0, tx.Outputs[0].Owner) {
+		return 0, nil, errors.New("serbest mint imzası geçersiz")
+	}
+	var outSum uint64
+	for _, o := range tx.Outputs {
+		outSum += o.Value
+	}
+	if outSum > inSum {
+		return 0, nil, errors.New("çıktılar girdilerden büyük")
+	}
+	fee := inSum - outSum
+	if !tx.HasWork() && fee < MinFee(tx.Size()) {
+		return 0, nil, errors.New("yetersiz hashcash ve ücret")
+	}
+
+	type put struct {
+		key Hash
+		c   []byte
+	}
+	var puts []put
+	claimed := map[Hash]bool{}
+	news := make([]Entry, len(tx.Outputs))
+	for idx := range tx.Outputs {
+		o := &tx.Outputs[idx]
+		r := &o.Rec
+		ent := Entry{Value: o.Value, Owner: o.Owner, Born: s.Height}
+		switch r.Kind {
+		case RecNone:
+		case RecNew:
+			if _, exists := s.ideas[DeriveIdeaID(id, uint16(idx))]; exists { // girdisiz işlemin tekrar oynatılmasını engeller
+				return 0, nil, errors.New("fikir zaten var (işlem tekrar oynatılamaz)")
+			}
+			ent.HasIdea = true
+			ent.Idea = IdeaInfo{ID: DeriveIdeaID(id, uint16(idx)), Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id,
+				ContentOut: uint16(idx), ContentHeight: s.Height, Wrapped: r.Wrapped}
+			puts = append(puts, put{ContentKey(id, uint16(idx)), r.Content()})
+		default:
+			i, ok := ideaIn[r.IdeaID]
+			if !ok {
+				return 0, nil, errors.New("fikir girdilerde yok")
+			}
+			if claimed[r.IdeaID] {
+				return 0, nil, errors.New("fikir iki çıktıda")
+			}
+			claimed[r.IdeaID] = true
+			old := ins[i].e
+			ent.HasIdea, ent.Idea = true, old.Idea
+			switch r.Kind {
+			case RecKeep:
+				switch {
+				case o.Owner == old.Owner:
+					if !zero(r.Wrapped[:]) {
+						return 0, nil, errors.New("KEEP: sahip aynıyken wrapped_key sıfır olmalı")
+					}
+				case old.Idea.Mode == ModePrivate:
+					if zero(r.Wrapped[:32]) {
+						return 0, nil, errors.New("KEEP: PRIVATE devirde alıcı için wrapped_key zorunlu")
+					}
+					ent.Idea.Wrapped = r.Wrapped
+				default:
+					if !zero(r.Wrapped[:]) {
+						return 0, nil, errors.New("KEEP: PUBLIC devirde wrapped_key sıfır olmalı")
+					}
+				}
+			case RecUpdate:
+				if o.Owner != old.Owner {
+					return 0, nil, errors.New("UPDATE: sahip değişemez")
+				}
+				ent.Idea = IdeaInfo{ID: old.Idea.ID, Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id, ContentOut: uint16(idx),
+					ContentHeight: s.Height, Wrapped: r.Wrapped}
+				puts = append(puts, put{ContentKey(id, uint16(idx)), r.Content()})
+			case RecReveal:
+				if o.Owner != old.Owner || old.Idea.Mode != ModePrivate || old.Idea.Revealed {
+					return 0, nil, errors.New("REVEAL: yalnızca sahibin açıklanmamış PRIVATE fikri")
+				}
+				if err := s.checkReveal(r, &old.Idea); err != nil {
+					return 0, nil, err
+				}
+				ent.Idea.Revealed = true
+			}
+		}
+		news[idx] = ent
+	}
+	for iid := range ideaIn {
+		if !claimed[iid] {
+			return 0, nil, errors.New("fikir yok edilemez: bir çıktıda devam etmeli")
+		}
+	}
+
+	var ops []func()
+	for _, ie := range ins {
+		op, e := ie.op, ie.e
+		s.del(op)
+		ops = append(ops, func() { s.put(op, e) })
+	}
+	for idx := range news {
+		op := Outpoint{id, uint16(idx)}
+		s.put(op, news[idx])
+		ops = append(ops, func() { s.del(op) })
+	}
+	for _, p := range puts {
+		key := p.key
+		s.Content.Put(key, p.c)
+		ops = append(ops, func() { s.Content.Del(key) })
+	}
+	return fee, undoAll(ops), nil
+}
+
+func (s *State) checkReveal(r *Record, cur *IdeaInfo) error {
+	c := r.Content()
+	var k, salt [32]byte
+	copy(k[:], c[:32])
+	copy(salt[:], c[32:64])
+	text := c[64:]
+	if !validText(text) || len(text) == 0 {
+		return errors.New("REVEAL: metin geçersiz")
+	}
+	if Commitment(salt, text) != cur.ContentHash {
+		return errors.New("REVEAL: taahhüt uyuşmuyor")
+	}
+	ct, ok := s.Content.Get(ContentKey(cur.ContentTx, cur.ContentOut))
+	if !ok {
+		return errors.New("REVEAL: şifreli içerik bulunamadı")
+	}
+	_, got, err := OpenContent(k, ct, cur.ContentHash)
+	if err != nil || !bytes.Equal(got, text) {
+		return errors.New("REVEAL: anahtar şifreli içeriği açmıyor")
 	}
 	return nil
 }
 
-func (s *State) mint(e *Event, id Hash) (Undo, error) {
-	if !e.IdeaID.IsZero() || !e.PrevEventID.IsZero() || e.Seq != 1 {
-		return nil, errors.New("MINT: idea_id/prev sıfır ve seq=1 olmalı")
+// ApplyCoinbase, blok ödülü işlemini uygular; değer = Subsidy(height) + blok ücretleri olmalıdır.
+func (s *State) ApplyCoinbase(tx *Tx, expect uint64) (Undo, error) {
+	if tx.Kind != KindCoinbase {
+		return nil, errors.New("COINBASE bekleniyordu")
 	}
-	if e.ContentLen < 1 {
-		return nil, errors.New("MINT: içerik zorunlu")
+	if err := tx.CheckStateless(); err != nil {
+		return nil, err
 	}
-	if !e.VerifySig(e.OwnerPub) {
-		return nil, errors.New("MINT: imza geçersiz")
+	if tx.Height != s.Height {
+		return nil, errors.New("COINBASE yüksekliği blok yüksekliği olmalı")
 	}
-	if err := contentOK(e); err != nil {
-		return nil, fmt.Errorf("MINT: %w", err)
+	o := &tx.Outputs[0]
+	if o.Value != expect {
+		return nil, fmt.Errorf("COINBASE değeri %d, beklenen %d", o.Value, expect)
 	}
-	if _, exists := s.ideas[id]; exists {
-		return nil, errors.New("MINT: idea zaten var")
-	}
-	s.ideas[id] = Idea{Head: id, Owner: e.OwnerPub, Seq: 1, Mode: e.Mode, ContentHash: e.ContentHash,
-		ContentEventID: id, ImageSHA256: e.ImageSHA256}
-	return func() { delete(s.ideas, id) }, nil
+	op := Outpoint{tx.ID(), 0}
+	s.put(op, Entry{Value: o.Value, Owner: o.Owner, Born: s.Height, Coinbase: true})
+	return func() { s.del(op) }, nil
 }
 
-func (s *State) spend(e *Event, id Hash, lookup ContentLookup) (Undo, error) {
-	cur, ok := s.ideas[e.IdeaID]
-	if !ok {
-		return nil, errors.New("fikir bulunamadı")
-	}
-	if e.PrevEventID != cur.Head { // çift harcama / eski baş
-		return nil, errors.New("prev_event_id güncel baş değil (harcanmış çıktı)")
-	}
-	if e.Seq != cur.Seq+1 {
-		return nil, errors.New("seq beklenen değil")
-	}
-	if !e.VerifySig(cur.Owner) {
-		return nil, errors.New("imza güncel sahibe ait değil")
-	}
-	next := cur
-	next.Head, next.Seq = id, e.Seq
-	switch e.Type {
-	case TypeUpdate:
-		if e.OwnerPub != cur.Owner {
-			return nil, errors.New("UPDATE: owner_pub değişemez")
-		}
-		next.ImageSHA256 = e.ImageSHA256
-		if e.ContentLen > 0 {
-			if err := contentOK(e); err != nil {
-				return nil, fmt.Errorf("UPDATE: %w", err)
-			}
-			next.Mode, next.ContentHash, next.ContentEventID, next.Revealed = e.Mode, e.ContentHash, id, false
-		} else {
-			if e.ContentHash != cur.ContentHash || e.Mode != cur.Mode || !zero(e.WrappedKey[:]) {
-				return nil, errors.New("UPDATE: içerik taşınmıyorsa content_hash, mod aynı ve wrapped_key sıfır olmalı")
-			}
-		}
-	case TypeTransfer:
-		if e.ContentLen != 0 || e.ContentHash != cur.ContentHash || e.Mode != cur.Mode || e.ImageSHA256 != cur.ImageSHA256 {
-			return nil, errors.New("TRANSFER: içerik değişemez")
-		}
-		if zero(e.OwnerPub[:]) {
-			return nil, errors.New("TRANSFER: alıcı yok")
-		}
-		if cur.Mode == ModePrivate && zero(e.WrappedKey[:32]) {
-			return nil, errors.New("TRANSFER: PRIVATE'ta alıcı için wrapped_key zorunlu")
-		}
-		if cur.Mode == ModePublic && !zero(e.WrappedKey[:]) {
-			return nil, errors.New("TRANSFER: PUBLIC'te wrapped_key sıfır olmalı")
-		}
-		next.Owner = e.OwnerPub
-	case TypeReveal:
-		if cur.Mode != ModePrivate || cur.Revealed {
-			return nil, errors.New("REVEAL: yalnızca açıklanmamış PRIVATE fikir")
-		}
-		if e.Mode != cur.Mode || e.OwnerPub != cur.Owner || e.ContentHash != cur.ContentHash ||
-			e.ImageSHA256 != cur.ImageSHA256 || !zero(e.WrappedKey[:]) {
-			return nil, errors.New("REVEAL: alanlar değişemez")
-		}
-		c := e.Content()
-		if len(c) < 65 {
-			return nil, errors.New("REVEAL: içerik K||salt||metin olmalı")
-		}
-		var k, salt [32]byte
-		copy(k[:], c[:32])
-		copy(salt[:], c[32:64])
-		text := c[64:]
-		if !validText(text) {
-			return nil, errors.New("REVEAL: metin geçersiz")
-		}
-		if Commitment(salt, text) != cur.ContentHash {
-			return nil, errors.New("REVEAL: taahhüt uyuşmuyor")
-		}
-		if lookup == nil {
-			return nil, errors.New("REVEAL: içerik araması yok")
-		}
-		ct, ok := lookup(cur.ContentEventID)
-		if !ok {
-			return nil, errors.New("REVEAL: şifreli içerik bulunamadı")
-		}
-		_, got, err := OpenContent(k, ct, cur.ContentHash)
-		if err != nil || !bytes.Equal(got, text) {
-			return nil, errors.New("REVEAL: anahtar şifreli içeriği açmıyor")
-		}
-		next.Revealed = true
-	}
-	s.ideas[e.IdeaID] = next
-	ideaID := e.IdeaID
-	return func() { s.ideas[ideaID] = cur }, nil
-}
+func zero(b []byte) bool { return bytes.Equal(b, make([]byte, len(b))) }

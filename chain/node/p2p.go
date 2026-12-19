@@ -32,7 +32,7 @@ const (
 )
 
 const (
-	invEvent = 1
+	invTx    = 1
 	invBlock = 2
 )
 
@@ -94,6 +94,8 @@ type peer struct {
 	tail     chain.Hash // son istenen blok toplu işinin son kimliği
 	lastGB   time.Time
 }
+
+func (p *peer) getAddr() string { p.mu.Lock(); defer p.mu.Unlock(); return p.addr }
 
 func (p *peer) isReady() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.ready }
 
@@ -223,7 +225,9 @@ func (p *peer) handle(f *frame) error {
 		}
 		if p.inbound && port != 0 {
 			host, _, _ := net.SplitHostPort(p.conn.RemoteAddr().String())
+			p.mu.Lock()
 			p.addr = net.JoinHostPort(host, itoa(int(port)))
+			p.mu.Unlock()
 		}
 		p.send("verack", nil)
 	case "verack":
@@ -258,16 +262,16 @@ func (p *peer) handle(f *frame) error {
 		return p.onGetData(f.payload)
 	case "getblocks":
 		return p.onGetBlocks(f.payload)
-	case "event":
-		e, err := chain.UnmarshalEvent(f.payload)
+	case "tx":
+		t, err := chain.UnmarshalTx(f.payload)
 		if err != nil {
 			p.misbehave(50)
 			return err
 		}
-		if ok, err := n.Pool.Add(e); err != nil {
+		if ok, err := n.Pool.Add(t); err != nil {
 			return err
 		} else if ok {
-			n.relay(invEvent, e.ID(), p)
+			n.relay(invTx, t.ID(), p)
 		}
 	case "block":
 		b, err := chain.UnmarshalBlock(f.payload)
@@ -346,7 +350,7 @@ func (p *peer) onInv(b []byte) error {
 			if p.n.Chain.Has(id) {
 				continue
 			}
-		case invEvent:
+		case invTx:
 			if p.n.Pool.Has(id) {
 				continue
 			}
@@ -386,9 +390,9 @@ func (p *peer) onGetData(b []byte) error {
 			if blk, err := p.n.Chain.BlockByID(id); err == nil {
 				p.sendWait("block", blk.Marshal())
 			}
-		case invEvent:
-			if e, ok := p.n.Pool.Get(id); ok {
-				p.send("event", e.Marshal())
+		case invTx:
+			if t, ok := p.n.Pool.Get(id); ok {
+				p.send("tx", t.Marshal())
 			}
 		}
 	}

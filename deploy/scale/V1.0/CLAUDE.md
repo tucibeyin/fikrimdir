@@ -18,7 +18,7 @@ deploy/scale/V1.0/
 ├── CLAUDE.md            ← bu kılavuz
 ├── cluster.yaml         ← topoloji (SSOT)
 ├── nodeDE/              ← systemd unit'leri, env/redis şablonları, tier-2 yedek scripti
-├── node102/             ← blob, tier-2 yedek unit'leri (witness unit'i artık kullanılmaz)
+├── node102/             ← tier-2 yedek unit'leri (blob ve witness kullanılmaz)
 ├── node2/               ← offsite rest-server ve bakım unit'leri
 ├── (repo kökü) chain/   ← Go zincir kütüphanesi (spec §6; testler: `go test ./...`, nodeL'de çalıştırılır)
 ├── scripts/             ← bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local, gen_secrets_local, push_secrets_local (hepsi varsayılan DRY-RUN)
@@ -107,12 +107,12 @@ Tüm `scripts/*.sh` **varsayılan olarak dry-run**'dır, `--apply` olmadan hiçb
 
 Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_architecture.md` §6: protokol spesifikasyonu, tek kaynak). Uygulama **Go** (`chain/`, `fkmd`, `fkm`).
 
-1. **İçerik zincirdedir, görsel baytları yoktur.** Her sürüm **PRIVATE** (şifreli, **varsayılan**) veya **PUBLIC** (açık metin) yazılır. PRIVATE'ta zincirde şifreli içerik + taahhüt + sahibine sarılı anahtar vardır, düz metin hiçbir zaman zincire, loga veya sunucuya düşmez. Düz metin üst sınırı **16 KiB UTF-8**, açık not ≤ 512 bayt. Görsel zincire yazılmaz, yalnızca saklanan baytların SHA-256'sı yazılır. Kaldırma uygulanmaz.
-2. **Gövde ve hash ayrıktır:** `event_id` ve Merkle yaprağı payload'ı baytlarıyla değil `payload_sha256` ile bağlar. Bu ayrım ve payload'ın olay kimliğine bağlanması bozulmaz (aksi halde aktarıcı içeriği değiştirebilir).
-3. **Append-only ve çıktı kuralı:** Blok ve olay güncellenmez, silinmez. Güncelleme ve devir, fikrin güncel başını harcayan yeni olaydır (`MINT`, `UPDATE`, `TRANSFER`, `REVEAL`). Harcanmış çıktıyı tekrar harcayan olay geçersizdir.
-4. **Kimlik ve gizlilik kullanıcının anahtarıdır:** her olay `sig` (Ed25519, katı doğrulama) ve hashcash taşır. İçerik anahtarı (K) yalnızca sahibine sarılı durur. Sunucuda kullanıcının özel anahtarı, kurtarma ifadesi veya çözülmüş PRIVATE içerik tutulmaz. Cüzdan dosyasına sahip olmak sahiplik değildir, güncel sahibi zincirdeki durum belirler.
-5. **Tek yazıcı yoktur.** Herkes node ve madenci olabilir. fikrimdir.com ağın sahibi değil, seed node'u ve ilk madencisidir. Ödül ve token yoktur.
-6. **Kanonik serileştirme ve parametreler sabittir** (spec §6.1, §6.2; kod `chain/params.go`). İmza ağ magic'ini kapsar (replay koruması). Hashcash'e zincirden hesaplanan ek bit eklenir (spam). Değişiklik `version` alanı ve yeni spec sürümüyle yapılır, eski bloklar yeniden hesaplanmaz. Test vektörleri olmadan konsensüs koduna dokunulmaz.
+1. **Fikir (metin + görsel) işlemin içindedir.** Her sürüm **PRIVATE** (şifreli, **varsayılan**) veya **PUBLIC** (açık metin) yazılır. PRIVATE'ta düz metin zincire, loga veya sunucuya düşmez. Düz metin ≤ **10 KiB UTF-8**, açık not ≤ 512 bayt, görsel ≤ **1 MiB ham bayt** (zincir görseli çözmez, biçim kuralı cüzdan/site katmanındadır). Ayrı blob deposu yoktur. Kaldırma uygulanmaz.
+2. **UTXO ve fikir korunumu:** IDEA coin Bitcoin benzeri UTXO'dur; her çıktı bir fikir taşıyabilir (`NEW`, `KEEP`, `UPDATE`, `REVEAL`). Girdideki her fikir tam bir çıktıda devam eder. Aynı `idea_id` ikinci kez `NEW` olamaz (replay koruması).
+3. **Append-only:** Blok ve işlem güncellenmez, silinmez. Harcanmış çıktıyı tekrar harcayan işlem geçersizdir.
+4. **Kimlik ve gizlilik kullanıcının anahtarıdır:** her girdi Ed25519 imzası taşır (ağ magic'i kapsanır). Girdisiz bedava mint hashcash ister; diğer işlemler hashcash **veya** ücret öder. Sunucuda özel anahtar, kurtarma ifadesi veya çözülmüş PRIVATE içerik tutulmaz.
+5. **Tek yazıcı yoktur.** Herkes node ve madenci olabilir. fikrimdir.com ağın sahibi değil, seed node'u ve ilk madencisidir. **Madenci ödülü vardır:** IDEA coin (birim 10⁸ tane, ödül 50 IDEA, 210.000 blokta yarılanır, azami 21 M, premine yok). Değeri piyasa belirler; protokol USD kullanmaz.
+6. **Kanonik serileştirme ve parametreler sabittir** (spec §6.1, §6.2; kod `chain/params.go`). Değişiklik `version` alanı ve yeni spec sürümüyle yapılır. Test vektörleri olmadan konsensüs koduna dokunulmaz.
 7. **Bitcoin çıpası** (OpenTimestamps, 144 blokta bir) güvenlik katmanıdır, silinmez. Çıpa kanıtları saklanır ve cüzdan paketine girer.
 8. **Anahtar dosyaları ve kurtarma ifadeleri repoda ve sunucuda yoktur.** (`ledger_ed25519` ve `witness_ed25519` eski tasarımdandır, kullanılmaz.)
 9. Dil kuralı: sistem **kayıtlı sahiplik ve zaman kaydı** üretir. Yasal patent tescili, telif veya mülkiyet devri gibi sunulmaz ("zincirde kayıtlı sahip" denir).
@@ -121,7 +121,7 @@ Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_a
 
 ## Görsel Kuralları
 
-Fikir başına 1 görsel, zincirde yalnızca SHA-256'sı durur. **Dönüştürme istemcide yapılır:** JPEG/PNG/WebP girdi, çıktı WebP **≤ 1 MiB, ≤ 2,5 MP, en uzun kenar ≤ 2400 px**, EXIF silinir. Kimlik, kullanıcının imzaladığı tam dosya baytlarının SHA-256'sıdır. Blob deposu bu sınırlara uymayan görseli saklamaz (uygulama katmanı kuralı, konsensüs değil). Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
+Fikir başına en çok 1 görsel, işlemin içinde. Konsensüs yalnızca ≤ 1 MiB uzunluğa bakar. **Dönüştürme istemcide yapılır:** 1080p WebP önerilir (tipik 100–400 KB), EXIF silinir. Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
 
 ---
 
@@ -133,4 +133,4 @@ Doküman ve commit mesajları **Türkçe**dir. Commit biçimi mevcut geçmiştek
 
 ## Bu Aşamada Henüz Uygulanmamış Olanlar
 
-**Canlıda (2026-12-18):** nginx izin listesi, nodeDE `bootstrap` (PG rolü/DB `fikrimdir`, `redis-fikrimdir`, unit'ler kurulu ama enable değil), WG mesh (nodeDE, node102, node2), node2 offsite rest-server, node102 klonu. **Henüz yok:** zincir protokolü kodu (Go: `chain/`, `fkmd`, `fkm`), site API (`backend/`), blob servisi, çıpa işi, `/api` nginx proxy bloğu, 7717/tcp ufw açılışı (nodeDE seed). Protokol spesifikasyonu v0.1 taslaktır (`01_architecture.md` §6), onay bekleyen kararlar §12'dedir (metin ve görsel sınırları, genesis mesajı). Verilen kararlar: izinsiz PoW defteri, Go, WG topolojisi A, node2 kanalı B', fikir başına 1 görsel. Uygulama sırası ve durum §13'tedir, bir adım canlıya alınınca orası güncellenir.
+**Canlıda (2026-12-18):** nginx izin listesi, nodeDE `bootstrap` (PG rolü/DB `fikrimdir`, `redis-fikrimdir`, unit'ler kurulu ama enable değil), WG mesh (nodeDE, node102, node2), node2 offsite rest-server, node102 klonu. **Henüz yok:** yeni UTXO/IDEA zincirinin (v0.2) canlıya alınmış sürümü (seed'lerdeki `fkmd` eski biçimdir, yeniden dağıtılacak), mainnet genesis, nodeL madencisi, site API (`backend/`), çıpa işi, `/api` nginx proxy bloğu. Protokol spesifikasyonu v0.2 taslaktır (`01_architecture.md` §6), kararlar §12'dedir. Uygulama sırası ve durum §13'tedir.

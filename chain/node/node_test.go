@@ -9,17 +9,16 @@ import (
 	"github.com/tucibeyin/fikrimdir/chain"
 )
 
-func mint(text string) *chain.Event {
+func mint(text string) *chain.Tx {
 	priv := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{7}, 32))
 	var pub [32]byte
 	copy(pub[:], priv.Public().(ed25519.PublicKey))
 	c := []byte(text)
-	e := &chain.Event{Version: chain.EventVersion, Type: chain.TypeMint, Mode: chain.ModePublic, Seq: 1, OwnerPub: pub,
-		ContentHash: chain.SHA256(c), T: 1, ContentLen: uint32(len(c)), Payload: c}
-	e.PayloadSHA256 = chain.SHA256(c)
-	e.Mine(0)
-	e.Sign(priv)
-	return e
+	rec := chain.Record{Kind: chain.RecNew, Mode: chain.ModePublic, ContentHash: chain.SHA256(c), ContentLen: uint32(len(c)), Payload: c}
+	t := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{{Owner: pub, Rec: rec}}}
+	t.Mine()
+	t.SignInput(0, priv)
+	return t
 }
 
 func waitFor(t *testing.T, what string, f func() bool) {
@@ -36,7 +35,7 @@ func waitFor(t *testing.T, what string, f func() bool) {
 
 func mk(t *testing.T, dir string, listen string, seeds []string, mine bool) *Node {
 	t.Helper()
-	n, err := New(Config{Params: chain.TestParams(), DataDir: dir, Listen: listen, Seeds: seeds, Mine: mine, Logf: t.Logf, NoDiscover: true})
+	n, err := New(Config{Params: chain.TestParams(), DataDir: dir, Listen: listen, Seeds: seeds, Mine: mine, MinerPub: [32]byte{9}, Logf: t.Logf, NoDiscover: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +55,7 @@ func TestThreeNodesSyncPropagateRestart(t *testing.T) {
 	// olay B'ye gönderilir; A ve madenciye yayılmalı, bloğa girmeli
 	waitFor(t, "eşler bağlandı", func() bool { return a.PeerCount() >= 2 && b.PeerCount() >= 1 && m.PeerCount() >= 1 })
 	ev := mint("ilk fikir: ağ üzerinden yayılan olay")
-	if err := b.SubmitEvent(ev); err != nil {
+	if err := b.SubmitTx(ev); err != nil {
 		t.Fatal(err)
 	}
 	id := ev.ID()
@@ -64,11 +63,8 @@ func TestThreeNodesSyncPropagateRestart(t *testing.T) {
 	waitFor(t, "olay bloğa girdi ve herkes senkron", func() bool {
 		return a.Chain.IdeaCount() == 1 && b.Chain.IdeaCount() == 1 && a.Chain.Height() >= 1 && a.Chain.Height() == b.Chain.Height()
 	})
-	// ideaID MINT için olay kimliğidir
-	if _, ok := a.Chain.Idea(id); !ok {
-		if _, ok := a.Chain.Idea(chain.Hash{}); !ok {
-			t.Log("fikir tablosunda beklenen anahtar bulunamadı (anahtar kuralı kontrol edilmeli)")
-		}
+	if _, ok := a.Chain.Idea(chain.DeriveIdeaID(id, 0)); !ok {
+		t.Fatal("fikir A'nın durumunda yok")
 	}
 
 	m.Stop() // madenci durur: zincir artık sabit

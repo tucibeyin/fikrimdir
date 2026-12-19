@@ -2,103 +2,113 @@ package node
 
 import (
 	"errors"
+	"sort"
 	"sync"
 
 	"github.com/tucibeyin/fikrimdir/chain"
 )
 
 const (
-	poolMaxEvents = 5000
-	poolMaxBytes  = 16 << 20
+	poolMaxTxs   = 5000
+	poolMaxBytes = 32 << 20
 )
 
-// Mempool, onaylanmamış olayların hafif havuzudur. İlk gelen kazanır (aynı çıktıyı harcayan ikinci olay reddedilir).
-// Sınırlama: aynı fikre ait zincirleme (henüz onaylanmamış olaya bağlanan) olay, öncekinin bloğa girmesine kadar kabul edilmez.
+type poolEntry struct {
+	tx   *chain.Tx
+	fee  uint64
+	size int
+}
+
+// Mempool, onaylanmamış işlemlerin hafif havuzudur. İlk gelen kazanır: aynı çıktıyı harcayan ikinci işlem reddedilir.
+// Sınırlama: onaylanmamış bir çıktıyı harcayan işlem, o çıktı bloğa girene kadar kabul edilmez.
 type Mempool struct {
 	ch    *chain.Chain
 	mu    sync.Mutex
 	order []chain.Hash
-	evs   map[chain.Hash]*chain.Event
-	spent map[chain.Hash]chain.Hash // harcanan çıktı (prev_event_id) -> olay kimliği
+	txs   map[chain.Hash]*poolEntry
+	spent map[chain.Outpoint]chain.Hash
 	bytes int
 }
 
 func NewMempool(ch *chain.Chain) *Mempool {
-	return &Mempool{ch: ch, evs: map[chain.Hash]*chain.Event{}, spent: map[chain.Hash]chain.Hash{}}
+	return &Mempool{ch: ch, txs: map[chain.Hash]*poolEntry{}, spent: map[chain.Outpoint]chain.Hash{}}
 }
 
-func (m *Mempool) Len() int { m.mu.Lock(); defer m.mu.Unlock(); return len(m.evs) }
+func (m *Mempool) Len() int { m.mu.Lock(); defer m.mu.Unlock(); return len(m.txs) }
 
 func (m *Mempool) Has(id chain.Hash) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	_, ok := m.evs[id]
+	_, ok := m.txs[id]
 	return ok
 }
 
-func (m *Mempool) Get(id chain.Hash) (*chain.Event, bool) {
+func (m *Mempool) Get(id chain.Hash) (*chain.Tx, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	e, ok := m.evs[id]
-	return e, ok
+	e, ok := m.txs[id]
+	if !ok {
+		return nil, false
+	}
+	return e.tx, true
 }
 
-// Events, geliş sırasıyla olayları verir.
-func (m *Mempool) Events() []*chain.Event {
+// Txs, geliş sırasıyla işlemleri verir.
+func (m *Mempool) Txs() []*chain.Tx {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	out := make([]*chain.Event, 0, len(m.order))
+	out := make([]*chain.Tx, 0, len(m.order))
 	for _, id := range m.order {
-		out = append(out, m.evs[id])
+		out = append(out, m.txs[id].tx)
 	}
 	return out
 }
 
-// Add, olayı doğrular ve ekler. (accepted=false, err=nil) zaten var demektir.
-func (m *Mempool) Add(e *chain.Event) (bool, error) {
-	id := e.ID()
-	m.mu.Lock()
-	if _, ok := m.evs[id]; ok {
-		m.mu.Unlock()
+// Add, işlemi doğrular ve ekler. (false, nil) zaten var demektir.
+func (m *Mempool) Add(t *chain.Tx) (bool, error) {
+	id := t.ID()
+	if m.Has(id) {
 		return false, nil
 	}
-	m.mu.Unlock()
-	if err := m.ch.CheckEvent(e); err != nil { // ağır kısım kilitsiz
+	fee, err := m.ch.CheckTx(t) // ağır kısım kilitsiz
+	if err != nil {
 		return false, err
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, ok := m.evs[id]; ok {
+	if _, ok := m.txs[id]; ok {
 		return false, nil
 	}
-	if e.Type != chain.TypeMint {
-		if other, ok := m.spent[e.PrevEventID]; ok && other != id {
-			return false, errors.New("mempool: aynı çıktıyı harcayan başka olay var")
+	for _, in := range t.Inputs {
+		if other, ok := m.spent[in.Prev]; ok && other != id {
+			return false, errors.New("mempool: aynı çıktıyı harcayan başka işlem var")
 		}
 	}
-	sz := chain.BodySize + len(e.Payload) + chain.TrailerSize
-	if len(m.evs) >= poolMaxEvents || m.bytes+sz > poolMaxBytes {
+	sz := t.Size()
+	if len(m.txs) >= poolMaxTxs || m.bytes+sz > poolMaxBytes {
 		return false, errors.New("mempool dolu")
 	}
-	m.evs[id] = e
+	m.txs[id] = &poolEntry{t, fee, sz}
 	m.order = append(m.order, id)
-	if e.Type != chain.TypeMint {
-		m.spent[e.PrevEventID] = id
+	for _, in := range t.Inputs {
+		m.spent[in.Prev] = id
 	}
 	m.bytes += sz
 	return true, nil
 }
 
 func (m *Mempool) drop(id chain.Hash) {
-	e, ok := m.evs[id]
+	e, ok := m.txs[id]
 	if !ok {
 		return
 	}
-	delete(m.evs, id)
-	if e.Type != chain.TypeMint && m.spent[e.PrevEventID] == id {
-		delete(m.spent, e.PrevEventID)
+	delete(m.txs, id)
+	for _, in := range e.tx.Inputs {
+		if m.spent[in.Prev] == id {
+			delete(m.spent, in.Prev)
+		}
 	}
-	m.bytes -= chain.BodySize + len(e.Payload) + chain.TrailerSize
+	m.bytes -= e.size
 	for i, x := range m.order {
 		if x == id {
 			m.order = append(m.order[:i], m.order[i+1:]...)
@@ -107,13 +117,31 @@ func (m *Mempool) drop(id chain.Hash) {
 	}
 }
 
-// Revalidate, uç değişince uygulanamaz hale gelen olayları atar (bloğa girenler, çakışanlar).
+// Revalidate, uç değişince uygulanamaz hale gelen işlemleri atar (bloğa girenler, çakışanlar).
 func (m *Mempool) Revalidate() {
-	for _, e := range m.Events() {
-		if err := m.ch.CheckEvent(e); err != nil {
+	for _, t := range m.Txs() {
+		if _, err := m.ch.CheckTx(t); err != nil {
 			m.mu.Lock()
-			m.drop(e.ID())
+			m.drop(t.ID())
 			m.mu.Unlock()
 		}
 	}
+}
+
+// ByFee, işlemleri bayt başına ücrete göre (azalan) sıralar; eşitlikte geliş sırası korunur.
+func (m *Mempool) ByFee() []*chain.Tx {
+	m.mu.Lock()
+	es := make([]*poolEntry, 0, len(m.order))
+	for _, id := range m.order {
+		es = append(es, m.txs[id])
+	}
+	m.mu.Unlock()
+	sort.SliceStable(es, func(i, j int) bool {
+		return float64(es[i].fee)/float64(es[i].size) > float64(es[j].fee)/float64(es[j].size)
+	})
+	out := make([]*chain.Tx, len(es))
+	for i, e := range es {
+		out[i] = e.tx
+	}
+	return out
 }

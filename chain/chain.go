@@ -18,19 +18,6 @@ var (
 // keepBodies: bu kadar bloktan derindeki gövdeler bellekten atılır (Loader varsa). Hafiflik için.
 const keepBodies = MaxReorgDepth + 16
 
-// ContentStore, REVEAL doğrulaması için içerik taşıyan olayların içeriğini tutar (bellek veya disk).
-type ContentStore interface {
-	Put(id Hash, content []byte)
-	Del(id Hash)
-	Get(id Hash) ([]byte, bool)
-}
-
-type memContent map[Hash][]byte
-
-func (m memContent) Put(id Hash, c []byte)      { m[id] = c }
-func (m memContent) Del(id Hash)                { delete(m, id) }
-func (m memContent) Get(id Hash) ([]byte, bool) { b, ok := m[id]; return b, ok }
-
 type cnode struct {
 	h        Header
 	b        *Block // derin bloklarda nil olabilir (Loader ile yeniden yüklenir)
@@ -39,11 +26,9 @@ type cnode struct {
 	height   uint32
 	work     *big.Int // kümülatif iş
 	bodySize int
-	extra    int // bu bloğun uyarlanabilir hashcash ek biti
 	invalid  bool
 
-	undo  []Undo // yalnızca en iyi zincirin son MaxReorgDepth+1 bloğunda
-	added []Hash
+	undo []Undo // yalnızca en iyi zincirin son MaxReorgDepth+1 bloğunda
 }
 
 // Chain, zincirdir. Durum tablosu yalnızca en iyi zincir içindir; reorg son 144 blokla sınırlıdır.
@@ -70,8 +55,6 @@ func New(p *Params) *Chain {
 		state: NewState(), Content: memContent{}}
 }
 
-func (c *Chain) lookup(id Hash) ([]byte, bool) { return c.Content.Get(id) }
-
 func (c *Chain) Tip() (Hash, uint32) { c.mu.Lock(); defer c.mu.Unlock(); return c.tip.id, c.tip.height }
 func (c *Chain) Height() uint32      { _, h := c.Tip(); return h }
 func (c *Chain) TipWork() *big.Int {
@@ -79,12 +62,31 @@ func (c *Chain) TipWork() *big.Int {
 	defer c.mu.Unlock()
 	return new(big.Int).Set(c.tip.work)
 }
-func (c *Chain) Idea(id Hash) (Idea, bool) {
+
+// Balance, adresin uçtaki bakiyesidir.
+func (c *Chain) Balance(pub [32]byte) uint64 {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.state.Get(id)
+	return c.state.Balance(pub)
 }
-func (c *Chain) IdeaCount() int { c.mu.Lock(); defer c.mu.Unlock(); return c.state.Len() }
+
+// OwnedBy, adresin harcanmamış çıktılarıdır.
+func (c *Chain) OwnedBy(pub [32]byte) []Owned {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.state.OwnedBy(pub)
+}
+
+// Idea, fikrin güncel çıktısını verir.
+func (c *Chain) Idea(id Hash) (Owned, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.state.Idea(id)
+}
+
+func (c *Chain) IdeaCount() int { c.mu.Lock(); defer c.mu.Unlock(); return c.state.IdeaCount() }
+func (c *Chain) UTXOCount() int { c.mu.Lock(); defer c.mu.Unlock(); return c.state.UTXOCount() }
+
 func (c *Chain) Has(id Hash) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -165,36 +167,20 @@ func (c *Chain) MainIDs(from uint32, max int) []Hash {
 	return out
 }
 
-// NextExtraBits, bir sonraki blokta (mempool kabulü için) geçerli ek hashcash bitidir.
-func (c *Chain) NextExtraBits() int {
+// CheckTx, işlemin uç durumuna uygulanabilirliğini denetler (uygular ve geri alır; mempool kabulü).
+func (c *Chain) CheckTx(t *Tx) (uint64, error) {
+	if t.Kind == KindCoinbase {
+		return 0, errors.New("COINBASE yalnızca blok içinde bulunabilir")
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.extraFor(c.tip, c.tip.height+1)
-}
-
-// CheckEvent, olayın uç durumuna uygulanabilirliğini denetler (uygular ve geri alır).
-func (c *Chain) CheckEvent(e *Event) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.state.ExtraBits = c.extraFor(c.tip, c.tip.height+1)
-	u, err := c.state.Apply(e, c.lookup)
+	c.state.Content = c.Content
+	c.state.Height = c.tip.height + 1
+	fee, u, err := c.state.ApplyTx(t)
 	if err == nil {
 		u()
 	}
-	c.state.ExtraBits = c.tip.extra
-	return err
-}
-
-func (c *Chain) extraFor(parent *cnode, height uint32) int {
-	if height%RetargetInterval != 0 {
-		return parent.extra
-	}
-	sum, n := 0, parent
-	for i := 0; i < RetargetInterval && n != nil; i++ {
-		sum += n.bodySize
-		n = n.parent
-	}
-	return ExtraBitsForFill(float64(sum) / float64(RetargetInterval*MaxBlockBody))
+	return fee, err
 }
 
 func (c *Chain) mtp(n *cnode) uint64 {
@@ -260,6 +246,14 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	if want := c.requiredBits(parent, h.Height, h.Time); h.Bits != want {
 		return fmt.Errorf("bits beklenen değil: %08x != %08x", h.Bits, want)
 	}
+	if len(b.Txs) == 0 || b.Txs[0].Kind != KindCoinbase {
+		return errors.New("blokun ilk işlemi COINBASE olmalı")
+	}
+	for _, t := range b.Txs[1:] {
+		if t.Kind == KindCoinbase {
+			return errors.New("blokta tek COINBASE olabilir")
+		}
+	}
 	size := b.BodySize()
 	if size > MaxBlockBody {
 		return errors.New("blok gövdesi sınırı aşıyor")
@@ -273,7 +267,7 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	}
 	tg, _ := CompactToBig(h.Bits)
 	n := &cnode{h: *h, b: b, id: id, parent: parent, height: h.Height, bodySize: size,
-		work: new(big.Int).Add(parent.work, Work(tg)), extra: c.extraFor(parent, h.Height)}
+		work: new(big.Int).Add(parent.work, Work(tg))}
 	c.nodes[id] = n
 	if n.work.Cmp(c.tip.work) > 0 {
 		return c.switchTo(n)
@@ -281,26 +275,30 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	return nil
 }
 
-// applyBlock, bloğun olaylarını sırayla uygular. Hata olursa bu bloğun etkisini geri alır.
+// applyBlock, bloğun işlemlerini sırayla uygular, ücretleri toplar ve COINBASE'i doğrular. Hata olursa etkiyi geri alır.
 func (c *Chain) applyBlock(n *cnode) error {
 	if n.b == nil {
 		return errors.New("blok gövdesi bellekte yok")
 	}
-	c.state.ExtraBits = n.extra
-	n.undo, n.added = nil, nil
-	for i, e := range n.b.Events {
-		u, err := c.state.Apply(e, c.lookup)
+	c.state.Content = c.Content
+	c.state.Height = n.height
+	n.undo = nil
+	var fees uint64
+	for i := 1; i < len(n.b.Txs); i++ {
+		fee, u, err := c.state.ApplyTx(n.b.Txs[i])
 		if err != nil {
 			c.revertBlock(n)
-			return fmt.Errorf("%w: olay %d: %v", ErrInvalidBody, i, err)
+			return fmt.Errorf("%w: işlem %d: %v", ErrInvalidBody, i, err)
 		}
 		n.undo = append(n.undo, u)
-		if e.ContentLen > 0 && e.Type != TypeReveal {
-			id := e.ID()
-			c.Content.Put(id, e.Content())
-			n.added = append(n.added, id)
-		}
+		fees += fee
 	}
+	u, err := c.state.ApplyCoinbase(n.b.Txs[0], Subsidy(n.height)+fees)
+	if err != nil {
+		c.revertBlock(n)
+		return fmt.Errorf("%w: %v", ErrInvalidBody, err)
+	}
+	n.undo = append(n.undo, u)
 	return nil
 }
 
@@ -308,10 +306,7 @@ func (c *Chain) revertBlock(n *cnode) {
 	for i := len(n.undo) - 1; i >= 0; i-- {
 		n.undo[i]()
 	}
-	for _, id := range n.added {
-		c.Content.Del(id)
-	}
-	n.undo, n.added = nil, nil
+	n.undo = nil
 }
 
 // switchTo, en iyi zinciri n'ye çevirir (en çok iş). Başarısızsa eski duruma döner.
@@ -373,7 +368,7 @@ func (c *Chain) switchTo(n *cnode) error {
 	// bellek sınırı: derin blokların geri alma günlüğünü ve (Loader varsa) gövdesini bırak
 	for i := len(c.main) - 1 - (MaxReorgDepth + 1); i >= 0 && i >= len(c.main)-1-(MaxReorgDepth+1)-len(path)-1; i-- {
 		d := c.main[i]
-		d.undo, d.added = nil, nil
+		d.undo = nil
 	}
 	if c.Loader != nil {
 		for i := len(c.main) - 1 - keepBodies; i >= 0 && i >= len(c.main)-1-keepBodies-len(path)-1; i-- {
@@ -383,49 +378,54 @@ func (c *Chain) switchTo(n *cnode) error {
 	return nil
 }
 
-// NewCandidate, uç bloğun üzerine aday blok kurar: geçerli olayları sırayla seçer (boyut sınırı dahil),
-// zamanı ve bits'i belirler. Nonce aranmamıştır (MineHeader).
-func (c *Chain) NewCandidate(events []*Event, now time.Time) (*Block, error) {
+// NewCandidate, uç bloğun üzerine aday blok kurar: txs'den (madencinin tercih sırası, örn. ücrete göre) geçerli olanları
+// boyut sınırına kadar seçer ve başa madencinin COINBASE işlemini koyar (ödül + ücretler). Nonce aranmamıştır.
+func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byte) (*Block, error) {
+	if len(msg) > MaxCoinbaseMsg || !validText(msg) {
+		return nil, errors.New("madenci mesajı geçersiz")
+	}
+	if zero(miner[:]) {
+		return nil, errors.New("madenci adresi sıfır olamaz")
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	p := c.tip
 	height := p.height + 1
-	extra := c.extraFor(p, height)
-	c.state.ExtraBits = extra
-	var picked []*Event
+	c.state.Content = c.Content
+	c.state.Height = height
+	cb := &Tx{Kind: KindCoinbase, Height: height, Msg: append([]byte(nil), msg...),
+		Outputs: []Output{{Value: 1, Owner: miner}}}
+	size := cb.Size() + 8
+	var picked []*Tx
 	var undos []Undo
-	var added []Hash
-	size := 0
-	for _, e := range events {
-		sz := BodySize + len(e.Payload) + TrailerSize
-		if size+sz > MaxBlockBody {
+	var fees uint64
+	for _, t := range txs {
+		sz := t.Size()
+		if t.Kind != KindNormal || size+sz > MaxBlockBody {
 			continue
 		}
-		u, err := c.state.Apply(e, c.lookup)
+		fee, u, err := c.state.ApplyTx(t)
 		if err != nil {
 			continue
 		}
 		undos = append(undos, u)
-		if e.ContentLen > 0 && e.Type != TypeReveal {
-			id := e.ID()
-			c.Content.Put(id, e.Content())
-			added = append(added, id)
-		}
-		picked = append(picked, e)
+		picked = append(picked, t)
+		fees += fee
 		size += sz
 	}
 	for i := len(undos) - 1; i >= 0; i-- {
 		undos[i]()
 	}
-	for _, id := range added {
-		c.Content.Del(id)
+	cb.Outputs[0].Value = Subsidy(height) + fees
+	if cb.Outputs[0].Value == 0 { // ödül bitti ve ücret yok: değeri 0 olan çıktı yasak
+		return nil, errors.New("blok ödülü ve ücret yok: COINBASE kurulamaz")
 	}
-	c.state.ExtraBits = p.extra
+	cb.Invalidate()
 	t := uint64(now.Unix())
 	if m := c.mtp(p); t <= m {
 		t = m + 1
 	}
-	b := &Block{Header: Header{Version: 1, Height: height, PrevID: p.id, Time: t}, Events: picked}
+	b := &Block{Header: Header{Version: 1, Height: height, PrevID: p.id, Time: t}, Txs: append([]*Tx{cb}, picked...)}
 	b.Header.MerkleRoot = MerkleRoot(b.Leaves())
 	b.Header.Bits = c.requiredBits(p, height, t)
 	return b, nil

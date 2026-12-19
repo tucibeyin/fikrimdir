@@ -1,7 +1,6 @@
 package chain
 
 import (
-	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -193,5 +192,3 @@ func OpenImage(k [32]byte, blob []byte) ([]byte, error) {
 	}
 	return aead.Open(nil, blob[:chacha20poly1305.NonceSizeX], blob[chacha20poly1305.NonceSizeX:], nil)
 }
-
-func zero(b []byte) bool { return bytes.Equal(b, make([]byte, len(b))) }

@@ -4,6 +4,7 @@ package main
 import (
 	"bufio"
 	"encoding/hex"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -50,11 +51,12 @@ func main() {
 	public := fs.Bool("public", false, "PUBLIC mod (varsayılan PRIVATE)")
 	note := fs.String("note", "", "açık not (≤512 bayt)")
 	text := fs.String("text", "", "fikir metni (boşsa stdin)")
-	image := fs.String("image", "", "WebP görsel dosyası")
+	image := fs.String("image", "", "görsel dosyası (≤1 MiB, 1080p önerilir)")
 	out := fs.String("out", "", "görsel blob çıktı dosyası")
 	key := fs.Int("key", 0, "anahtar dizini")
+	fee := fs.String("fee", "0", "madenci ücreti (IDEA, örn. 0.001)")
 	if len(os.Args) < 2 {
-		fmt.Println("kullanım: fkm <new|restore|addr|status|mint|list|show|update|transfer|reveal> [bayraklar] [argümanlar]")
+		fmt.Println("kullanım: fkm <new|restore|addr|status|balance|pay|mint|list|show|update|transfer|reveal|swap-bid|swap-accept|swap-finish> [bayraklar] [argümanlar]")
 		os.Exit(2)
 	}
 	cmd := os.Args[1]
@@ -67,7 +69,13 @@ func main() {
 		if err != nil {
 			die("%v", err)
 		}
-		return wallet.Open(m, client)
+		w := wallet.Open(m, client)
+		f, err := wallet.ParseIDEA(*fee)
+		if err != nil {
+			die("%v", err)
+		}
+		w.Fee = f
+		return w
 	}
 	body := func() string {
 		if *text != "" {
@@ -86,24 +94,17 @@ func main() {
 		}
 		return b
 	}
-	submit := func(e *chain.Event, blob []byte) {
-		if err := client.Submit(e); err != nil {
-			die("düğüm olayı reddetti: %v", err)
+	submit := func(t *chain.Tx) {
+		if err := client.Submit(t); err != nil {
+			die("düğüm işlemi reddetti: %v", err)
 		}
-		id := e.ID()
-		fmt.Println("olay gönderildi:", hex.EncodeToString(id[:]))
-		if blob != nil {
-			p := *out
-			if p == "" {
-				p = hex.EncodeToString(id[:8]) + ".img"
+		id := t.ID()
+		fmt.Println("işlem gönderildi:", hex.EncodeToString(id[:]))
+		for i, o := range t.Outputs {
+			if o.Rec.Kind == chain.RecNew {
+				iid := chain.DeriveIdeaID(id, uint16(i))
+				fmt.Println("fikir kimliği:", hex.EncodeToString(iid[:]), "(bloğa girince kesinleşir)")
 			}
-			if err := os.WriteFile(p, blob, 0o644); err != nil {
-				die("%v", err)
-			}
-			fmt.Println("görsel blob yazıldı:", p, "(sha256 olayda kayıtlı; blob deposuna yükleyin)")
-		}
-		if e.Type == chain.TypeMint {
-			fmt.Println("fikir kimliği:", hex.EncodeToString(id[:]), "(bloğa girince kesinleşir)")
 		}
 	}
 
@@ -146,91 +147,159 @@ func main() {
 			die("%v", err)
 		}
 		fmt.Printf("yükseklik %d, fikir %d, mempool %d, eş %d\n", s.Height, s.Ideas, s.Mempool, s.Peers)
+	case "balance":
+		w := open()
+		coins, total, err := w.Coins()
+		if err != nil {
+			die("%v", err)
+		}
+		for _, c := range coins {
+			if c.Idea == nil {
+				fmt.Printf("anahtar %d  %s IDEA  (%x:%d)\n", c.Key, wallet.FormatIDEA(c.Value), c.Out.Tx[:4], c.Out.Idx)
+			}
+		}
+		fmt.Println("toplam:", wallet.FormatIDEA(total), "IDEA")
+	case "pay":
+		if len(args) != 2 {
+			die("kullanım: fkm pay [-fee X] <fkm1… adres> <tutar IDEA>")
+		}
+		to, err := wallet.ParseAddress(args[0])
+		if err != nil {
+			die("%v", err)
+		}
+		amt, err := wallet.ParseIDEA(args[1])
+		if err != nil {
+			die("%v", err)
+		}
+		t, err := open().Pay(to, amt)
+		if err != nil {
+			die("%v", err)
+		}
+		submit(t)
 	case "mint":
-		w := open()
-		e, blob, err := w.Mint(*key, !*public, *note, body(), imgData())
+		t, err := open().Mint(*key, !*public, *note, body(), imgData())
 		if err != nil {
 			die("%v", err)
 		}
-		submit(e, blob)
+		submit(t)
 	case "list":
-		w := open()
-		list, err := w.Collect()
+		ideas, err := open().Ideas()
 		if err != nil {
 			die("%v", err)
 		}
-		for _, i := range list {
+		for _, c := range ideas {
 			mode := "PRIVATE"
-			if i.Info.Mode == chain.ModePublic {
+			if c.Idea.Mode == chain.ModePublic {
 				mode = "PUBLIC"
-			} else if i.Info.Revealed {
+			} else if c.Idea.Revealed {
 				mode = "PRIVATE(açıklandı)"
 			}
-			fmt.Printf("%s  v%d  %s\n", hex.EncodeToString(i.ID[:]), i.Info.Seq, mode)
+			fmt.Printf("%s  %s  değer %s IDEA\n", c.Idea.ID, mode, wallet.FormatIDEA(c.Value))
 		}
 	case "show":
 		if len(args) != 1 {
-			die("kullanım: fkm show <fikir-kimliği>")
+			die("kullanım: fkm show [-out görsel.dosyası] <fikir-kimliği>   (bayraklar kimlikten ÖNCE)")
 		}
+		s, err := open().Show(parseID(args[0]))
+		if err != nil {
+			die("%v", err)
+		}
+		if s.Note != "" {
+			fmt.Println("not:", s.Note)
+		}
+		fmt.Println(s.Text)
+		if len(s.Image) > 0 {
+			p := *out
+			if p == "" {
+				p = args[0][:16] + ".img"
+			}
+			if err := os.WriteFile(p, s.Image, 0o644); err != nil {
+				die("%v", err)
+			}
+			fmt.Println("görsel yazıldı:", p)
+		}
+	case "update", "transfer", "reveal":
 		w := open()
-		i, err := w.Find(parseID(args[0]))
+		if len(args) < 1 {
+			die("kullanım: fkm %s <fikir-kimliği> ...", cmd)
+		}
+		c, err := w.FindIdea(parseID(args[0]))
 		if err != nil {
 			die("%v", err)
 		}
-		n, t, err := w.Text(i)
+		var t *chain.Tx
+		switch cmd {
+		case "update":
+			t, err = w.Update(c, !*public, *note, body(), imgData())
+		case "transfer":
+			if len(args) != 2 {
+				die("kullanım: fkm transfer <fikir-kimliği> <fkm1… adres>")
+			}
+			to, perr := wallet.ParseAddress(args[1])
+			if perr != nil {
+				die("%v", perr)
+			}
+			t, err = w.Transfer(c, to)
+		case "reveal":
+			t, err = w.Reveal(c)
+		}
 		if err != nil {
 			die("%v", err)
 		}
-		if n != "" {
-			fmt.Println("not:", n)
-		}
-		fmt.Println(t)
-	case "update":
-		if len(args) != 1 {
-			die("kullanım: fkm update [-public] [-note ..] [-text ..] <fikir-kimliği>")
-		}
-		w := open()
-		i, err := w.Find(parseID(args[0]))
-		if err != nil {
-			die("%v", err)
-		}
-		e, blob, err := w.Update(i, !*public, *note, body(), imgData())
-		if err != nil {
-			die("%v", err)
-		}
-		submit(e, blob)
-	case "transfer":
+		submit(t)
+	case "swap-bid": // alıcı: teklif üretir (stdout JSON)
 		if len(args) != 2 {
-			die("kullanım: fkm transfer <fikir-kimliği> <fkm1… adres>")
+			die("kullanım: fkm swap-bid [-key N] <fikir-kimliği> <fiyat IDEA>")
 		}
-		to, err := wallet.ParseAddress(args[1])
+		price, err := wallet.ParseIDEA(args[1])
 		if err != nil {
 			die("%v", err)
 		}
-		w := open()
-		i, err := w.Find(parseID(args[0]))
+		b, err := open().NewBid(parseID(args[0]), price, *key)
 		if err != nil {
 			die("%v", err)
 		}
-		e, err := w.Transfer(i, to)
-		if err != nil {
-			die("%v", err)
-		}
-		submit(e, nil)
-	case "reveal":
+		j, _ := json.MarshalIndent(b, "", "  ")
+		fmt.Println(string(j))
+	case "swap-accept": // satıcı: teklif dosyasından kısmen imzalı işlem (hex) üretir
 		if len(args) != 1 {
-			die("kullanım: fkm reveal <fikir-kimliği>  (geri alınamaz)")
+			die("kullanım: fkm swap-accept <teklif.json>")
 		}
-		w := open()
-		i, err := w.Find(parseID(args[0]))
+		var b wallet.Bid
+		raw, err := os.ReadFile(args[0])
+		if err != nil || json.Unmarshal(raw, &b) != nil {
+			die("teklif dosyası okunamadı")
+		}
+		t, err := open().Accept(&b)
 		if err != nil {
 			die("%v", err)
 		}
-		e, err := w.Reveal(i)
+		fmt.Println(hex.EncodeToString(t.Marshal()))
+	case "swap-finish": // alıcı: kendi teklifi + satıcının işlemi → imzalar ve yayar
+		if len(args) != 2 {
+			die("kullanım: fkm swap-finish <teklif.json> <satıcı-işlemi.hex>")
+		}
+		var b wallet.Bid
+		raw, err := os.ReadFile(args[0])
+		if err != nil || json.Unmarshal(raw, &b) != nil {
+			die("teklif dosyası okunamadı")
+		}
+		hx, err := os.ReadFile(args[1])
 		if err != nil {
 			die("%v", err)
 		}
-		submit(e, nil)
+		rb, err := hex.DecodeString(strings.TrimSpace(string(hx)))
+		if err != nil {
+			die("işlem hex değil")
+		}
+		t, err := chain.UnmarshalTx(rb)
+		if err != nil {
+			die("%v", err)
+		}
+		if err := open().Finish(t, &b); err != nil {
+			die("işlem teklife uymuyor: %v", err)
+		}
+		submit(t)
 	default:
 		die("bilinmeyen komut: %s", cmd)
 	}

@@ -9,9 +9,10 @@ import (
 	"strings"
 
 	"github.com/tucibeyin/fikrimdir/chain"
+	"github.com/tucibeyin/fikrimdir/chain/wallet"
 )
 
-// RPC, yalnızca yerel (127.0.0.1) dinlenmesi gereken JSON arayüzüdür.
+// RPCHandler, yalnızca yerel (127.0.0.1) dinlenmesi gereken JSON arayüzüdür.
 func (n *Node) RPCHandler() http.Handler {
 	mux := http.NewServeMux()
 	js := func(w http.ResponseWriter, v any) {
@@ -21,8 +22,7 @@ func (n *Node) RPCHandler() http.Handler {
 	fail := func(w http.ResponseWriter, code int, msg string) {
 		http.Error(w, `{"error":`+strconv.Quote(msg)+`}`, code)
 	}
-	parseID := func(s string) (chain.Hash, bool) {
-		var h chain.Hash
+	parseHash := func(s string) (h chain.Hash, ok bool) {
 		b, err := hex.DecodeString(s)
 		if err != nil || len(b) != 32 {
 			return h, false
@@ -30,61 +30,115 @@ func (n *Node) RPCHandler() http.Handler {
 		copy(h[:], b)
 		return h, true
 	}
+	parseAddr := func(s string) (pub [32]byte, ok bool) {
+		if strings.HasPrefix(s, wallet.AddrHRP+"1") {
+			p, err := wallet.ParseAddress(s)
+			return p, err == nil
+		}
+		h, ok := parseHash(s)
+		return [32]byte(h), ok
+	}
+	hx := func(b []byte) string { return hex.EncodeToString(b) }
+	ownedJSON := func(o chain.Owned) map[string]any {
+		m := map[string]any{"tx": hx(o.Out.Tx[:]), "idx": o.Out.Idx, "value": o.Value, "born": o.Born, "coinbase": o.Coinbase}
+		if o.HasIdea {
+			i := o.Idea
+			m["idea"] = map[string]any{"id": hx(i.ID[:]), "mode": i.Mode, "revealed": i.Revealed, "content_hash": hx(i.ContentHash[:]),
+				"content_tx": hx(i.ContentTx[:]), "content_out": i.ContentOut, "content_height": i.ContentHeight, "wrapped": hx(i.Wrapped[:])}
+		}
+		return m
+	}
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
 		id, h := n.Chain.Tip()
-		js(w, map[string]any{"height": h, "tip": hex.EncodeToString(id[:]), "ideas": n.Chain.IdeaCount(),
-			"mempool": n.Pool.Len(), "peers": n.PeerCount(), "mining": n.cfg.Mine,
-			"extra_bits": n.Chain.NextExtraBits()})
+		js(w, map[string]any{"height": h, "tip": hx(id[:]), "ideas": n.Chain.IdeaCount(), "utxos": n.Chain.UTXOCount(),
+			"mempool": n.Pool.Len(), "peers": n.PeerCount(), "mining": n.cfg.Mine, "subsidy": chain.Subsidy(h + 1)})
+	})
+	// /owner/<adres>: bakiye ve harcanmamış çıktılar (para + fikir taşıyanlar)
+	mux.HandleFunc("/owner/", func(w http.ResponseWriter, r *http.Request) {
+		pub, ok := parseAddr(strings.TrimPrefix(r.URL.Path, "/owner/"))
+		if !ok {
+			fail(w, 400, "geçersiz adres")
+			return
+		}
+		outs := []map[string]any{}
+		for _, o := range n.Chain.OwnedBy(pub) {
+			outs = append(outs, ownedJSON(o))
+		}
+		js(w, map[string]any{"balance": n.Chain.Balance(pub), "outputs": outs})
 	})
 	mux.HandleFunc("/idea/", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := parseID(strings.TrimPrefix(r.URL.Path, "/idea/"))
+		id, ok := parseHash(strings.TrimPrefix(r.URL.Path, "/idea/"))
 		if !ok {
 			fail(w, 400, "geçersiz kimlik")
 			return
 		}
-		i, ok := n.Chain.Idea(id)
+		o, ok := n.Chain.Idea(id)
 		if !ok {
 			fail(w, 404, "fikir yok")
 			return
 		}
-		js(w, map[string]any{"head": hex.EncodeToString(i.Head[:]), "owner": hex.EncodeToString(i.Owner[:]), "seq": i.Seq,
-			"mode": i.Mode, "content_hash": hex.EncodeToString(i.ContentHash[:]), "image_sha256": hex.EncodeToString(i.ImageSHA256[:]),
-			"revealed": i.Revealed})
+		m := ownedJSON(o)
+		m["owner"] = hx(o.Owner[:])
+		js(w, m)
 	})
-	// /blocks?from=H&n=K : cüzdan taraması için ham olaylar (hex)
+	// /content/<fikir>: içeriği yazan işlemdeki not, içerik ve görsel (ham)
+	mux.HandleFunc("/content/", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := parseHash(strings.TrimPrefix(r.URL.Path, "/content/"))
+		if !ok {
+			fail(w, 400, "geçersiz kimlik")
+			return
+		}
+		o, ok := n.Chain.Idea(id)
+		if !ok {
+			fail(w, 404, "fikir yok")
+			return
+		}
+		b, err := n.Chain.BlockAt(o.Idea.ContentHeight)
+		if err != nil {
+			fail(w, 500, err.Error())
+			return
+		}
+		for _, t := range b.Txs {
+			if t.ID() != o.Idea.ContentTx || int(o.Idea.ContentOut) >= len(t.Outputs) {
+				continue
+			}
+			rec := &t.Outputs[o.Idea.ContentOut].Rec
+			js(w, map[string]any{"mode": o.Idea.Mode, "revealed": o.Idea.Revealed, "wrapped": hx(o.Idea.Wrapped[:]),
+				"content_hash": hx(o.Idea.ContentHash[:]), "note": hx(rec.Note()), "content": hx(rec.Content()), "image": hx(rec.Image())})
+			return
+		}
+		fail(w, 500, "içerik işlemi blokta bulunamadı")
+	})
+	// /blocks?from=H&n=K: ham bloklar (hex) — bağımsız doğrulama ve arşiv için
 	mux.HandleFunc("/blocks", func(w http.ResponseWriter, r *http.Request) {
 		from, _ := strconv.Atoi(r.URL.Query().Get("from"))
 		cnt, _ := strconv.Atoi(r.URL.Query().Get("n"))
-		if cnt <= 0 || cnt > 50 {
-			cnt = 50
+		if cnt <= 0 || cnt > 5 {
+			cnt = 5
 		}
 		type blk struct {
-			Height uint32   `json:"height"`
-			ID     string   `json:"id"`
-			Time   uint64   `json:"time"`
-			Events []string `json:"events"`
+			Height uint32 `json:"height"`
+			ID     string `json:"id"`
+			Time   uint64 `json:"time"`
+			Raw    string `json:"raw"`
 		}
-		var out []blk
+		out := []blk{}
 		for h := from; h < from+cnt && uint32(h) <= n.Chain.Height(); h++ {
 			b, err := n.Chain.BlockAt(uint32(h))
 			if err != nil {
 				break
 			}
 			id := b.Header.ID()
-			x := blk{Height: uint32(h), ID: hex.EncodeToString(id[:]), Time: b.Header.Time, Events: []string{}}
-			for _, e := range b.Events {
-				x.Events = append(x.Events, hex.EncodeToString(e.Marshal()))
-			}
-			out = append(out, x)
+			out = append(out, blk{uint32(h), hx(id[:]), b.Header.Time, hx(b.Marshal())})
 		}
 		js(w, out)
 	})
-	mux.HandleFunc("/event", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/tx", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
-			fail(w, 405, "POST gerekir")
+			fail(w, 405, "POST gerekir (gövde: ham işlem, hex)")
 			return
 		}
-		raw, err := io.ReadAll(io.LimitReader(r.Body, chain.BodySize+chain.MaxNoteBytes+chain.MaxPrivateContent+chain.TrailerSize+1024))
+		raw, err := io.ReadAll(io.LimitReader(r.Body, 2*(chain.MaxTxSize+chain.MaxInputs*64+4096)))
 		if err != nil {
 			fail(w, 400, err.Error())
 			return
@@ -92,25 +146,25 @@ func (n *Node) RPCHandler() http.Handler {
 		if b, err := hex.DecodeString(strings.TrimSpace(string(raw))); err == nil {
 			raw = b
 		}
-		e, err := chain.UnmarshalEvent(raw)
+		t, err := chain.UnmarshalTx(raw)
 		if err != nil {
 			fail(w, 400, err.Error())
 			return
 		}
-		if err := n.SubmitEvent(e); err != nil {
+		if err := n.SubmitTx(t); err != nil {
 			fail(w, 422, err.Error())
 			return
 		}
-		id := e.ID()
-		js(w, map[string]any{"event_id": hex.EncodeToString(id[:])})
+		id := t.ID()
+		js(w, map[string]any{"txid": hx(id[:])})
 	})
 	mux.HandleFunc("/mempool", func(w http.ResponseWriter, r *http.Request) {
-		var ids []string
-		for _, e := range n.Pool.Events() {
-			id := e.ID()
-			ids = append(ids, hex.EncodeToString(id[:]))
+		ids := []string{}
+		for _, t := range n.Pool.Txs() {
+			id := t.ID()
+			ids = append(ids, hx(id[:]))
 		}
-		js(w, map[string]any{"count": len(ids), "events": ids})
+		js(w, map[string]any{"count": len(ids), "txs": ids})
 	})
 	return mux
 }

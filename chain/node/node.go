@@ -7,11 +7,15 @@ import (
 	"math/rand"
 	"net"
 	"path/filepath"
+	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/tucibeyin/fikrimdir/chain"
 )
+
+var netOnce sync.Once // chain.Network süreç geneli global; ilk düğüm belirler
 
 // Config, düğüm ayarlarıdır.
 type Config struct {
@@ -21,7 +25,10 @@ type Config struct {
 	Seeds      []string // host:port
 	Mine       bool
 	Logf       func(string, ...any)
-	MaxOut     int // 0 = varsayılan
+	MaxOut     int      // 0 = varsayılan
+	Workers    int      // madencilik iş parçacığı; 0 = tüm çekirdekler
+	MinerPub   [32]byte // ödülün gideceği adres (Mine açıksa zorunlu; özel anahtar düğümde bulunmaz)
+	MinerMsg   string   // COINBASE notu (≤512 bayt)
 	NoDiscover bool
 }
 
@@ -52,7 +59,10 @@ func New(cfg Config) (*Node, error) {
 	if cfg.Logf == nil {
 		cfg.Logf = log.Printf
 	}
-	chain.Network = cfg.Params.Magic
+	netOnce.Do(func() { chain.Network = cfg.Params.Magic })
+	if chain.Network != cfg.Params.Magic {
+		return nil, errors.New("süreç başına tek ağ desteklenir")
+	}
 	st, err := OpenStore(filepath.Join(cfg.DataDir, "chain.db"))
 	if err != nil {
 		return nil, err
@@ -90,6 +100,9 @@ func New(cfg Config) (*Node, error) {
 
 // Start, dinleme/bağlantı/madencilik döngülerini başlatır.
 func (n *Node) Start() error {
+	if n.cfg.Mine && n.cfg.MinerPub == ([32]byte{}) {
+		return errors.New("madencilik için ödül adresi (-miner) gerekli")
+	}
 	if n.cfg.Listen != "" {
 		ln, err := net.Listen("tcp", n.cfg.Listen)
 		if err != nil {
@@ -185,14 +198,14 @@ func (n *Node) tipLoop() {
 	}
 }
 
-// SubmitEvent, yerel olayı (RPC) mempool'a ekler ve yayar.
-func (n *Node) SubmitEvent(e *chain.Event) error {
-	ok, err := n.Pool.Add(e)
+// SubmitTx, yerel işlemi (RPC) mempool'a ekler ve yayar.
+func (n *Node) SubmitTx(t *chain.Tx) error {
+	ok, err := n.Pool.Add(t)
 	if err != nil {
 		return err
 	}
 	if ok {
-		n.relay(invEvent, e.ID(), nil)
+		n.relay(invTx, t.ID(), nil)
 	}
 	return nil
 }
@@ -251,7 +264,7 @@ func (n *Node) addPeer(c net.Conn, inbound bool, addr string) *peer {
 		if prefix16(ipOf(q.conn.RemoteAddr().String())) == prefix16(ipOf(c.RemoteAddr().String())) && inbound && q.inbound {
 			ipCnt++
 		}
-		if q.addr != "" && q.addr == addr && !inbound {
+		if qa := q.getAddr(); qa != "" && qa == addr && !inbound {
 			return nil
 		}
 	}
@@ -361,8 +374,8 @@ func (n *Node) connectLoop() {
 			if !p.inbound {
 				out++
 			}
-			if p.addr != "" {
-				have[p.addr] = true
+			if pa := p.getAddr(); pa != "" {
+				have[pa] = true
 			}
 		}
 		n.mu.Unlock()
@@ -399,7 +412,7 @@ func (n *Node) mineLoop() {
 	n.logf("madencilik açık")
 	for n.ctx.Err() == nil {
 		tipID, _ := n.Chain.Tip()
-		cand, err := n.Chain.NewCandidate(n.Pool.Events(), time.Now())
+		cand, err := n.Chain.NewCandidate(n.Pool.ByFee(), time.Now(), n.cfg.MinerPub, []byte(n.cfg.MinerMsg))
 		if err != nil {
 			time.Sleep(time.Second)
 			continue
@@ -412,14 +425,42 @@ func (n *Node) mineLoop() {
 			id, _ := n.Chain.Tip()
 			return id != tipID
 		}
-		if !chain.MineHeader(&cand.Header, stop) {
+		if !n.mineParallel(cand, stop) {
 			continue
 		}
 		if err := n.AcceptBlock(cand); err != nil {
 			n.logf("kendi bloğumuz reddedildi: %v", err)
 			continue
 		}
-		n.logf("blok bulundu: yükseklik %d, %d olay", cand.Header.Height, len(cand.Events))
+		n.logf("blok bulundu: yükseklik %d, %d işlem", cand.Header.Height, len(cand.Txs))
 		n.relay(invBlock, cand.Header.ID(), nil)
 	}
+}
+
+// mineParallel, nonce uzayını çekirdekler arasında böler; biri bulunca diğerleri durur.
+func (n *Node) mineParallel(cand *chain.Block, stop func() bool) bool {
+	w := runtime.NumCPU()
+	if n.cfg.Workers > 0 {
+		w = n.cfg.Workers
+	}
+	var found atomic.Bool
+	var wg sync.WaitGroup
+	var win chain.Header
+	var once sync.Once
+	for i := 0; i < w; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			h := cand.Header
+			if chain.MineHeaderStride(&h, uint64(i), uint64(w), func() bool { return found.Load() || stop() }) {
+				once.Do(func() { win = h; found.Store(true) })
+			}
+		}(i)
+	}
+	wg.Wait()
+	if !found.Load() {
+		return false
+	}
+	cand.Header = win
+	return true
 }

@@ -34,7 +34,7 @@ deploy() { # düğüm, listen, seeds, ufw komutları
     ssh "$node" "echo 'FKMD_ARGS=-net $NET -data /project/fikrimdir/data/chain -listen $listen -seeds $seeds' | sudo tee /etc/fikrimdir/fkmd.env >/dev/null && sudo chmod 640 /etc/fikrimdir/fkmd.env && sudo chown root:tucibeyin /etc/fikrimdir/fkmd.env"
   step "$node: fkmd.service kur, etkinleştir, başlat" && {
     ssh "$node" 'sudo tee /etc/systemd/system/fkmd.service >/dev/null' < "$UNIT"
-    ssh "$node" 'sudo systemctl daemon-reload && sudo systemctl enable --now fkmd'
+    ssh "$node" 'sudo systemctl daemon-reload && sudo systemctl enable fkmd && sudo systemctl restart fkmd'
   }
   local r
   for r in "$@"; do

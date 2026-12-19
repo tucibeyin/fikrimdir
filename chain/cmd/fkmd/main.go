@@ -13,6 +13,7 @@ import (
 
 	"github.com/tucibeyin/fikrimdir/chain"
 	"github.com/tucibeyin/fikrimdir/chain/node"
+	"github.com/tucibeyin/fikrimdir/chain/wallet"
 )
 
 func main() {
@@ -21,6 +22,8 @@ func main() {
 	listen := flag.String("listen", "", "P2P dinleme adresi (örn. :7717); boşsa dinlemez")
 	seeds := flag.String("seeds", "", "virgülle ayrılmış host:port başlangıç eşleri")
 	mine := flag.Bool("mine", false, "madencilik")
+	minerAddr := flag.String("miner", "", "madencilik ödülü adresi (fkm1…); -mine için zorunlu")
+	minerMsg := flag.String("miner-msg", "", "bloklara gömülecek madenci mesajı (≤512 bayt)")
 	rpc := flag.String("rpc", "127.0.0.1:7718", "RPC adresi (yalnızca yerel)")
 	flag.Parse()
 
@@ -46,7 +49,14 @@ func main() {
 			sd = append(sd, s)
 		}
 	}
-	n, err := node.New(node.Config{Params: p, DataDir: *data, Listen: *listen, Seeds: sd, Mine: *mine})
+	var mpub [32]byte
+	if *minerAddr != "" {
+		var err error
+		if mpub, err = wallet.ParseAddress(*minerAddr); err != nil {
+			log.Fatal(err)
+		}
+	}
+	n, err := node.New(node.Config{Params: p, DataDir: *data, Listen: *listen, Seeds: sd, Mine: *mine, MinerPub: mpub, MinerMsg: *minerMsg})
 	if err != nil {
 		log.Fatal(err)
 	}

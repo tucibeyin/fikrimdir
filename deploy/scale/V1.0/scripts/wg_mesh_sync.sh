@@ -12,7 +12,7 @@ NODES=(
   "nodeDE|nodeDE|10.10.0.21|31.56.7.48|51820|tcp"
   "node102|node102|10.10.0.102|195.206.234.5|51820|tcp"
   "node2|node2|10.10.0.2|135.125.223.43|51820|hs"
-  "nodeL|nodeL|10.10.0.104|148.135.207.239|51820|tcp"
+  "nodeL|nodeL|10.10.0.104|5.181.177.32|51820|tcp"
 )
 PAIRS=("nodeDE node102" "nodeDE node2" "node102 node2" "nodeDE nodeL" "node102 nodeL")   # nodeL yalnız seed'lere bağlanır (node2 ile eşleşmez)
 # svc: "<host> <peer>" -> TCP portu (host'un peer'den kabul edeceği). 0 = yok

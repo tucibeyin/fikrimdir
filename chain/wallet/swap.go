@@ -1,0 +1,197 @@
+package wallet
+
+import (
+	"encoding/hex"
+	"errors"
+	"fmt"
+
+	"github.com/tucibeyin/fikrimdir/chain"
+)
+
+// Atomik alışveriş (fikir ⇄ IDEA): tek işlemde hem fikir devri hem ödeme; ya ikisi olur ya hiçbiri.
+// Akış: alıcı Bid verir → satıcı Accept ile kısmen imzalı işlemi kurar → alıcı Finish ile kendi girdilerini imzalar ve yayar.
+
+type BidInput struct {
+	Tx  string `json:"tx"`
+	Idx uint16 `json:"idx"`
+}
+
+// Bid, alıcının teklifidir (özel anahtar içermez).
+type Bid struct {
+	Idea   string     `json:"idea"`
+	Price  uint64     `json:"price"`
+	Fee    uint64     `json:"fee"`
+	Buyer  string     `json:"buyer"` // fkm1… adresi (fikir ve para değişimi buraya gelir)
+	Inputs []BidInput `json:"inputs"`
+}
+
+// Offer, satıcının kısmen imzaladığı işlemdir.
+type Offer struct {
+	TxHex string `json:"tx"`
+}
+
+const swapFee = 2000 // tane; ≈ 2000 baytlık işlemin asgari ücreti (alıcı tarafından Bid'e konur)
+
+// NewBid, key anahtarını alıcı adresi yapar ve fiyat+ücreti karşılayan paraları teklife koyar.
+func (w *Wallet) NewBid(idea chain.Hash, price uint64, key int) (*Bid, error) {
+	if price == 0 {
+		return nil, errors.New("fiyat 0 olamaz")
+	}
+	fee := w.Fee
+	if fee < swapFee {
+		fee = swapFee
+	}
+	var coins []Coin
+	all, err := w.spendable()
+	if err != nil {
+		return nil, err
+	}
+	var sum uint64
+	for _, c := range all {
+		if c.Key != key {
+			continue
+		}
+		coins = append(coins, c)
+		sum += c.Value
+		if sum >= price+fee || len(coins) >= 50 {
+			break
+		}
+	}
+	if sum < price+fee {
+		return nil, fmt.Errorf("anahtar %d bakiyesi yetersiz: %s IDEA gerekli", key, FormatIDEA(price+fee))
+	}
+	b := &Bid{Idea: hex.EncodeToString(idea[:]), Price: price, Fee: fee, Buyer: Address(w.Pub(key))}
+	for _, c := range coins {
+		b.Inputs = append(b.Inputs, BidInput{hex.EncodeToString(c.Out.Tx[:]), c.Out.Idx})
+	}
+	return b, nil
+}
+
+// Accept, satıcı tarafı: teklifi doğrular, işlemi kurar ve fikir girdisini imzalar.
+func (w *Wallet) Accept(b *Bid) (*chain.Tx, error) {
+	buyer, err := ParseAddress(b.Buyer)
+	if err != nil {
+		return nil, err
+	}
+	id := hexHash(b.Idea)
+	seller, err := w.FindIdea(id)
+	if err != nil {
+		return nil, err
+	}
+	bo, err := w.C.Owner(buyer)
+	if err != nil {
+		return nil, err
+	}
+	have := map[chain.Outpoint]uint64{}
+	for _, o := range bo.Outputs {
+		if o.Idea == nil {
+			have[chain.Outpoint{Tx: hexHash(o.Tx), Idx: o.Idx}] = o.Value
+		}
+	}
+	tx := &chain.Tx{Kind: chain.KindNormal}
+	tx.Inputs = append(tx.Inputs, chain.Input{Prev: seller.Out})
+	var buyerIn uint64
+	for _, in := range b.Inputs {
+		op := chain.Outpoint{Tx: hexHash(in.Tx), Idx: in.Idx}
+		v, ok := have[op]
+		if !ok {
+			return nil, errors.New("teklifteki girdi alıcıya ait değil veya harcanmış")
+		}
+		tx.Inputs = append(tx.Inputs, chain.Input{Prev: op})
+		buyerIn += v
+	}
+	if buyerIn < b.Price+b.Fee {
+		return nil, errors.New("alıcının girdileri fiyat+ücreti karşılamıyor")
+	}
+	rec := chain.Record{Kind: chain.RecKeep, IdeaID: id}
+	if seller.Idea.Mode == chain.ModePrivate {
+		k, err := w.secretKey(seller)
+		if err != nil {
+			return nil, err
+		}
+		if rec.Wrapped, err = chain.WrapKey(k, buyer); err != nil {
+			return nil, err
+		}
+	}
+	tx.Outputs = []chain.Output{
+		{Value: b.Price, Owner: w.Pub(seller.Key)},
+		{Value: seller.Value, Owner: buyer, Rec: rec},
+	}
+	if ch := buyerIn - b.Price - b.Fee; ch > 0 {
+		tx.Outputs = append(tx.Outputs, chain.Output{Value: ch, Owner: buyer})
+	}
+	tx.Sigs = make([][64]byte, len(tx.Inputs))
+	if b.Fee < chain.MinFee(tx.Size()) {
+		return nil, fmt.Errorf("teklifin ücreti düşük: en az %d tane gerekli", chain.MinFee(tx.Size()))
+	}
+	tx.Invalidate()
+	tx.SignInput(0, w.privs[seller.Key])
+	return tx, nil
+}
+
+// Finish, alıcı tarafı: işlemi kendi teklifine göre denetler, kendi girdilerini imzalar. Yayımlamak çağıranındır.
+func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
+	buyer, err := ParseAddress(b.Buyer)
+	if err != nil {
+		return err
+	}
+	bk := w.keyIndex(buyer)
+	if bk < 0 {
+		return errors.New("teklifteki alıcı adresi bu cüzdanın değil")
+	}
+	id := hexHash(b.Idea)
+	if len(tx.Inputs) != len(b.Inputs)+1 || len(tx.Sigs) != len(tx.Inputs) {
+		return errors.New("işlemin girdileri teklife uymuyor")
+	}
+	for i, in := range b.Inputs {
+		if tx.Inputs[i+1].Prev != (chain.Outpoint{Tx: hexHash(in.Tx), Idx: in.Idx}) {
+			return errors.New("işlemde teklifte olmayan girdi var")
+		}
+	}
+	iv, err := w.C.Idea(id)
+	if err != nil {
+		return err
+	}
+	if tx.Inputs[0].Prev != (chain.Outpoint{Tx: hexHash(iv.Tx), Idx: iv.Idx}) {
+		return errors.New("işlemin ilk girdisi fikrin güncel çıktısı değil")
+	}
+	owned, err := w.C.Owner(buyer)
+	if err != nil {
+		return err
+	}
+	vals := map[chain.Outpoint]uint64{}
+	for _, o := range owned.Outputs {
+		vals[chain.Outpoint{Tx: hexHash(o.Tx), Idx: o.Idx}] = o.Value
+	}
+	inSum := iv.Value
+	for _, in := range tx.Inputs[1:] {
+		v, ok := vals[in.Prev]
+		if !ok {
+			return errors.New("alıcı girdisi cüzdanda yok")
+		}
+		inSum += v
+	}
+	var outSum, others uint64
+	gotIdea := false
+	for _, o := range tx.Outputs {
+		outSum += o.Value
+		if o.Owner != buyer {
+			others += o.Value
+		}
+		if o.Rec.Kind == chain.RecKeep && o.Rec.IdeaID == id && o.Owner == buyer {
+			gotIdea = true
+		}
+	}
+	switch {
+	case !gotIdea:
+		return errors.New("işlem fikri alıcıya vermiyor")
+	case others > b.Price:
+		return errors.New("işlem alıcı dışına fiyattan fazla ödeme yapıyor")
+	case inSum < outSum || inSum-outSum > b.Fee:
+		return errors.New("işlemin ücreti teklifi aşıyor")
+	}
+	for i := 1; i < len(tx.Inputs); i++ {
+		tx.SignInput(i, w.privs[bk])
+	}
+	return nil
+}

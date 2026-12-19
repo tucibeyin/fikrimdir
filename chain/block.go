@@ -116,14 +116,19 @@ func (h *Header) MeetsTarget() bool {
 	return new(big.Int).SetBytes(p[:]).Cmp(t) <= 0
 }
 
-// MineHeader, nonce arar. stop true dönerse vazgeçer.
-func MineHeader(h *Header, stop func() bool) bool {
+// MineHeader, nonce arar (tek iş parçacığı). stop true dönerse vazgeçer.
+func MineHeader(h *Header, stop func() bool) bool { return MineHeaderStride(h, 0, 1, stop) }
+
+// MineHeaderStride, nonce'ları start, start+step, ... sırasıyla dener; çok çekirdekte her işçiye ayrı start verilir.
+func MineHeaderStride(h *Header, start, step uint64, stop func() bool) bool {
 	t, err := CompactToBig(h.Bits)
 	if err != nil {
 		return false
 	}
-	for n := uint64(0); ; n++ {
-		if stop != nil && n%16 == 0 && stop() {
+	i := uint64(0)
+	for n := start; ; n += step {
+		i++
+		if stop != nil && i%16 == 0 && stop() {
 			return false
 		}
 		h.Nonce = n
@@ -134,47 +139,35 @@ func MineHeader(h *Header, stop func() bool) bool {
 	}
 }
 
-// Block = başlık + olaylar.
+// Block = başlık + işlemler (ilki COINBASE; genesis hariç).
 type Block struct {
 	Header Header
-	Events []*Event
+	Txs    []*Tx
 }
 
 func (b *Block) BodySize() int {
 	n := 0
-	for _, e := range b.Events {
-		n += BodySize + len(e.Payload) + TrailerSize
+	for _, t := range b.Txs {
+		n += t.Size()
 	}
 	return n
 }
 
 func (b *Block) Leaves() []Hash {
-	l := make([]Hash, len(b.Events))
-	for i, e := range b.Events {
-		l[i] = e.Leaf()
+	l := make([]Hash, len(b.Txs))
+	for i, t := range b.Txs {
+		l[i] = t.Leaf()
 	}
 	return l
 }
 
 func (b *Block) Marshal() []byte {
 	out := b.Header.Marshal()
-	out = binary.BigEndian.AppendUint32(out, uint32(len(b.Events)))
-	for _, e := range b.Events {
-		out = append(out, e.Marshal()...)
+	out = binary.BigEndian.AppendUint32(out, uint32(len(b.Txs)))
+	for _, t := range b.Txs {
+		out = append(out, t.Marshal()...)
 	}
 	return out
-}
-
-func eventTotalLen(b []byte) (int, error) {
-	if len(b) < BodySize {
-		return 0, errors.New("olay gövdesi eksik")
-	}
-	note := int(binary.BigEndian.Uint16(b[207:]))
-	content := int(binary.BigEndian.Uint32(b[209:]))
-	if note > MaxNoteBytes || content > MaxPrivateContent+64 {
-		return 0, errors.New("olay uzunlukları sınır dışı")
-	}
-	return BodySize + note + content + TrailerSize, nil
 }
 
 func UnmarshalBlock(raw []byte) (*Block, error) {
@@ -192,16 +185,12 @@ func UnmarshalBlock(raw []byte) (*Block, error) {
 	}
 	b := &Block{Header: *h}
 	for i := uint32(0); i < n; i++ {
-		l, err := eventTotalLen(rest)
-		if err != nil || l > len(rest) {
-			return nil, errors.New("olay çözümlenemedi")
-		}
-		e, err := UnmarshalEvent(rest[:l])
+		t, used, err := ParseTx(rest)
 		if err != nil {
 			return nil, err
 		}
-		b.Events = append(b.Events, e)
-		rest = rest[l:]
+		b.Txs = append(b.Txs, t)
+		rest = rest[used:]
 	}
 	if len(rest) != 0 {
 		return nil, errors.New("blok sonunda fazla bayt")
@@ -292,6 +281,6 @@ func (p *Params) StallBits(expected uint32, parentTime, t uint64) uint32 {
 // MainnetParams, mainnet sabitleridir. Ready=false iken düğüm mainnet'i başlatmayı reddeder:
 // GenesisTime, GenesisMessage ve Bitcoin referansı lansman gününde belirlenir (spec §6.5), GenesisBits ölçümden (§6.12).
 func MainnetParams() (*Params, bool) {
-	t := new(big.Int).Div(two256, big.NewInt(21000)) // ≈ 21.000 hash/blok (tek çekirdek, 600 sn)
+	t := new(big.Int).Div(two256, big.NewInt(63000)) // ≈ 63.000 hash/blok (nodeL 3 vCPU ≈ 105 H/s × 600 sn)
 	return &Params{Magic: [4]byte{'F', 'K', 'M', 'D'}, GenesisBits: BigToCompact(t), GenesisMessage: "TODO-lansman-gunu"}, false
 }

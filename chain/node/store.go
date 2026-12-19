@@ -76,21 +76,22 @@ func (s *Store) SaveMain(fork uint32, blocks []*chain.Block) error {
 	})
 }
 
-// LoadMain, kayıtlı en iyi zinciri artan yükseklikle verir.
+// LoadMain, kayıtlı en iyi zinciri artan yükseklikle verir. Her blok kendi kısa okuma işleminde okunur:
+// geri çağrı yazma yapabilir (içerik deposu), açık bir okuma işlemi içinde yazmak bbolt'ta kilitlenme yapar.
 func (s *Store) LoadMain(fn func(*chain.Block) error) error {
-	return s.db.View(func(tx *bolt.Tx) error {
-		c := tx.Bucket(bMain).Cursor()
-		for k, v := c.First(); k != nil; k, v = c.Next() {
-			b, err := chain.UnmarshalBlock(append([]byte(nil), v...))
-			if err != nil {
-				return err
-			}
-			if err := fn(b); err != nil {
-				return err
-			}
+	for h := uint32(1); ; h++ {
+		raw, err := s.RawAt(h)
+		if err != nil {
+			return nil // yükseklik bitti
 		}
-		return nil
-	})
+		b, err := chain.UnmarshalBlock(raw)
+		if err != nil {
+			return err
+		}
+		if err := fn(b); err != nil {
+			return err
+		}
+	}
 }
 
 // RawAt, yükseklikteki ham bloğu verir.

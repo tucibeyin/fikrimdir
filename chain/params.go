@@ -1,16 +1,21 @@
-// Package chain, fikrimdir izinsiz PoW fikir varlık defterinin çekirdeğidir.
-// Spesifikasyon: deploy/scale/V1.0/01_architecture.md §6 (tek kaynak). Bu paketteki sabitler spec §6.1 ile aynıdır;
+// Package chain, fikrimdir izinsiz PoW "IDEA" zincirinin çekirdeğidir (UTXO + fikir taşıyan çıktılar).
+// Spesifikasyon: deploy/scale/V1.0/01_architecture.md §6 (tek kaynak). Bu paketteki sabitler spec ile aynıdır;
 // birini değiştiren diğerini aynı değişiklikte günceller ve test vektörlerini yeniler.
 package chain
 
-// Olay sürümü ve tipleri.
+// İşlem sürümü ve türleri.
 const (
-	EventVersion = 1
+	TxVersion = 3
 
-	TypeMint     = 1
-	TypeUpdate   = 2
-	TypeTransfer = 3
-	TypeReveal   = 4
+	KindNormal   = 1
+	KindCoinbase = 2
+
+	// Çıktı kayıt (fikir) türleri
+	RecNone   = 0
+	RecNew    = 1 // yeni fikir (idea_id = H(tag, txid, idx))
+	RecKeep   = 2 // fikir aynen devam eder (sahip değişebilir)
+	RecUpdate = 3 // yeni içerik sürümü
+	RecReveal = 4 // PRIVATE fikrin anahtarını ve metnini açıklar
 
 	ModePublic  = 0
 	ModePrivate = 1
@@ -18,19 +23,40 @@ const (
 
 // Boyutlar (bayt).
 const (
-	BodySize          = 317 // sabit olay gövdesi
-	TrailerSize       = 72  // nonce(8) + sig(64)
 	WrappedKeySize    = 104 // eph_pub(32) + nonce(24) + AEAD(K 32 + tag 16)
 	MaxNoteBytes      = 512
-	MaxTextBytes      = 16384
-	PrivateOverhead   = 72 // nonce(24) + salt(32) + tag(16)
+	MaxTextBytes      = 10 * 1024 // ≈ tam dolu bir A4 (8 pt monospace, 0,5" kenar)
+	PrivateOverhead   = 72        // nonce(24) + salt(32) + tag(16)
 	MaxPublicContent  = MaxTextBytes
 	MaxPrivateContent = MaxTextBytes + PrivateOverhead
 	MinPrivateContent = 24 + 32 + 1 + 16
-	MaxEventSize      = BodySize + MaxNoteBytes + MaxPrivateContent + TrailerSize
-	MaxBlockBody      = 256 << 10 // 256 KiB (BTC'nin 1 MB'ından küçük; hafif node ve spam kısıtı)
+	MaxImageBytes     = 1 << 20 // ham görsel (veya şifreli blob) üst sınırı; zincir içeriğine bakmaz
+	MaxCoinbaseMsg    = 256
+	MaxInputs         = 128
+	MaxOutputs        = 64
+	MaxTxSize         = MaxImageBytes + 96*1024 // tek işlem üst sınırı
+	MaxBlockBody      = 2 << 20                 // 2 MiB
 	HeaderSize        = 92
 )
+
+// IDEA coin birimi (spec §6.13). Tüm tutarlar en küçük birim ("tane") cinsindendir.
+const (
+	CoinUnit         = 100_000_000   // 1 IDEA
+	InitialSubsidy   = 50 * CoinUnit // ilk blok ödülü
+	HalvingInterval  = 210_000       // blok
+	MaxMoney         = 2 * HalvingInterval * InitialSubsidy
+	CoinbaseMaturity = 100 // bloktan sonra harcanabilir
+	MinFeeRate       = 1   // tane/bayt: bu ücret hashcash yerine geçer
+)
+
+// Subsidy, verilen yükseklikteki blok ödülüdür (yarılanmalı; 63 yarılanmadan sonra 0).
+func Subsidy(height uint32) uint64 {
+	h := height / HalvingInterval
+	if h >= 63 {
+		return 0
+	}
+	return InitialSubsidy >> h
+}
 
 // Ağ parametreleri (spec §6.1).
 const (
@@ -52,45 +78,34 @@ const (
 
 // Alan ayrımı etiketleri.
 const (
-	TagEvent  = "FKM-EVT-1"
-	TagPow    = "FKM-POW-1"
-	TagSig    = "FKM-SIG-1"
-	TagCommit = "FKM-COMMIT-1"
-	TagCT     = "FKM-CT-1"
-	TagWrap   = "FKM-WRAP-1"
-	TagImage  = "FKM-IMG-1"
-	TagEmpty  = "FKM-EMPTY-1"
-	TagGen    = "FKM-GEN-1"
+	TagTx      = "FKM-TX-1"
+	TagPow     = "FKM-POW-1"
+	TagSig     = "FKM-SIG-2"
+	TagIdea    = "FKM-IDEA-1"
+	TagContent = "FKM-CKEY-1"
+	TagCommit  = "FKM-COMMIT-1"
+	TagCT      = "FKM-CT-1"
+	TagWrap    = "FKM-WRAP-1"
+	TagImage   = "FKM-IMG-1"
+	TagEmpty   = "FKM-EMPTY-1"
+	TagGen     = "FKM-GEN-1"
 )
 
 // Network, imza alan ayrımına katılan ağ kimliğidir (replay koruması: testnet imzası mainnet'te geçmez).
-// Düğüm başlangıçta ayarlar; varsayılan testnet.
 var Network = [4]byte{'F', 'K', 'M', 'T'}
 
-// EventBits, taşınan bayt sayısına ve zincirin uyarlanabilir ek bitine göre hashcash bit sayısını verir (spec §6.1, §6.12).
-func EventBits(payloadLen, extra int) int {
-	base := 22
+// TxBits, işlem boyutuna göre gereken hashcash bitidir (ücret ≥ MinFee ise hashcash gerekmez).
+func TxBits(size int) int {
 	switch {
-	case payloadLen <= 4096:
-		base = 20
-	case payloadLen <= 8192:
-		base = 21
+	case size <= 16*1024:
+		return 20
+	case size <= 128*1024:
+		return 22
+	case size <= 512*1024:
+		return 23
 	}
-	return base + extra
+	return 24
 }
 
-// ExtraBitsForFill, önceki 144 blok penceresinin ortalama doluluk oranından (0..1) ek hashcash bitini belirler.
-func ExtraBitsForFill(fill float64) int {
-	switch {
-	case fill < 0.10:
-		return 0
-	case fill < 0.25:
-		return 1
-	case fill < 0.50:
-		return 2
-	case fill < 0.75:
-		return 3
-	default:
-		return 4
-	}
-}
+// MinFee, bir işlemin hashcash'siz kabulü için gereken asgari ücrettir.
+func MinFee(size int) uint64 { return uint64(size) * MinFeeRate }

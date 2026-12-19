@@ -14,236 +14,363 @@ import (
 func keyOf(b byte) ed25519.PrivateKey         { return ed25519.NewKeyFromSeed(bytes.Repeat([]byte{b}, 32)) }
 func pubOf(p ed25519.PrivateKey) (o [32]byte) { copy(o[:], p.Public().(ed25519.PublicKey)); return }
 
-// build, payload'ı (not||içerik) kurar, hashcash çözer ve imzalar.
-func build(e *Event, note, content []byte, signer ed25519.PrivateKey, extra int) *Event {
-	e.Version = EventVersion
-	e.NoteLen, e.ContentLen = uint16(len(note)), uint32(len(content))
-	e.Payload = append(append([]byte(nil), note...), content...)
-	if len(e.Payload) > 0 {
-		e.PayloadSHA256 = SHA256(e.Payload)
-	}
-	e.Mine(extra)
-	e.Sign(signer)
-	return e
-}
+// ---- yardımcılar ----
 
-func mintPublic(t *testing.T, owner ed25519.PrivateKey, text string) *Event {
-	t.Helper()
+func recPublic(text, note string) Record {
 	c := []byte(text)
-	e := &Event{Type: TypeMint, Mode: ModePublic, Seq: 1, OwnerPub: pubOf(owner), ContentHash: SHA256(c), T: 1}
-	return build(e, nil, c, owner, 0)
+	return Record{Kind: RecNew, Mode: ModePublic, ContentHash: SHA256(c), NoteLen: uint16(len(note)), ContentLen: uint32(len(c)),
+		Payload: append([]byte(note), c...)}
 }
 
 type priv struct {
-	ev   *Event
+	rec  Record
 	k    [32]byte
 	salt [32]byte
-	text []byte
+	text string
 }
 
-func mintPrivate(t *testing.T, owner ed25519.PrivateKey, text string, note string) priv {
+func recPrivate(t *testing.T, owner [32]byte, text string) priv {
 	t.Helper()
 	k, salt := NewKey(), NewKey()
-	ct, ch, err := SealContent(k, salt, []byte(text))
+	content, h, err := SealContent(k, salt, []byte(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	wk, err := WrapKey(k, pubOf(owner))
+	wk, err := WrapKey(k, owner)
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &Event{Type: TypeMint, Mode: ModePrivate, Seq: 1, OwnerPub: pubOf(owner), ContentHash: ch, WrappedKey: wk}
-	return priv{build(e, []byte(note), ct, owner, 0), k, salt, []byte(text)}
+	return priv{Record{Kind: RecNew, Mode: ModePrivate, ContentHash: h, Wrapped: wk, ContentLen: uint32(len(content)), Payload: content}, k, salt, text}
 }
 
-func lookupOf(m map[Hash][]byte) ContentLookup {
-	return func(id Hash) ([]byte, bool) { b, ok := m[id]; return b, ok }
+// freeMint, girdisiz (hashcash'li) tek fikir işlemi kurar.
+func freeMint(owner ed25519.PrivateKey, rec Record) *Tx {
+	t := &Tx{Kind: KindNormal, Outputs: []Output{{Owner: pubOf(owner), Rec: rec}}}
+	t.Mine()
+	t.SignInput(0, owner)
+	return t
 }
 
-func TestEventRoundTrip(t *testing.T) {
-	a := keyOf(1)
-	e := mintPublic(t, a, "merhaba fikrimdir")
-	if len(e.MarshalBody()) != BodySize || BodySize != 317 {
-		t.Fatal("gövde 317 bayt olmalı")
+// spend, verilen çıktıları harcar; outs'a son olarak (kalan - ücret) kadar değiştirilebilir para çıktısı ekler.
+// Ücret = MinFee(boyut) olduğundan hashcash gerekmez.
+func spend(t *testing.T, ins []Owned, keys []ed25519.PrivateKey, outs []Output, change [32]byte) *Tx {
+	t.Helper()
+	tx := &Tx{Kind: KindNormal, Outputs: outs}
+	var in, out uint64
+	for _, o := range ins {
+		tx.Inputs = append(tx.Inputs, Input{o.Out})
+		in += o.Value
 	}
-	raw := e.Marshal()
-	e2, err := UnmarshalEvent(raw)
-	if err != nil {
-		t.Fatal(err)
+	for _, o := range outs {
+		out += o.Value
 	}
-	if e2.ID() != e.ID() || !bytes.Equal(e2.Marshal(), raw) {
-		t.Fatal("round-trip bozuk")
+	tx.Outputs = append(tx.Outputs, Output{Value: 1, Owner: change})
+	tx.Sigs = make([][64]byte, len(ins))
+	fee := MinFee(tx.Size())
+	if in < out+fee+1 {
+		t.Fatalf("yetersiz bakiye: %d < %d", in, out+fee+1)
 	}
-	if _, err := UnmarshalEvent(append(raw, 0)); err == nil {
+	tx.Outputs[len(tx.Outputs)-1].Value = in - out - fee
+	tx.Invalidate()
+	for i := range ins {
+		tx.SignInput(i, keys[i])
+	}
+	return tx
+}
+
+// fundedState, A'ya 5 coinbase çıktısı olan, olgunlaşmış bir durum kurar.
+func fundedState(t *testing.T, a ed25519.PrivateKey) (*State, []Owned) {
+	t.Helper()
+	st := NewState()
+	for h := uint32(1); h <= 3; h++ {
+		st.Height = h
+		cb := &Tx{Kind: KindCoinbase, Height: h, Outputs: []Output{{Value: Subsidy(h), Owner: pubOf(a)}}}
+		if _, err := st.ApplyCoinbase(cb, Subsidy(h)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st.Height = 3 + CoinbaseMaturity
+	return st, st.OwnedBy(pubOf(a))
+}
+
+func TestTxRoundTripAndWork(t *testing.T) {
+	A := keyOf(7)
+	tx := freeMint(A, recPublic("merhaba fikrimdir", "not"))
+	if !tx.HasWork() {
+		t.Fatal("hashcash sağlanmalı")
+	}
+	raw := tx.Marshal()
+	back, err := UnmarshalTx(raw)
+	if err != nil || back.ID() != tx.ID() || back.Leaf() != tx.Leaf() || back.Size() != len(raw) {
+		t.Fatal("round-trip", err)
+	}
+	if _, err := UnmarshalTx(append(raw, 0)); err == nil {
 		t.Fatal("fazla bayt reddedilmeli")
 	}
-	e2.Payload[0] ^= 1
-	if e2.CheckStateless(0) == nil {
-		t.Fatal("payload kurcalama yakalanmalı")
+	if _, err := UnmarshalTx(raw[:len(raw)-1]); err == nil {
+		t.Fatal("eksik bayt reddedilmeli")
 	}
-}
-
-func TestHashcashAndNetworkBinding(t *testing.T) {
-	a := keyOf(2)
-	e := mintPublic(t, a, "x")
-	if !e.HasWork(0) || leadingZeroBits(e.WorkHash()) < 20 {
-		t.Fatal("hashcash 20 bit olmalı")
+	st := NewState()
+	st.Height = 1
+	if _, _, err := st.ApplyTx(tx); err != nil {
+		t.Fatal(err)
 	}
-	if e.HasWork(8) && leadingZeroBits(e.WorkHash()) < 28 {
-		t.Fatal("ek bit hesabı bozuk")
-	}
-	if !e.VerifySig(pubOf(a)) {
-		t.Fatal("imza geçerli olmalı")
-	}
+	// ağ kimliği imzaya bağlı: testnet imzası başka ağda geçmez
 	old := Network
 	Network = [4]byte{'F', 'K', 'M', 'D'}
-	ok := e.VerifySig(pubOf(a))
-	Network = old
-	if ok {
-		t.Fatal("başka ağın imzası geçmemeli (replay koruması)")
+	if tx.VerifyInput(0, pubOf(A)) {
+		t.Fatal("başka ağda imza geçmemeli")
 	}
-	if EventBits(100, 0) != 20 || EventBits(5000, 0) != 21 || EventBits(9000, 2) != 24 {
-		t.Fatal("EventBits")
+	Network = old
+	// içeriği bozulmuş işlem: ID değişir, imza geçmez
+	bad, _ := UnmarshalTx(raw)
+	bad.Outputs[0].Rec.Payload[len(bad.Outputs[0].Rec.Payload)-1] ^= 1
+	bad.Invalidate()
+	if bad.VerifyInput(0, pubOf(A)) {
+		t.Fatal("bozuk gövde imzası geçmemeli")
+	}
+	// hashcash'siz girdisiz işlem reddedilir
+	nw := &Tx{Kind: KindNormal, Outputs: []Output{{Owner: pubOf(A), Rec: recPublic("x", "")}}}
+	nw.Nonce = 1 // çok düşük olasılıkla geçerli
+	nw.SignInput(0, A)
+	if !nw.HasWork() {
+		if _, _, err := NewState().ApplyTx(nw); err == nil {
+			t.Fatal("hashcash'siz serbest mint kabul edildi")
+		}
 	}
 }
 
 func TestPrivateSealOpenAndWrap(t *testing.T) {
-	k, salt := NewKey(), NewKey()
-	ct, ch, err := SealContent(k, salt, []byte("gizli fikir"))
-	if err != nil {
-		t.Fatal(err)
+	A, B := keyOf(1), keyOf(2)
+	p := recPrivate(t, pubOf(A), "gizli fikir metni")
+	salt, text, err := OpenContent(p.k, p.rec.Content(), p.rec.ContentHash)
+	if err != nil || string(text) != "gizli fikir metni" || salt != p.salt {
+		t.Fatal("açma", err)
 	}
-	if len(ct) != 24+32+len("gizli fikir")+16 {
-		t.Fatal("şifreli boyut")
+	if _, _, err := OpenContent(NewKey(), p.rec.Content(), p.rec.ContentHash); err == nil {
+		t.Fatal("yanlış anahtar açmamalı")
 	}
-	if _, txt, err := OpenContent(k, ct, ch); err != nil || string(txt) != "gizli fikir" {
-		t.Fatal("açılmalı", err)
+	k, err := UnwrapKey(p.rec.Wrapped, A)
+	if err != nil || k != p.k {
+		t.Fatal("sahip anahtarı açabilmeli", err)
 	}
-	if _, _, err := OpenContent(NewKey(), ct, ch); err == nil {
-		t.Fatal("yanlış anahtar reddedilmeli")
+	if _, err := UnwrapKey(p.rec.Wrapped, B); err == nil {
+		t.Fatal("başkası açmamalı")
 	}
-	if _, _, err := OpenContent(k, ct, SHA256([]byte("x"))); err == nil {
-		t.Fatal("yanlış taahhüt (AAD) reddedilmeli")
-	}
-	a, b := keyOf(3), keyOf(4)
-	wk, err := WrapKey(k, pubOf(a))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, err := UnwrapKey(wk, a); err != nil || got != k {
-		t.Fatal("sahip K'yı açabilmeli", err)
-	}
-	if _, err := UnwrapKey(wk, b); err == nil {
-		t.Fatal("başkası açamamalı")
-	}
-	img, _ := SealImage(k, []byte("webp-bytes"))
-	if out, err := OpenImage(k, img); err != nil || string(out) != "webp-bytes" {
-		t.Fatal("görsel", err)
+	img := bytes.Repeat([]byte{0x42}, 1000)
+	blob, _ := SealImage(p.k, img)
+	if got, err := OpenImage(p.k, blob); err != nil || !bytes.Equal(got, img) {
+		t.Fatal("görsel şifreleme", err)
 	}
 }
 
-func TestStateFlowPrivateTransferRevealDoubleSpend(t *testing.T) {
-	A, B, C := keyOf(10), keyOf(11), keyOf(12)
-	st := NewState()
-	store := map[Hash][]byte{}
-	m := mintPrivate(t, A, "tek sayfalık fikir", "başlık: deneme")
-	if _, err := st.Apply(m.ev, lookupOf(store)); err != nil {
-		t.Fatal("MINT:", err)
+func TestUTXOFlowMintUpdateTransferReveal(t *testing.T) {
+	A, B := keyOf(10), keyOf(11)
+	st, coins := fundedState(t, A)
+	before := st.UTXOCount()
+
+	// 1) PRIVATE fikir mint (A'nın coinbase çıktısıyla, ücretli)
+	p := recPrivate(t, pubOf(A), "ilk gizli fikir")
+	tx1 := spend(t, coins[:1], []ed25519.PrivateKey{A}, []Output{{Owner: pubOf(A), Rec: p.rec}}, pubOf(A))
+	fee1, undo1, err := st.ApplyTx(tx1)
+	if err != nil || fee1 != MinFee(tx1.Size()) {
+		t.Fatal("mint", err)
 	}
-	id := m.ev.ID()
-	store[id] = m.ev.Content()
-	// A -> B devir (PRIVATE: B için sarılı anahtar)
-	wkB, _ := WrapKey(m.k, pubOf(B))
-	tr := func(to ed25519.PrivateKey, wk [WrappedKeySize]byte, prev Hash, seq uint32, signer ed25519.PrivateKey) *Event {
-		e := &Event{Type: TypeTransfer, Mode: ModePrivate, IdeaID: id, PrevEventID: prev, Seq: seq, OwnerPub: pubOf(to),
-			ContentHash: m.ev.ContentHash, WrappedKey: wk}
-		return build(e, nil, nil, signer, 0)
+	iid := DeriveIdeaID(tx1.ID(), 0)
+	idea, ok := st.Idea(iid)
+	if !ok || idea.Idea.Mode != ModePrivate || idea.Owner != pubOf(A) || idea.Value != 0 {
+		t.Fatal("fikir kaydı yanlış")
 	}
-	t1 := tr(B, wkB, id, 2, A)
-	wkC, _ := WrapKey(m.k, pubOf(C))
-	t1dup := tr(C, wkC, id, 2, A) // aynı çıktıyı ikinci kez harcama
-	if _, err := st.Apply(t1, nil); err != nil {
-		t.Fatal("TRANSFER:", err)
+	// geri alma: durum başa döner
+	undo1()
+	if st.UTXOCount() != before || st.IdeaCount() != 0 {
+		t.Fatal("geri alma durumu bozdu")
 	}
-	if _, err := st.Apply(t1dup, nil); err == nil {
-		t.Fatal("çift harcama reddedilmeli")
+	if _, _, err := st.ApplyTx(tx1); err != nil {
+		t.Fatal(err)
 	}
-	if idea, _ := st.Get(id); idea.Owner != pubOf(B) || idea.Seq != 2 {
+	// aynı çıktıyı tekrar harcamak (çifte harcama) reddedilir
+	if _, _, err := st.ApplyTx(tx1); err == nil {
+		t.Fatal("çifte harcama kabul edildi")
+	}
+
+	// 2) fikri B'ye devret (KEEP + B için sarılmış anahtar), ücreti A'nın diğer çıktısından
+	idea, _ = st.Idea(iid)
+	wk, _ := WrapKey(p.k, pubOf(B))
+	coin2 := st.OwnedBy(pubOf(A))
+	var feeCoin Owned
+	for _, o := range coin2 {
+		if !o.HasIdea {
+			feeCoin = o
+			break
+		}
+	}
+	tr := spend(t, []Owned{idea, feeCoin}, []ed25519.PrivateKey{A, A},
+		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, IdeaID: iid, Wrapped: wk}}}, pubOf(A))
+	if _, _, err := st.ApplyTx(tr); err != nil {
+		t.Fatal("devir", err)
+	}
+	idea, _ = st.Idea(iid)
+	if idea.Owner != pubOf(B) {
 		t.Fatal("sahip B olmalı")
 	}
-	// B, K'yı açıp içeriği okuyabilmeli
-	kB, err := UnwrapKey(t1.WrappedKey, B)
-	if err != nil {
-		t.Fatal(err)
+	k, err := UnwrapKey(idea.Idea.Wrapped, B)
+	if err != nil || k != p.k {
+		t.Fatal("B anahtarı açabilmeli", err)
 	}
-	if _, txt, err := OpenContent(kB, store[id], m.ev.ContentHash); err != nil || string(txt) != "tek sayfalık fikir" {
-		t.Fatal("B içeriği okuyabilmeli", err)
+
+	// 3) B güncelleme yapar (public yeni içerik), ücret için A'nın parası kullanılamaz: B'nin parası yok
+	//    → ücretsiz yol: hashcash gerekir; burada A parayı B'ye gönderir
+	pay := spend(t, st.OwnedBy(pubOf(A))[:1], []ed25519.PrivateKey{A}, []Output{{Value: 5 * CoinUnit, Owner: pubOf(B)}}, pubOf(A))
+	if _, _, err := st.ApplyTx(pay); err != nil {
+		t.Fatal("ödeme", err)
 	}
-	// eski sahip A artık imzalayamaz
-	old := tr(C, wkC, t1.ID(), 3, A)
-	if _, err := st.Apply(old, nil); err == nil {
-		t.Fatal("eski sahibin imzası reddedilmeli")
+	var bCoin Owned
+	for _, o := range st.OwnedBy(pubOf(B)) {
+		if !o.HasIdea {
+			bCoin = o
+		}
 	}
-	// REVEAL: yanlış anahtar / yanlış imzalayan / doğru
-	rev := func(k, salt [32]byte, text string, signer ed25519.PrivateKey) *Event {
-		c := append(append(append([]byte(nil), k[:]...), salt[:]...), []byte(text)...)
-		e := &Event{Type: TypeReveal, Mode: ModePrivate, IdeaID: id, PrevEventID: t1.ID(), Seq: 3, OwnerPub: pubOf(B), ContentHash: m.ev.ContentHash}
-		return build(e, nil, c, signer, 0)
+	idea, _ = st.Idea(iid)
+	up := spend(t, []Owned{idea, bCoin}, []ed25519.PrivateKey{B, B},
+		[]Output{{Owner: pubOf(B), Rec: func() Record {
+			r := recPublic("açık yeni sürüm", "v2")
+			r.Kind = RecUpdate
+			r.IdeaID = iid
+			return r
+		}()}}, pubOf(B))
+	if _, _, err := st.ApplyTx(up); err != nil {
+		t.Fatal("update", err)
 	}
-	if _, err := st.Apply(rev(NewKey(), m.salt, string(m.text), B), lookupOf(store)); err == nil {
-		t.Fatal("yanlış K reddedilmeli")
-	}
-	if _, err := st.Apply(rev(m.k, m.salt, "başka metin", B), lookupOf(store)); err == nil {
-		t.Fatal("taahhütle uyuşmayan metin reddedilmeli")
-	}
-	if _, err := st.Apply(rev(m.k, m.salt, string(m.text), A), lookupOf(store)); err == nil {
-		t.Fatal("sahip olmayan REVEAL yapamaz")
-	}
-	r := rev(m.k, m.salt, string(m.text), B)
-	if _, err := st.Apply(r, lookupOf(store)); err != nil {
-		t.Fatal("REVEAL:", err)
-	}
-	if idea, _ := st.Get(id); !idea.Revealed || idea.Seq != 3 {
-		t.Fatal("revealed olmalı")
-	}
-	if _, err := st.Apply(rev(m.k, m.salt, string(m.text), B), lookupOf(store)); err == nil {
-		t.Fatal("ikinci REVEAL reddedilmeli")
+	idea, _ = st.Idea(iid)
+	if idea.Idea.Mode != ModePublic || idea.Idea.ContentTx != up.ID() || idea.Idea.ContentHash != SHA256([]byte("açık yeni sürüm")) {
+		t.Fatal("update durumu")
 	}
 }
 
-func TestPublicRulesAndUndo(t *testing.T) {
-	A := keyOf(20)
+func TestFreeMintCannotBeReplayed(t *testing.T) {
+	A, B := keyOf(60), keyOf(61)
 	st := NewState()
-	e := mintPublic(t, A, "açık fikir")
-	bad := *e
-	bad.ContentHash = SHA256([]byte("başka"))
-	badE := build(&bad, nil, []byte("açık fikir"), A, 0)
-	if _, err := st.Apply(badE, nil); err == nil {
-		t.Fatal("content_hash uyuşmazlığı reddedilmeli")
-	}
-	nonUTF := &Event{Type: TypeMint, Mode: ModePublic, Seq: 1, OwnerPub: pubOf(A), ContentHash: SHA256([]byte{0xff, 0xfe})}
-	if _, err := st.Apply(build(nonUTF, nil, []byte{0xff, 0xfe}, A, 0), nil); err == nil {
-		t.Fatal("geçersiz UTF-8 reddedilmeli")
-	}
-	u, err := st.Apply(e, nil)
-	if err != nil {
+	st.Height = 1
+	m := freeMint(A, recPublic("tekrar oynatma testi", ""))
+	if _, _, err := st.ApplyTx(m); err != nil {
 		t.Fatal(err)
 	}
-	if st.Len() != 1 {
-		t.Fatal("1 fikir olmalı")
+	if _, _, err := st.ApplyTx(m); err == nil {
+		t.Fatal("onaylanmış serbest mint tekrar oynatıldı")
 	}
-	u()
-	if st.Len() != 0 {
-		t.Fatal("undo geri almalı")
-	}
-	// UPDATE: içerik taşımadan mod değişemez
-	if _, err := st.Apply(e, nil); err != nil {
+	// devirden sonra da tekrar oynatılamaz (sahiplik geri alınamaz)
+	iid := DeriveIdeaID(m.ID(), 0)
+	idea, _ := st.Idea(iid)
+	tr := &Tx{Kind: KindNormal, Inputs: []Input{{idea.Out}}, Outputs: []Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, IdeaID: iid}}}}
+	tr.Sigs = make([][64]byte, 1)
+	tr.Mine()
+	tr.SignInput(0, A)
+	if _, _, err := st.ApplyTx(tr); err != nil {
 		t.Fatal(err)
 	}
-	id := e.ID()
-	up := &Event{Type: TypeUpdate, Mode: ModePrivate, IdeaID: id, PrevEventID: id, Seq: 2, OwnerPub: pubOf(A), ContentHash: e.ContentHash}
-	if _, err := st.Apply(build(up, nil, nil, A, 0), nil); err == nil {
-		t.Fatal("içeriksiz UPDATE'te mod değişemez")
+	if _, _, err := st.ApplyTx(m); err == nil {
+		t.Fatal("devirden sonra serbest mint tekrar oynatılıp sahiplik geri alındı")
+	}
+	if got, _ := st.Idea(iid); got.Owner != pubOf(B) {
+		t.Fatal("sahip B kalmalı")
+	}
+}
+
+func TestRevealAndConservationRules(t *testing.T) {
+	A, B := keyOf(20), keyOf(21)
+	st, coins := fundedState(t, A)
+	p := recPrivate(t, pubOf(A), "açıklanacak fikir")
+	mint := spend(t, coins[:1], []ed25519.PrivateKey{A}, []Output{{Owner: pubOf(A), Rec: p.rec}}, pubOf(A))
+	if _, _, err := st.ApplyTx(mint); err != nil {
+		t.Fatal(err)
+	}
+	iid := DeriveIdeaID(mint.ID(), 0)
+	idea, _ := st.Idea(iid)
+	coin := func() Owned {
+		for _, o := range st.OwnedBy(pubOf(A)) {
+			if !o.HasIdea {
+				return o
+			}
+		}
+		t.Fatal("para yok")
+		return Owned{}
+	}
+
+	// fikri yok eden işlem reddedilir
+	burn := spend(t, []Owned{idea, coin()}, []ed25519.PrivateKey{A, A}, nil, pubOf(A))
+	if _, _, err := st.ApplyTx(burn); err == nil {
+		t.Fatal("fikir yok edilebildi")
+	}
+	// yanlış sahip imzası reddedilir
+	wrong := spend(t, []Owned{idea, coin()}, []ed25519.PrivateKey{B, A},
+		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, IdeaID: iid}}}, pubOf(A))
+	if _, _, err := st.ApplyTx(wrong); err == nil {
+		t.Fatal("yanlış imza kabul edildi")
+	}
+	// PRIVATE devirde wrapped_key zorunlu
+	nowrap := spend(t, []Owned{idea, coin()}, []ed25519.PrivateKey{A, A},
+		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, IdeaID: iid}}}, pubOf(A))
+	if _, _, err := st.ApplyTx(nowrap); err == nil {
+		t.Fatal("anahtarsız PRIVATE devri kabul edildi")
+	}
+	// yanlış anahtarla REVEAL reddedilir
+	bad := append(append(make([]byte, 32), p.salt[:]...), []byte(p.text)...)
+	rv := func(content []byte) *Tx {
+		return spend(t, []Owned{idea, coin()}, []ed25519.PrivateKey{A, A},
+			[]Output{{Owner: pubOf(A), Rec: Record{Kind: RecReveal, IdeaID: iid, ContentLen: uint32(len(content)), Payload: content}}}, pubOf(A))
+	}
+	if _, _, err := st.ApplyTx(rv(bad)); err == nil {
+		t.Fatal("yanlış anahtarlı REVEAL kabul edildi")
+	}
+	good := append(append(append([]byte(nil), p.k[:]...), p.salt[:]...), []byte(p.text)...)
+	if _, _, err := st.ApplyTx(rv(good)); err != nil {
+		t.Fatal("REVEAL", err)
+	}
+	idea, _ = st.Idea(iid)
+	if !idea.Idea.Revealed {
+		t.Fatal("açıklandı işaretlenmeli")
+	}
+	// ikinci REVEAL reddedilir
+	if _, _, err := st.ApplyTx(rv(good)); err == nil {
+		t.Fatal("ikinci REVEAL kabul edildi")
+	}
+	// ücretsiz + hashcash'siz işlem reddedilir (çıktılar = girdiler)
+	idea, _ = st.Idea(iid)
+	free := &Tx{Kind: KindNormal, Inputs: []Input{{idea.Out}}, Outputs: []Output{{Owner: pubOf(A), Rec: Record{Kind: RecKeep, IdeaID: iid}}}}
+	free.Sigs = make([][64]byte, 1)
+	free.SignInput(0, A)
+	if !free.HasWork() {
+		if _, _, err := st.ApplyTx(free); err == nil {
+			t.Fatal("ücretsiz hashcash'siz işlem kabul edildi")
+		}
+	}
+	// olgunlaşmamış coinbase harcanamaz
+	st2 := NewState()
+	st2.Height = 5
+	cb := &Tx{Kind: KindCoinbase, Height: 5, Outputs: []Output{{Value: Subsidy(5), Owner: pubOf(A)}}}
+	if _, err := st2.ApplyCoinbase(cb, Subsidy(5)); err != nil {
+		t.Fatal(err)
+	}
+	early := spend(t, st2.OwnedBy(pubOf(A)), []ed25519.PrivateKey{A}, []Output{{Value: 1, Owner: pubOf(B)}}, pubOf(A))
+	if _, _, err := st2.ApplyTx(early); err == nil {
+		t.Fatal("olgunlaşmamış coinbase harcandı")
+	}
+}
+
+func TestSubsidySchedule(t *testing.T) {
+	if Subsidy(0) != 50*CoinUnit || Subsidy(HalvingInterval-1) != 50*CoinUnit || Subsidy(HalvingInterval) != 25*CoinUnit {
+		t.Fatal("yarılanma yanlış")
+	}
+	if Subsidy(63*HalvingInterval) != 0 {
+		t.Fatal("63. yarılanma sonrası 0 olmalı")
+	}
+	var total uint64
+	for h := uint32(0); h < 64; h++ {
+		total += uint64(HalvingInterval) * Subsidy(h*HalvingInterval)
+	}
+	if total > MaxMoney || total < MaxMoney-CoinUnit {
+		t.Fatalf("toplam arz %d, üst sınır %d", total, MaxMoney)
 	}
 }
 
@@ -314,24 +441,24 @@ func TestCompactAndDifficulty(t *testing.T) {
 	if p.StallBits(lower, 1000, 1000+StallInterval-1) != lower {
 		t.Fatal("aralık dolmadan değişmemeli")
 	}
-	if ExtraBitsForFill(0) != 0 || ExtraBitsForFill(0.3) != 2 || ExtraBitsForFill(0.9) != 4 {
-		t.Fatal("ek bit")
-	}
 }
 
 // ---- zincir ----
 
+var testMinerKey = keyOf(0x4d)
+var testMiner = pubOf(testMinerKey)
+
 func newTestChain() (*Chain, uint64) {
 	p := TestParams()
 	c := New(p)
-	now := time.Unix(int64(p.GenesisTime)+10_000_000, 0)
+	now := time.Unix(int64(p.GenesisTime)+100_000_000, 0)
 	c.Now = func() time.Time { return now }
 	return c, p.GenesisTime
 }
 
-func mineBlock(t *testing.T, c *Chain, parentTime uint64, events []*Event, dt uint64) *Block {
+func mineBlock(t *testing.T, c *Chain, parentTime uint64, txs []*Tx, dt uint64) *Block {
 	t.Helper()
-	cand, err := c.NewCandidate(events, time.Unix(int64(parentTime+dt), 0))
+	cand, err := c.NewCandidate(txs, time.Unix(int64(parentTime+dt), 0), testMiner, []byte("test bloğu"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -341,36 +468,109 @@ func mineBlock(t *testing.T, c *Chain, parentTime uint64, events []*Event, dt ui
 	return cand
 }
 
+// mineN, uca n boş blok ekler ve son bloğu verir.
+func mineN(t *testing.T, c *Chain, n int, parentTime uint64) *Block {
+	t.Helper()
+	var b *Block
+	for i := 0; i < n; i++ {
+		b = mineBlock(t, c, parentTime, nil, 600)
+		if err := c.AddBlock(b); err != nil {
+			t.Fatal(err)
+		}
+		parentTime = b.Header.Time
+	}
+	return b
+}
+
+func TestCoinbaseRulesAndFees(t *testing.T) {
+	c, gt := newTestChain()
+	b1 := mineBlock(t, c, gt, nil, 600)
+	if err := c.AddBlock(b1); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Balance(testMiner); got != Subsidy(1) {
+		t.Fatalf("ödül: %d", got)
+	}
+	// kural ihlalleri
+	bad := mineBlock(t, c, b1.Header.Time, nil, 600)
+	bad.Txs[0].Outputs[0].Value++
+	bad.Txs[0].Invalidate()
+	bad.Header.MerkleRoot = MerkleRoot(bad.Leaves())
+	MineHeader(&bad.Header, nil)
+	if err := c.AddBlock(bad); err == nil {
+		t.Fatal("fazla ödüllü blok kabul edildi")
+	}
+	nocb := mineBlock(t, c, b1.Header.Time, nil, 600)
+	nocb.Txs = nil
+	nocb.Header.MerkleRoot = MerkleRoot(nocb.Leaves())
+	MineHeader(&nocb.Header, nil)
+	if err := c.AddBlock(nocb); err == nil {
+		t.Fatal("COINBASE'siz blok kabul edildi")
+	}
+	two := mineBlock(t, c, b1.Header.Time, nil, 600)
+	two.Txs = append(two.Txs, two.Txs[0])
+	two.Header.MerkleRoot = MerkleRoot(two.Leaves())
+	MineHeader(&two.Header, nil)
+	if err := c.AddBlock(two); err == nil {
+		t.Fatal("çift COINBASE'li blok kabul edildi")
+	}
+	if _, err := c.CheckTx(b1.Txs[0]); err == nil {
+		t.Fatal("COINBASE mempool yoluyla kabul edildi")
+	}
+
+	// olgunlaşma: 100 blok sonra harcanır; ücret madenci ödülüne eklenir
+	last := mineN(t, c, CoinbaseMaturity, b1.Header.Time)
+	coins := c.OwnedBy(testMiner)
+	pay := spend(t, coins[:1], []ed25519.PrivateKey{testMinerKey}, []Output{{Value: 7 * CoinUnit, Owner: pubOf(keyOf(0x0b))}}, testMiner)
+	blk := mineBlock(t, c, last.Header.Time, []*Tx{pay}, 600)
+	fee := MinFee(pay.Size())
+	if blk.Txs[0].Outputs[0].Value != Subsidy(blk.Header.Height)+fee {
+		t.Fatalf("coinbase ödül+ücret olmalı: %d", blk.Txs[0].Outputs[0].Value)
+	}
+	if err := c.AddBlock(blk); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Balance(pubOf(keyOf(0x0b))); got != 7*CoinUnit {
+		t.Fatalf("alıcı bakiyesi %d", got)
+	}
+	// arz korunumu: toplam = blok ödülleri toplamı (ücret yalnızca el değiştirir)
+	var supply uint64
+	for h := uint32(1); h <= blk.Header.Height; h++ {
+		supply += Subsidy(h)
+	}
+	if got := c.Balance(testMiner) + c.Balance(pubOf(keyOf(0x0b))); got != supply {
+		t.Fatalf("arz korunmadı: %d != %d", got, supply)
+	}
+}
+
 func TestChainMineReorgAndInvalidBody(t *testing.T) {
 	c, g := newTestChain()
 	A := keyOf(30)
-	m := mintPublic(t, A, "zincirdeki fikir")
-	id := m.ID()
+	m := freeMint(A, recPublic("zincirdeki fikir", ""))
+	id := DeriveIdeaID(m.ID(), 0)
 
-	a1 := mineBlock(t, c, g, []*Event{m}, 600)
+	a1 := mineBlock(t, c, g, []*Tx{m}, 600)
 	if err := c.AddBlock(a1); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := c.Idea(id); !ok {
 		t.Fatal("fikir zincirde olmalı")
 	}
-	if len(a1.Events) != 1 {
-		t.Fatal("olay bloğa girmeli")
+	if len(a1.Txs) != 2 {
+		t.Fatal("işlem bloğa girmeli (COINBASE + mint)")
 	}
-	// A dalı için hazır bloklar (a2,a3) AYRI zincirde üretilir
 	ca, _ := newTestChain()
 	_ = ca.AddBlock(a1)
 	a2 := mineBlock(t, ca, a1.Header.Time, nil, 600)
 	_ = ca.AddBlock(a2)
 	a3 := mineBlock(t, ca, a2.Header.Time, nil, 600)
 
-	// B dalı: genesis üstünde fikirsiz 2 blok (daha çok iş)
 	cb, _ := newTestChain()
 	b1 := mineBlock(t, cb, g, nil, 700)
 	_ = cb.AddBlock(b1)
 	b2 := mineBlock(t, cb, b1.Header.Time, nil, 600)
 
-	if err := c.AddBlock(b1); err != nil { // eşit iş: geçiş yok
+	if err := c.AddBlock(b1); err != nil {
 		t.Fatal(err)
 	}
 	if tip, h := c.Tip(); tip != a1.Header.ID() || h != 1 {
@@ -383,7 +583,7 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 		t.Fatal("daha ağır dal uç olmalı")
 	}
 	if _, ok := c.Idea(id); ok {
-		t.Fatal("reorg olayı geri almalı")
+		t.Fatal("reorg fikri geri almalı")
 	}
 	if err := c.AddBlock(a2); err != nil {
 		t.Fatal(err)
@@ -397,16 +597,19 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 	if _, ok := c.Idea(id); !ok {
 		t.Fatal("fikir geri gelmeli")
 	}
-
-	// geçersiz gövde: aynı çıktıyı iki kez harcayan iki olay
-	B := keyOf(31)
-	mk := func(to ed25519.PrivateKey) *Event {
-		e := &Event{Type: TypeTransfer, Mode: ModePublic, IdeaID: id, PrevEventID: id, Seq: 2, OwnerPub: pubOf(to), ContentHash: m.ContentHash}
-		return build(e, nil, nil, A, 0)
+	// geçersiz gövde: aynı fikri iki kez harcayan iki işlem aynı blokta
+	idea, _ := c.Idea(id)
+	pay := func(to ed25519.PrivateKey) *Tx {
+		tx := &Tx{Kind: KindNormal, Inputs: []Input{{idea.Out}},
+			Outputs: []Output{{Owner: pubOf(to), Rec: Record{Kind: RecKeep, IdeaID: id}}}}
+		tx.Sigs = make([][64]byte, 1)
+		tx.Mine()
+		tx.SignInput(0, A)
+		return tx
 	}
-	e1, e2 := mk(B), mk(keyOf(32))
-	cand, _ := c.NewCandidate([]*Event{e1}, time.Unix(int64(a3.Header.Time+600), 0))
-	cand.Events = []*Event{e1, e2}
+	e1, e2 := pay(keyOf(31)), pay(keyOf(32))
+	cand, _ := c.NewCandidate([]*Tx{e1}, time.Unix(int64(a3.Header.Time+600), 0), testMiner, nil)
+	cand.Txs = []*Tx{cand.Txs[0], e1, e2}
 	cand.Header.MerkleRoot = MerkleRoot(cand.Leaves())
 	MineHeader(&cand.Header, nil)
 	if err := c.AddBlock(cand); err == nil {
@@ -415,19 +618,18 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 	if tip, _ := c.Tip(); tip != a3.Header.ID() {
 		t.Fatal("başarısız geçişte uç korunmalı")
 	}
-	if idea, _ := c.Idea(id); idea.Owner != pubOf(A) || idea.Seq != 1 {
+	if i, _ := c.Idea(id); i.Owner != pubOf(A) {
 		t.Fatal("durum bozulmamalı")
 	}
-	// geçerli devir bloğa girer
-	good := mineBlock(t, c, a3.Header.Time, []*Event{e1, e2}, 600)
-	if len(good.Events) != 1 {
-		t.Fatal("aday yalnızca ilk geçerli olayı seçmeli")
+	good := mineBlock(t, c, a3.Header.Time, []*Tx{e1, e2}, 600)
+	if len(good.Txs) != 2 {
+		t.Fatal("aday yalnızca ilk geçerli işlemi seçmeli")
 	}
 	if err := c.AddBlock(good); err != nil {
 		t.Fatal(err)
 	}
-	if idea, _ := c.Idea(id); idea.Owner != pubOf(B) {
-		t.Fatal("sahip B olmalı")
+	if i, _ := c.Idea(id); i.Owner != pubOf(keyOf(31)) {
+		t.Fatal("sahip değişmeli")
 	}
 }
 
@@ -477,30 +679,29 @@ func BenchmarkArgon2idPoW(b *testing.B) {
 	}
 }
 
-func BenchmarkEventHashcash20(b *testing.B) {
+func BenchmarkTxHashcash(b *testing.B) {
 	A := keyOf(40)
 	for i := 0; i < b.N; i++ {
-		e := &Event{Type: TypeMint, Mode: ModePublic, Seq: 1, OwnerPub: pubOf(A), T: uint64(i)}
-		e.Payload = []byte("x")
-		e.NoteLen, e.ContentLen = 0, 1
-		e.PayloadSHA256 = SHA256(e.Payload)
-		e.ContentHash = e.PayloadSHA256
-		e.Mine(0)
+		t := &Tx{Kind: KindNormal, Outputs: []Output{{Owner: pubOf(A), Rec: recPublic("x"+string(rune(i)), "")}}}
+		t.Mine()
 	}
 }
 
 // Test vektörleri: konsensüs koduna dokunulunca değişirse bilinçli olarak yenilenmelidir.
 func TestVectors(t *testing.T) {
 	A := keyOf(7)
-	e := mintPublic(t, A, "merhaba fikrimdir")
+	e := freeMint(A, recPublic("merhaba fikrimdir", "not"))
 	p := TestParams()
 	g := p.Genesis()
+	cb := &Tx{Kind: KindCoinbase, Height: 1, Msg: []byte("merhaba"), Outputs: []Output{{Value: Subsidy(1), Owner: pubOf(A)}}}
 	got := map[string]string{
-		"event_id":       e.ID().String(),
-		"event_nonce":    hex.EncodeToString(nonceBytes(e.Nonce)),
-		"event_leaf":     e.Leaf().String(),
-		"event_sig":      hex.EncodeToString(e.Sig[:]),
-		"event_raw_len":  big.NewInt(int64(len(e.Marshal()))).String(),
+		"tx_id":          e.ID().String(),
+		"tx_nonce":       hex.EncodeToString(be64(nil, e.Nonce)),
+		"tx_leaf":        e.Leaf().String(),
+		"tx_sig":         hex.EncodeToString(e.Sigs[0][:]),
+		"tx_raw_len":     big.NewInt(int64(len(e.Marshal()))).String(),
+		"idea_id":        DeriveIdeaID(e.ID(), 0).String(),
+		"coinbase_id":    cb.ID().String(),
 		"genesis_id":     g.Header.ID().String(),
 		"genesis_merkle": g.Header.MerkleRoot.String(),
 		"merkle_3":       MerkleRoot([]Hash{SHA256([]byte("a")), SHA256([]byte("b")), SHA256([]byte("c"))}).String(),
