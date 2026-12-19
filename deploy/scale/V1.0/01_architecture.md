@@ -9,7 +9,7 @@
 
 fikrimdir, kullanıcıların fikirlerini paylaştığı ve fikirlerin **blockchain ile zaman damgalı** saklandığı bir platformdur.
 
-- Kullanıcı bize **metin** ve **medya URL'leri** besler. Video, ses ve görseller kullanıcının kendi barındırdığı yerde kalır, biz yalnızca URL'yi kaydederiz.
+- Kullanıcı fikrini (**metin ve bir görsel**) cüzdanıyla imzalayıp zincire yazar; her şey işlemin içindedir, biz ayrıca medya barındırmayız ve medya URL'si tutmayız.
 - Tek istisna: **fikir başına bir adet** Full HD görsel biz saklarız (bkz. §7).
 - Fikir metni ve görselin SHA-256 hash'i, sıfırdan yazılmış **özel bir zincire** eklenir. Zincirin başı dış dünyaya (OpenTimestamps ve RFC 3161) çıpalanır (bkz. §6).
 - Sistem **varlık ve zaman kanıtı** üretir. Yasal patent tescili değildir. Site ve arayüz metinleri bu ayrımı bozacak şekilde yazılmamalıdır.
@@ -23,7 +23,7 @@ fikrimdir, kullanıcıların fikirlerini paylaştığı ve fikirlerin **blockcha
 | Node | WG IP | Public IP | Sağlayıcı | Donanım | fikrimdir'deki rolü |
 |------|-------|-----------|-----------|---------|---------------------|
 | **nodeDE** | 10.10.0.21 | 31.56.7.48 | Almanya | 3 vCPU, 3.8 GB RAM, 59 GB disk | Ön yüz ve uygulama (Cloudflare'ın baktığı tek origin) |
-| **node102** | 10.10.0.102 | 195.206.234.5 | DELUXHOST NL | 2 vCPU, 2.9 GB RAM, 1 TB HDD (`/mnt/data`) | Veri deposu: görseller, zincir tanığı, tier-1 yedek |
+| **node102** | 10.10.0.102 | 195.206.234.5 | DELUXHOST NL | 2 vCPU, 2.9 GB RAM, 1 TB HDD (`/mnt/data`) | `fkmd` seed2 (zincirin tam kopyası), tier-1 yedek (ortak altyapı) |
 | **node2** | 10.10.0.2 | 135.125.223.43 | OVH Saarbrücken | 8 çekirdek, 31 GB RAM, 2×3.6 TB HDD RAID-1 | Tier-2 offsite yedek (teqlif'in prod node'u, paylaşımlı) |
 | **nodeD** | 10.10.0.104 ✅ | 5.181.177.32 | nodeDE/node102 ile aynı sağlayıcı | 3 vCPU Xeon Gold 6122, 4 GB RAM + 2 GB swap, 59 GB NVMe, Debian 13, KVM | **Madenci / veri işleme (compute node'u)**: yalnızca CPU, dışarı bağlanır, port açmaz (§6.10). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | 10.10.0.99 | 94.16.105.135 | Netcup | — | Prometheus, Loki, Uptime Kuma |
@@ -59,7 +59,7 @@ Kullanıcı ──HTTPS──▶ Cloudflare ──▶ nodeDE :443 (nginx)
                                       node2    /project/2g/backups/fikrimdir-restic   (RAID-1, tier-2)
 ```
 
-Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcıya her şey nodeDE üzerinden gider. Görseller içerik adresli (sha256) olduğu için değişmezdir. Cloudflare `immutable` olarak cache'ler ve node102'ye çok az istek düşer.
+Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcıya her şey nodeDE üzerinden gider. Zincirdeki içerik değişmez olduğundan API yanıtları kısa süre cache'lenebilir.
 
 ---
 
@@ -344,8 +344,8 @@ Doğrulandı: ilk yedek alındı, geri yükleme tatbikatı (`restore latest` →
 
 | Kayıp | Kurtarma | Tahmini RTO |
 |---|---|---|
-| nodeDE | Repo + node102 (görseller, zincir) + PG restore (node102 veya node2) | birkaç saat |
-| node102 | Görseller ve zincir node2'den geri yüklenir, `fkmd` yeniden kurulur ve ağdan senkronlanır | birkaç saat |
+| nodeDE | Repo + `fkmd` ağdan senkronlanır (node102/nodeD/herkes) + node2'den `config` ve çıpa kanıtları | birkaç saat |
+| node102 | `fkmd` yeniden kurulur ve ağdan senkronlanır (zincir kayıp değildir) | birkaç saat |
 | nodeDE + node102 | node2 restic reposu (parola ayrıca saklanır) | yarım gün |
 | nodeDE + node102 + node2 | Çıpalı zincir başlıkları dışarıda doğrulanabilir, içerik kaybolur | — |
 
