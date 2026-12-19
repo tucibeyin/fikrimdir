@@ -32,10 +32,10 @@ if [[ -n "$(git status --porcelain)" ]]; then
     fi
 fi
 
-# 2b. GÜVENCE: webroot bir git checkout'udur. nginx izin listesi (nginx-fikrimdir.conf) canlıda yoksa
+# 2b. GÜVENCE: webroot bir git checkout'udur. nginx kökü frontend/ olmalı (nginx-fikrimdir.conf); aksi halde
 #     deploy/, backend/, *.md (mimari, IP'ler) internetten okunabilir olur. Bu durumda dağıtım reddedilir.
-if ! grep -q 'fikrimdir-allowlist-v1' /etc/nginx/sites-enabled/fikrimdir.com 2>/dev/null; then
-    log "HATA: canlı nginx'te izin listesi (fikrimdir-allowlist-v1) yok. Önce deploy/scale/V1.0/nginx-fikrimdir.conf'u uygulayın."
+if ! grep -q 'fikrimdir-frontend-v1' /etc/nginx/sites-enabled/fikrimdir.com 2>/dev/null; then
+    log "HATA: canlı nginx'te frontend kökü işaretçisi (fikrimdir-frontend-v1) yok. Önce deploy/scale/V1.0/nginx-fikrimdir.conf'u uygulayın."
     exit 1
 fi
 
@@ -53,23 +53,19 @@ rollback() {
     git reset --hard "$PREV"
     if (( HAS_APP )); then
         [[ -f backend/requirements.txt ]] && venv/bin/pip install -q -r backend/requirements.txt || true
-        sudo systemctl restart fikrimdir-api fikrimdir-worker || true
+        sudo systemctl restart fikrimdir-api || true
     fi
     exit 1
 }
 
-# 4. Uygulama (yalnızca backend varsa; statik landing için atlanır)
+# 4. Uygulama (yalnızca backend varsa). fkmd (zincir düğümü) burada yeniden BAŞLATILMAZ: ayrı yaşam döngüsü (§17).
 if (( HAS_APP )); then
     [[ -d venv ]] || python3 -m venv venv
     venv/bin/pip install -q -r backend/requirements.txt || rollback
     if [[ -f backend/alembic.ini ]]; then
         (cd backend && set -a && source /etc/fikrimdir/fikrimdir.env && set +a && ../venv/bin/alembic upgrade head) || rollback
     fi
-    sudo systemctl restart fikrimdir-api fikrimdir-worker || rollback
-    # ledger yalnızca kodu değiştiyse yeniden başlatılır (tek yazıcı)
-    if [[ "$PREV" != "$NEW" ]] && git diff --name-only "$PREV" "$NEW" | grep -q '^backend/app/ledger/'; then
-        sudo systemctl restart fikrimdir-ledger || rollback
-    fi
+    sudo systemctl restart fikrimdir-api || rollback
     ok=0; for _ in $(seq 1 20); do curl -fsS "$HEALTH_URL" >/dev/null 2>&1 && { ok=1; break; }; sleep 1; done
     (( ok )) || { log "sağlık kontrolü başarısız: $HEALTH_URL"; rollback; }
 fi

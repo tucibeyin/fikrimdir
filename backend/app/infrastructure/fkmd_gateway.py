@@ -1,0 +1,80 @@
+"""fkmd RPC (127.0.0.1:7718) istemcisi. Ham JSON'u alan modellerine çevirir (anti-corruption katmanı)."""
+
+from typing import Any
+
+import httpx
+
+from app.domain.errors import ChainUnavailableError, InvalidInputError, NotFoundError, TransactionRejectedError
+from app.domain.models import Address, ChainStatus, Idea, IdeaInfo, IdeaPayload, Mempool, Output, TxAccepted
+
+_MODES = {0: "public", 1: "private"}
+
+
+def _info(d: dict[str, Any]) -> IdeaInfo:
+    return IdeaInfo(
+        id=d["id"], mode=_MODES[d["mode"]], revealed=d["revealed"], content_hash=d["content_hash"],
+        content_tx=d["content_tx"], content_out=d["content_out"], content_height=d["content_height"],
+        wrapped_key=d["wrapped"],
+    )
+
+
+def _output(d: dict[str, Any]) -> Output:
+    return Output(
+        tx=d["tx"], idx=d["idx"], value=d["value"], born=d["born"], coinbase=d["coinbase"],
+        idea=_info(d["idea"]) if d.get("idea") else None,
+    )
+
+
+class FkmdGateway:
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self._c = client
+
+    async def _request(self, method: str, path: str, **kw: Any) -> Any:
+        try:
+            r = await self._c.request(method, path, **kw)
+        except httpx.HTTPError as exc:
+            raise ChainUnavailableError("zincir düğümüne ulaşılamıyor") from exc
+        if r.status_code == 404:
+            raise NotFoundError(self._message(r))
+        if r.status_code == 400:
+            raise InvalidInputError(self._message(r))
+        if r.status_code == 422:
+            raise TransactionRejectedError(self._message(r))
+        if r.status_code >= 400:
+            raise ChainUnavailableError(f"düğüm hatası ({r.status_code})")
+        try:
+            return r.json()
+        except ValueError as exc:
+            raise ChainUnavailableError("düğüm geçersiz yanıt verdi") from exc
+
+    @staticmethod
+    def _message(r: httpx.Response) -> str:
+        try:
+            return str(r.json().get("error", "hata"))
+        except ValueError:
+            return "hata"
+
+    async def status(self) -> ChainStatus:
+        return ChainStatus(**await self._request("GET", "/status"))
+
+    async def address(self, address: str) -> Address:
+        d = await self._request("GET", f"/owner/{address}")
+        return Address(balance=d["balance"], outputs=[_output(o) for o in d["outputs"]])
+
+    async def idea(self, idea_id: str) -> Idea:
+        d = await self._request("GET", f"/idea/{idea_id}")
+        return Idea(owner=d["owner"], output=_output(d))
+
+    async def idea_payload(self, idea_id: str) -> IdeaPayload:
+        d = await self._request("GET", f"/content/{idea_id}")
+        return IdeaPayload(
+            mode=_MODES[d["mode"]], revealed=d["revealed"], wrapped_key=d["wrapped"], content_hash=d["content_hash"],
+            note=bytes.fromhex(d["note"]), content=bytes.fromhex(d["content"]), image=bytes.fromhex(d["image"]),
+        )
+
+    async def submit_tx(self, raw_hex: str) -> TxAccepted:
+        d = await self._request("POST", "/tx", content=raw_hex, headers={"Content-Type": "text/plain"})
+        return TxAccepted(txid=d["txid"])
+
+    async def mempool(self) -> Mempool:
+        return Mempool(**await self._request("GET", "/mempool"))

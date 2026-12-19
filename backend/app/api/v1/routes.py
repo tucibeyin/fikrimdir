@@ -1,0 +1,76 @@
+"""/api/v1 uç noktaları. İnce katman: doğrulama ve iş mantığı `ChainService`'tedir."""
+
+from fastapi import APIRouter, Depends, Path, Response
+from pydantic import BaseModel
+
+from app.api.deps import get_chain_service
+from app.api.ratelimit import read_limiter, write_limiter
+from app.domain.errors import InvalidInputError, NotFoundError
+from app.domain.models import Address, ChainStatus, Idea, IdeaContent, Mempool, TxAccepted
+from app.services.chain_service import ChainService
+
+router = APIRouter(prefix="/api/v1")
+reads = [Depends(read_limiter)]
+
+_IMAGE_TYPES = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
+
+
+def _image_type(data: bytes) -> str | None:
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return next((mime for magic, mime in _IMAGE_TYPES if data.startswith(magic)), None)
+
+
+class SubmitTx(BaseModel):
+    raw_hex: str
+
+
+@router.get("/chain/status", response_model=ChainStatus, dependencies=reads)
+async def chain_status(svc: ChainService = Depends(get_chain_service)) -> ChainStatus:
+    return await svc.status()
+
+
+@router.get("/addresses/{address}", response_model=Address, dependencies=reads)
+async def address(address: str = Path(max_length=120), svc: ChainService = Depends(get_chain_service)) -> Address:
+    return await svc.address(address)
+
+
+@router.get("/ideas/{idea_id}", response_model=Idea, dependencies=reads)
+async def idea(idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Idea:
+    return await svc.idea(idea_id)
+
+
+@router.get("/ideas/{idea_id}/content", response_model=IdeaContent, dependencies=reads)
+async def idea_content(
+    idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)
+) -> IdeaContent:
+    return await svc.idea_content(idea_id)
+
+
+@router.get("/ideas/{idea_id}/image", dependencies=reads, response_class=Response)
+async def idea_image(idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
+    """Yalnızca açık (PUBLIC veya REVEAL edilmiş) fikrin görseli. PRIVATE şifreli bayt sunulmaz."""
+    p = await svc.idea_payload(idea_id)
+    if not p.image:
+        raise NotFoundError("fikirde görsel yok")
+    if p.mode == "private" and not p.revealed:
+        raise InvalidInputError("görsel şifreli; cüzdanla çözülür")
+    mime = _image_type(p.image)
+    if mime is None:
+        raise NotFoundError("görsel biçimi tanınmıyor")
+    return Response(
+        p.image, media_type=mime,
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
+                 "Content-Security-Policy": "default-src 'none'"},
+    )
+
+
+@router.get("/mempool", response_model=Mempool, dependencies=reads)
+async def mempool(svc: ChainService = Depends(get_chain_service)) -> Mempool:
+    return await svc.mempool()
+
+
+@router.post("/transactions", response_model=TxAccepted, status_code=202, dependencies=[Depends(write_limiter)])
+async def submit_transaction(body: SubmitTx, svc: ChainService = Depends(get_chain_service)) -> TxAccepted:
+    """Cüzdanın imzaladığı ham işlemi düğüme iletir. Sunucu imza üretmez ve anahtar tutmaz."""
+    return await svc.submit_tx(body.raw_hex)

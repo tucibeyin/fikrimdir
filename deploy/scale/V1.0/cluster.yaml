@@ -21,10 +21,10 @@ nodes:
     public_ip: 31.56.7.48
     shared_with: [nazar, vetaris, yonned, mottosoft, tucibeyin, asiridusuksorgu]
     webroot: /var/www/fikrimdir.com
+    nginx_root: /var/www/fikrimdir.com/frontend   # backend/, chain/, deploy/ sunulmaz
     state_dir: /var/lib/fikrimdir
     services:
-      api:     {unit: fikrimdir-api,    listen: "127.0.0.1:8210", memory_max: 400M}
-      worker:  {unit: fikrimdir-worker, memory_max: 300M}
+      api:     {unit: fikrimdir-api,    listen: "127.0.0.1:8210", workers: 1, memory_max: 300M, code: backend/, upstream: "fkmd rpc 127.0.0.1:7718"}
       fkmd:    {unit: fkmd, p2p_listen: "0.0.0.0:7717", rpc_listen: "127.0.0.1:7718", role: seed1, memory_max: 300M, status: planned}
       redis:   {unit: redis-fikrimdir,  socket: /run/redis-fikrimdir/redis.sock, acl_user: fikrimdir, memory_max: 128M}
       postgres: {db: fikrimdir, role: fikrimdir, host: 127.0.0.1, port: 5432}

@@ -9,3 +9,5 @@ secrets.env
 **/secrets.env
 *_ed25519
 *.pass
+.pytest_cache/
+.ruff_cache/

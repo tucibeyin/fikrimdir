@@ -20,6 +20,8 @@ deploy/scale/V1.0/
 ├── nodeDE/              ← systemd unit'leri, env/redis şablonları, tier-2 yedek scripti
 ├── node102/             ← tier-2 yedek unit'leri (blob ve witness kullanılmaz)
 ├── node2/               ← offsite rest-server ve bakım unit'leri
+├── (repo kökü) backend/ ← FastAPI (clean architecture, `01_architecture.md` §19; testler `pytest`, `ruff`)
+├── (repo kökü) frontend/ ← statik web (nginx kökü)
 ├── (repo kökü) chain/   ← Go zincir kütüphanesi (spec §6; testler: `go test ./...`, nodeD'de çalıştırılır)
 ├── scripts/             ← bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local, gen_secrets_local, push_secrets_local (hepsi varsayılan DRY-RUN)
 └── fikrimdir-restart.sh, nginx-fikrimdir.conf
@@ -39,7 +41,7 @@ Mimari bir karar değiştiğinde **aynı değişiklikte** `01_architecture.md` v
 
 | Node | SSH | WG IP | Rol |
 |------|-----|-------|-----|
-| nodeDE | `ssh nodeDE` | 10.10.0.21 | Ön yüz ve uygulama (nginx, FastAPI, PG, Redis, ledger, worker) |
+| nodeDE | `ssh nodeDE` | 10.10.0.21 | Ön yüz ve uygulama (nginx, FastAPI API, fkmd seed; PG ve Redis kurulu ama API henüz kullanmıyor) |
 | node102 | `ssh node102` | 10.10.0.102 | Görseller, zincir tanığı, tier-1 yedek |
 | node2 | `ssh node2` | 10.10.0.2 | Tier-2 offsite yedek (RAID-1). **teqlif prod node'u** |
 | nodeD | `ssh nodeD` | 10.10.0.104 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
@@ -56,9 +58,16 @@ Repo yolu nodeDE'de `/var/www/fikrimdir.com`.
 - **Yazılım düzeyi: kimlik `fikrimdir`'dir.** PG rolü ve veritabanı `fikrimdir`, Redis ACL kullanıcısı `fikrimdir` (özel örnek `redis-fikrimdir`, unix socket).
 - `tucibeyin` şifresiz sudo yetkilidir. Bu yüzden fikrimdir systemd unit'lerinde `NoNewPrivileges=true`, `ProtectSystem=strict`, `ProtectHome=true`, `PrivateTmp=true`, `ReadWritePaths=` ve `MemoryMax=` zorunludur.
 
-Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fikrimdir-worker`, `fkmd` (zincir node'u, `01_architecture.md` §6), `redis-fikrimdir`. Secret dizini `/etc/fikrimdir/` (`tucibeyin`, 700; `fikrimdir.env`, `*.pass`, anahtarlar). Webroot'ta secret tutulmaz. Backup repo adı `fikrimdir-restic` (node2) ve `fikrimdir` (node102).
+Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fkmd` (zincir node'u, `01_architecture.md` §6), `redis-fikrimdir`. Secret dizini `/etc/fikrimdir/` (`tucibeyin`, 700; `fikrimdir.env`, `*.pass`, anahtarlar). Webroot'ta secret tutulmaz. Backup repo adı `fikrimdir-restic` (node2) ve `fikrimdir` (node102).
 
 ---
+
+## Geliştirme İlkeleri
+
+- **Dokümanlar her zaman günceldir:** her değişiklikte aynı commit'te `01_architecture.md`, `CLAUDE.md` ve ilgili `cluster.yaml`/`deploy/scale/V1.0/` dosyaları güncellenir.
+- **Temiz kod ve temiz mimari:** katmanlar (api → services → domain, infrastructure dışarıda), bağımlılıklar yönü içeri doğru, soyutlama portlarla, testler ağ gerektirmeden (sahte gateway). Kapsam büyütülmez (YAGNI): kullanılmayan altyapı (PG, Redis) koda eklenmez.
+- **Endüstri pratikleri:** sürümleri kilitli bağımlılıklar, lint (ruff), test (pytest, `go test`), 12-factor yapılandırma (ortam değişkeni), sağlık/hazırlık uçları, hız sınırı, ayrıntı sızdırmayan hata yanıtları.
+- **Akış:** geliştirme lokalde, `git push` ile GitHub'a, node'larda `git pull` ile. Monorepo, her node'da klon `/var/www/fikrimdir.com`; node'lar işgal edilmez, düzenli dizin yapısı (`/project/fikrimdir/{data,config,logs}`, `/etc/fikrimdir`, `/var/lib/fikrimdir`) korunur. Sık ve küçük commit'ler.
 
 ## Deploy Workflow — ZORUNLU
 
@@ -70,7 +79,7 @@ Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fikrimdir-worker`
 4. fikrimdir-restart (yeni sürümde migration, sağlık kontrolü ve rollback içerir)
 ```
 
-**nginx izin listesi (canlıda uygulandı, 2026-12-18):** nodeDE'de webroot bir git checkout'udur. Canlı nginx'te `fikrimdir-allowlist-v1` işaretçisi yoksa nodeDE'de `git pull` veya `fikrimdir-restart` çalıştırılmaz (deploy/, backend/, *.md internetten okunur hale gelir). Detay: `01_architecture.md` §9-7 ve §11.
+**nginx kökü `frontend/`'dir:** nodeDE'de webroot (`/var/www/fikrimdir.com`) bir git checkout'udur, nginx yalnızca `frontend/` klasörünü sunar. Canlı nginx'te `fikrimdir-frontend-v1` işaretçisi yoksa nodeDE'de `git pull` veya `fikrimdir-restart` çalıştırılmaz (backend/, deploy/, *.md internetten okunur hale gelir). Detay: `01_architecture.md` §9-7 ve §19.
 
 **SCP YASAK.** İstisnalar: (1) git'e girmeyen secret'lar, bunlar `scripts/sync_secrets.sh` ile ssh borusundan taşınır, ekrana yazılmaz ve diske inmez; (2) node2'de repo klonu olmadığı için `node2/systemd/*` unit'leri, commit edilmiş halleriyle `setup_node2_offsite.sh` tarafından kurulur. Config dosyaları repodan `git pull` ile gelir. Canlı config'de secret varsa dosya baştan yazılmaz, `sed` ile yalnızca değişen satır güncellenir.
 

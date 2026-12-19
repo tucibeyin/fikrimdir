@@ -1,18 +1,18 @@
 [Unit]
 Description=fikrimdir API (FastAPI)
-After=network.target postgresql.service redis-fikrimdir.service
-Requires=redis-fikrimdir.service
-Wants=postgresql.service
+After=network.target fkmd.service
+Wants=fkmd.service
 
 [Service]
 User=tucibeyin
 Group=tucibeyin
 WorkingDirectory=/var/www/fikrimdir.com/backend
 EnvironmentFile=/etc/fikrimdir/fikrimdir.env
-ExecStart=/var/www/fikrimdir.com/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8210 --workers 2 --proxy-headers --forwarded-allow-ips=127.0.0.1
+# Tek worker: uygulama içi hız sınırı süreç başınadır. Darboğaz zaten fkmd RPC'dir.
+ExecStart=/var/www/fikrimdir.com/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8210 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1
 Restart=always
 RestartSec=3
-MemoryMax=400M
+MemoryMax=300M
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

@@ -1,0 +1,88 @@
+"""API'nin dış sözleşmesi olan değişmez veri modelleri."""
+
+import re
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, StringConstraints
+
+HEX32 = re.compile(r"^[0-9a-f]{64}$")
+ADDRESS = re.compile(r"^(fkm1[02-9ac-hj-np-z]{20,100}|[0-9a-f]{64})$")  # bech32m (b,i,o,1 hariç) veya ham 32 bayt hex
+
+Hex32 = Annotated[str, StringConstraints(pattern=HEX32.pattern)]
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+
+class ChainStatus(_Frozen):
+    height: int
+    tip: Hex32
+    ideas: int
+    utxos: int
+    mempool: int
+    peers: int
+    mining: bool
+    subsidy: int  # sonraki bloğun ödülü, tane (10^-8 IDEA)
+
+
+class IdeaInfo(_Frozen):
+    id: Hex32
+    mode: Literal["public", "private"]
+    revealed: bool
+    content_hash: Hex32
+    content_tx: Hex32
+    content_out: int
+    content_height: int
+    wrapped_key: str  # hex; yalnızca PRIVATE ve sahibi için anlamlı
+
+
+class Output(_Frozen):
+    tx: Hex32
+    idx: int
+    value: int
+    born: int
+    coinbase: bool
+    idea: IdeaInfo | None = None
+
+
+class Address(_Frozen):
+    balance: int
+    outputs: list[Output]
+
+
+class Idea(_Frozen):
+    owner: Hex32
+    output: Output  # fikri taşıyan güncel çıktı
+
+
+class IdeaContent(_Frozen):
+    mode: Literal["public", "private"]
+    revealed: bool
+    wrapped_key: str  # hex
+    content_hash: Hex32
+    note: str  # hex
+    content: str  # hex (PRIVATE ve açılmamışsa şifreli)
+    has_image: bool
+    image_bytes: int
+
+
+class Mempool(_Frozen):
+    count: int
+    txs: list[Hex32]
+
+
+class TxAccepted(_Frozen):
+    txid: Hex32
+
+
+class IdeaPayload(_Frozen):
+    """Zincirden okunan ham fikir içeriği (servis içi; API görünümü `IdeaContent`)."""
+
+    mode: Literal["public", "private"]
+    revealed: bool
+    wrapped_key: str
+    content_hash: Hex32
+    note: bytes
+    content: bytes
+    image: bytes

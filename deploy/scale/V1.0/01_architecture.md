@@ -43,8 +43,8 @@ fikrimdir, kullanıcıların fikirlerini paylaştığı ve fikirlerin **blockcha
 
 ```
 Kullanıcı ──HTTPS──▶ Cloudflare ──▶ nodeDE :443 (nginx)
-                                      │  statik landing  (/var/www/fikrimdir.com)
-                                      │  /api/*  ──▶ 127.0.0.1:8210  FastAPI (fikrimdir)
+                                      │  statik web  (/var/www/fikrimdir.com/frontend)
+                                      │  /api/*  ──▶ 127.0.0.1:8210  FastAPI (backend/, durumsuz) ──▶ fkmd RPC 127.0.0.1:7718
                                       │
                                       ├── PostgreSQL 17   db=fikrimdir  role=fikrimdir     (127.0.0.1)
                                       ├── Redis (özel)    unix socket   ACL user=fikrimdir
@@ -75,7 +75,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | PostgreSQL veritabanı | `fikrimdir` | Sahibi `fikrimdir`. `PUBLIC`'ten CONNECT kaldırılır. Pool küçük tutulur (`max_connections=100` ortak) |
 | Redis | özel örnek `redis-fikrimdir` | Unix socket (`port 0`), `default` kullanıcı kapalı, ACL kullanıcısı `fikrimdir` |
 | nginx | `sites-available/fikrimdir.com` | Mevcut, certbot yönetiminde |
-| systemd | `fikrimdir-api`, `fikrimdir-worker`, `fkmd` (zincir node'u, §6), `redis-fikrimdir` | 🔲 (`fikrimdir-ledger` ve `fikrimdir-witness` unit dosyaları repoda duruyor ama KULLANILMAZ, §6.10) |
+| systemd | `fikrimdir-api`, `fkmd` (zincir node'u, §6), `redis-fikrimdir` | `fikrimdir-api` ✅ (§19), `fkmd` ✅. `worker`, `ledger` ve `witness` kullanılmaz, unit dosyaları kaldırıldı |
 | Uygulama dizini | `/var/www/fikrimdir.com` | Git checkout, `backend/` altında kod, `venv/` |
 | Secret dizini | `/etc/fikrimdir/` (`tucibeyin:tucibeyin`, 700) | `fikrimdir.env` (systemd `EnvironmentFile`), `*.pass`, `redis.acl`. Git'e girmez, webroot'ta secret tutulmaz |
 | Zincir imza anahtarı | **Yok.** İzinsiz ağda yazıcı anahtarı yoktur; kullanıcılar kendi Ed25519 anahtarlarıyla imzalar (§6.7). `ledger_ed25519` ve `witness_ed25519` dosyaları eski tasarımdan kalmadır, kullanılmaz | Repoda asla yer almaz |
@@ -94,8 +94,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 
 | Servis | `MemoryMax` |
 |---|---|
-| fikrimdir-api (1–2 worker) | 400 MB |
-| fikrimdir-worker (görsel dönüştürme, URL hash'leme, damga) | 300 MB |
+| fikrimdir-api (1 worker) | 300 MB |
 | fkmd | 300 MB |
 | redis-fikrimdir | 96 MB |
 
@@ -355,11 +354,11 @@ Görsel işlemin içindedir (§6.8), ayrı depo yoktur. Politika cüzdan/site ka
 
 1. node102 ve node2'ye kullanıcı trafiği hiç ulaşmaz. nodeDE tek giriş noktasıdır.
 2. nodeDE'de 80/443 sadece Cloudflare aralıklarına açılır (origin koruması).
-3. Kullanıcıdan gelen URL'yi çeken worker **SSRF'e karşı kısıtlıdır**: sadece http/https, özel ve WG aralıkları (`10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16` vb.) engelli, yönlendirme sınırı, boyut ve süre limiti.
-4. Görsel dönüştürme worker'da yapılır (API sürecinde değil), piksel limitiyle.
+3. Kullanıcıdan gelen URL'yi çeken kod (henüz yok) **SSRF'e karşı kısıtlı olacaktır**: sadece http/https, özel ve WG aralıkları (`10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16` vb.) engelli, yönlendirme sınırı, boyut ve süre limiti.
+4. Görsel dönüştürme istemcide yapılır (§6.8); API görseli çözmez ve dönüştürmez, yalnızca baytı tür imzasına göre `nosniff` ve `CSP: default-src 'none'` ile sunar.
 5. Tüm secret'lar chmod 600, repoda yok. `.env` ve imza anahtarı yalnızca yedeğin restic şifrelemesiyle dışarı çıkar.
 6. SSH key-only. Yeni anahtarlar `from=` ve `restrict` ile sınırlandırılır.
-7. **Webroot izin listesi:** nginx kökü (`/var/www/fikrimdir.com`) bir git checkout'udur. Bu yüzden nginx yalnızca bilinen yolları sunar (`/`, `/index.html`, `/favicon.svg`, `/robots.txt`, `/sitemap.xml`, `/assets/`, `/api/`), gerisi 404'tür (`nginx-fikrimdir.conf`). Aksi halde `deploy/`, `backend/`, `.git` ve `*.md` (topoloji, IP'ler, portlar) internetten okunabilir. `fikrimdir-restart.sh` canlı nginx'te `fikrimdir-allowlist-v1` işaretçisi yoksa dağıtımı reddeder.
+7. **Webroot:** nginx kökü yalnızca `/var/www/fikrimdir.com/frontend` klasörüdür. Repo bir git checkout'u olduğundan `backend/`, `chain/`, `deploy/`, `.git` ve `*.md` kökün dışında kalır, internetten okunamaz. Ek olarak nginx yalnızca bilinen yolları sunar (`/`, `/index.html`, `/favicon.svg`, `/robots.txt`, `/sitemap.xml`, `/assets/`, `/api/`), gerisi 404'tür (`nginx-fikrimdir.conf`). `fikrimdir-restart.sh` canlı nginx'te `fikrimdir-frontend-v1` işaretçisi yoksa dağıtımı reddeder.
 
 ---
 
@@ -416,13 +415,14 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | # | Adım | Dosya | Durum |
 |---|---|---|---|
 | 1 | Repo şablonları, unit'ler, scriptler | bu dizin | ✅ hazır ve commit'li |
-| 1b | **nodeDE nginx izin listesi** (ÖNCE, `git pull`'dan önce): `nginx-fikrimdir.conf` canlıya uygulanır, `nginx -t` ve reload | `nginx-fikrimdir.conf` | ✅ canlıda uygulandı (2026-12-18); canlı dosyaya yalnızca son `location /` bloğu değiştirilerek yama yapıldı, `/api/` henüz yok |
+| 1b | **nodeDE nginx** (ÖNCE, `git pull`'dan önce): `nginx-fikrimdir.conf` canlıya uygulanır, `nginx -t` ve reload | `nginx-fikrimdir.conf` | ✅ canlıda uygulandı (2026-12-18); canlı dosyaya yalnızca son `location /` bloğu değiştirilerek yama yapıldı, `/api/` henüz yok |
 | 2 | nodeDE: dizinler, secret'lar, PG rolü ve db, `redis-fikrimdir`, unit kurulumu | `scripts/bootstrap_nodeDE.sh` | ✅ canlıda (2026-12-18): PG rol/db, `redis-fikrimdir` (ACL doğrulandı), unit'ler kurulu ama enable değil |
 | 3 | WG peer'leri nodeDE ↔ node102, nodeDE ↔ node2, node102 ↔ node2 (+ufw 8211, 8300, node2 `insert` 8200) | `scripts/wg_mesh_sync.sh` | ✅ canlıda (2026-12-18): 3 çift eşleşti, nodeMonitor `.99:3100` probu geçti, node2 `deny` kuralları `insert` ile önde |
 | 4 | node102: dizinler ve arşiv dizini (tanık kaldırıldı, bkz. §6.10). **Ön koşul** repo klonu ✅ | `scripts/bootstrap_node102.sh` | 🔲 witness bölümü yeniden düzenlenecek |
 | 5 | Secret aktarımı (boru) | `scripts/push_secrets_local.sh` (yerel `secrets.env` kaynak) | 🔲 kısmen: nodeDE ve node102 `/etc/fikrimdir` dosyaları yazıldı; node2 `restic.pass` (bakım) `sync_secrets.sh` ile bekliyor |
 | 6 | node2: WG IP'sinde append-only rest-server, htpasswd, unit'ler (SSH anahtarı yok) | `scripts/setup_node2_offsite.sh` | ✅ canlıda (2026-12-18): rest-server `10.10.0.2:8200`, kimliksiz 401 (nodeDE ve node102); bakım timer'ı ilk yedekten sonra |
-| 7 | Go zincir kütüphanesi ve node (`chain/`, `fkmd`, `fkm`) + FastAPI entegrasyonu | `chain/`, `backend/`, `services/` | 🔲 yazılmadı (spec v0.1 §6) |
+| 7 | Go zincir kütüphanesi ve node (`chain/`, `fkmd`, `fkm`) | `chain/` | ✅ mainnet canlı (2026-12-19) |
+| 7b | FastAPI `/api/v1` (zincir okuma ve işlem aktarımı) + nginx `/api/` bloğu + `frontend/` kökü | `backend/`, `frontend/`, `nginx-fikrimdir.conf` | ✅ bkz. §19 |
 | 8 | Çıpa işi (OpenTimestamps, 144 blokta bir) | `chain/anchor/` | 🔲 |
 | 9 | Yedek: `projects.conf` güncelleme, tier-2 timer'ları, node2 bakım timer'ı, nodeMonitor metrikleri, restore tatbikatı | `nodeDE/systemd`, `node102/systemd`, `node2/systemd` | 🔲 |
 
@@ -433,7 +433,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 **node2'de repo klonu yoktur** (prod node, deploy key yok). Bu yüzden `node2/systemd/*` unit'leri `setup_node2_offsite.sh` tarafından, **commit edilmiş halleriyle** ssh stdin'inden kurulur (script commit edilmemiş değişiklik varsa durur). Bu, "scp yasak" kuralının tek ve bilinçli istisnasıdır.
 
 **Ön koşullar:**
-- node102'de `/var/www/fikrimdir.com` klonu (deploy key ile) gerekir. Blob ve tanık kodu repodan çalışır.
+- node102'de `/var/www/fikrimdir.com` klonu (deploy key ile) gerekir. Tanık/blob kodu yoktur.
 - node102'de `/mnt/data/media/fikrimdir` sahipliği `tucibeyin:2gai` (setgid) yapılır. 2gai erişimini korur.
 - `restic-rest-server` node2'de kurulu değilse `apt` ile kurulur (teqlif prod'a eklemeli paket).
 
@@ -447,13 +447,13 @@ Canlı sunuculara dokunan her adım ayrı onayla yapılır.
 |---|---|---|
 | OS | Debian 13 (trixie), kernel 6.12 | nodeDE, node102, node2 |
 | Python | 3.13.5 | venv `/var/www/fikrimdir.com/venv` |
-| API | FastAPI + uvicorn | `127.0.0.1:8210`, sürüm kilidi `requirements.txt` ile |
+| API | FastAPI + uvicorn (pydantic-settings) | `127.0.0.1:8210`, 1 worker, sürüm kilidi `backend/requirements.txt` ile; test: pytest, ruff (`requirements-dev.txt`) |
 | PostgreSQL | 17.12 | ortak sunucu, `fikrimdir` rolü ve veritabanı |
 | Redis | 8.0.2 | özel örnek `redis-fikrimdir` (unix socket) |
 | nginx | 1.26.3 | certbot yönetimli TLS, Cloudflare real-ip |
 | Yedek | restic 0.18.0, restic-rest-server 0.13.0 | node102 ve node2'de mevcut |
 | Güvenlik | crowdsec (nginx, sshd, pgsql), ufw | nodeDE'de mevcut |
-| Görsel işleme | Pillow (WebP) | worker'da, piksel limitli |
+| HTTP istemcisi | httpx | `fkmd` RPC'sine (async) |
 | Kriptografi | `cryptography` (Ed25519), `hashlib` (SHA-256) | zincir imzası ve hash |
 | Çıpalama | OpenTimestamps istemcisi, RFC 3161 TSA | 🔲 |
 
@@ -470,8 +470,9 @@ Bağımlılıklar `requirements.txt` ile sabitlenir. Güncellemeden önce nodeDE
 | `ENVIRONMENT` | `production` |
 | `SECRET_KEY` | Oturum ve token imzası |
 | `DATABASE_URL` | `postgresql+asyncpg://fikrimdir:***@127.0.0.1:5432/fikrimdir` |
-| `REDIS_URL` | `unix:///run/redis-fikrimdir/redis.sock` (ACL kullanıcısı `fikrimdir`) |
-| `LEDGER_KEY_PATH` | `/etc/fikrimdir/ledger_ed25519` |
+| `REDIS_URL` | `unix:///run/redis-fikrimdir/redis.sock` (ACL kullanıcısı `fikrimdir`). Henüz kullanılmıyor |
+| `FKMD_RPC_URL` | `http://127.0.0.1:7718` (API'nin tek bağımlılığı) |
+| `RATE_READ_PER_S`, `RATE_READ_BURST`, `RATE_WRITE_PER_S`, `RATE_WRITE_BURST` | İstemci IP başına uygulama içi hız sınırı (varsayılanlar 10/40 ve 0,5/5) |
 | `OTS_CALENDARS`, `TSA_URL` | Çıpalama uçları |
 
 Diğer secret'lar: restic parolaları (`/etc/nodeDE-backup/secrets.env` mevcut, fikrimdir için node2 repo parolası ayrıca), node2 SSH anahtarı. Restic parolaları kaybolursa yedekler okunamaz, bu yüzden parola kopyası kullanıcının parola yöneticisinde ayrıca saklanır. **Yerel kopya:** `deploy/scale/V1.0/secrets.env` (chmod 600) tüm fikrimdir secret'larının yedek kopyasıdır. `.gitignore`'dadır ve GitHub'a gitmez. Şablonu `secrets.env.template` (commit edilir, değerler boş). `scripts/pull_secrets_local.sh --apply` node'lardaki canlı değerleri bu dosyaya yazar, ekrana basmaz. Canlı kaynak her zaman node'lardaki `/etc/fikrimdir/`'dir. Diskte şifrelenmemiş bir kopya olduğu için makinenin disk şifrelemesi (FileVault) açık olmalıdır.
@@ -496,9 +497,9 @@ Secret'lar `scp` ile taşınmaz ve dosya olarak diske inmez: `scripts/sync_secre
 ## 17. systemd ve Yeniden Başlatma
 
 - Tüm servisler `User=tucibeyin`, `Restart=always`, `RestartSec=3` ve §4'teki sertleştirme ayarlarıyla çalışır.
-- Başlangıç sırası: `redis-fikrimdir` → `postgresql` → `fkmd` → `fikrimdir-api` → `fikrimdir-worker` (`After=` ve `Requires=` ile).
+- Başlangıç sırası: `fkmd` → `fikrimdir-api` (`After=`/`Wants=`). API durumsuzdur; `redis-fikrimdir` ve PostgreSQL kurulu ama API tarafından henüz kullanılmaz.
 - `fkmd` bir makinede **tek örnek** çalışır (veri dizini kilidi). Ağda sınırsız örnek olabilir, bu tasarımın parçasıdır.
-- Restart sırası: önce `fikrimdir-api` ve `fikrimdir-worker`, `fkmd` yalnızca zincir kodu değiştiğinde. `fkmd` yeniden başlarken API'deki bekleyen olaylar yeniden gönderilir, kayıp olmaz.
+- Restart: `fikrimdir-restart` yalnızca `fikrimdir-api`'yi yeniden başlatır. `fkmd` ayrı yaşam döngüsündedir (`scripts/deploy_fkmd.sh`). API durumsuz olduğundan `fkmd` yeniden başlarken `/api/ready` kısa süre 503 verir, `/api/health` etkilenmez.
 - Timer'lar: fikrimdir yedeği (saatlik), damga çıpalama (günlük), node102 tanığı (≈10 dakikada bir çekme).
 - Restart yetkisi `tucibeyin` sudo'sundadır. Servisler içeriden `systemctl` çağıramaz (`NoNewPrivileges`).
 
@@ -582,3 +583,45 @@ WG peer'leri kurulduktan sonra fikrimdir'in node2 kanalı SSH tünelinden sadele
 2. Diğer yıldız node'lar (node103, nodeEU, nodeUSA, nodeAMS) `wg_mesh_sync.sh`'deki `NODES/PAIRS` satırlarıyla sonra eklenir.
 3. Adres planı kaydı: `.21–.24`, `.102`, `.103` teqlif'in streaming havuzundan ayrılır, node6'daki belirsiz `10.10.0.7` peer'i araştırılır, nodeMonitor'daki eski `nodeDE` adresi düzeltilir.
 4. **Sertleştirme adayı (şimdilik kapsam dışı):** nodeMonitor ve node1/node2'deki blanket `allow in on wg0 from 10.10.0.0/24` kuralları port bazlıya çevrilebilir. nodeMonitor'da tüm node'lar yalnızca Loki 3100 ve gossip 19100'e, 2gAI ise nodeMonitor'dan çıkışa ihtiyaç duyar. Bu, 2gAI/teqlif'in bağımlılık haritası çıkarılarak yapılmalıdır.
+
+---
+
+## 19. Backend (FastAPI) ve Frontend
+
+**Repo düzeni (monorepo, her yerde `/var/www/fikrimdir.com` klonu):** `frontend/` (nginx kökü), `backend/` (FastAPI), `chain/` (Go), `deploy/scale/V1.0/` (bu doküman, scriptler, unit'ler).
+
+**Mimari (clean architecture, bağımlılık yönü içeri doğru):**
+
+```
+backend/app/
+  api/             HTTP: yönlendirme, hız sınırı, hata→HTTP eşlemesi (v1/routes.py, health.py, errors.py, ratelimit.py)
+  services/        Kullanım senaryoları ve girdi doğrulaması (chain_service.py); ChainGateway portu (ports.py)
+  domain/          Değişmez modeller (models.py) ve alan hataları (errors.py); HTTP/JSON bilmez
+  infrastructure/  fkmd RPC istemcisi (fkmd_gateway.py): ham JSON → alan modeli (anti-corruption)
+  config.py        pydantic-settings, yalnızca ortam değişkenleri
+  main.py          create_app(): bağımlılıklar burada bağlanır, testte sahte gateway verilir
+```
+
+**Kurallar:** API **durumsuzdur** ve **anahtar tutmaz**: imzayı cüzdan üretir, API ham işlemi düğüme iletir. Zincir doğrulaması düğümdedir, API ikinci kez doğrulamaz. PRIVATE içerik zaten şifreli yazıldığı için API'den geçen bayt düz metin değildir. PG ve Redis şimdilik kullanılmaz (hesap, oturum gibi ihtiyaç doğunca eklenir, o zaman Alembic ve `DATABASE_URL`).
+
+**Uç noktalar** (nginx `/api/` → `127.0.0.1:8210`, yol korunur):
+
+| Yöntem ve yol | Açıklama |
+|---|---|
+| `GET /api/health` | Canlılık (süreç ayakta, fkmd'den bağımsız). Dağıtım sağlık kontrolü bunu kullanır |
+| `GET /api/ready` | Hazırlık: fkmd yanıt veriyor mu (503 değilse) |
+| `GET /api/v1/chain/status` | Yükseklik, tip, fikir/UTXO sayısı, mempool, eş, sonraki blok ödülü |
+| `GET /api/v1/addresses/{adres}` | Bakiye ve harcanmamış çıktılar (`fkm1…` veya 64 hex) |
+| `GET /api/v1/ideas/{id}` | Fikrin sahibi ve güncel çıktısı (64 hex kimlik) |
+| `GET /api/v1/ideas/{id}/content` | Not ve içerik (hex; PRIVATE'ta şifreli), görsel var mı ve boyutu |
+| `GET /api/v1/ideas/{id}/image` | Görsel baytı (yalnızca PUBLIC veya REVEAL edilmiş; PRIVATE'ta 400). Tür dosya imzasından (WebP/PNG/JPEG), `nosniff` |
+| `GET /api/v1/mempool` | Bekleyen işlem kimlikleri |
+| `POST /api/v1/transactions` | Gövde `{"raw_hex": "…"}` imzalı ham işlem. 202 ve `txid`; kural ihlalinde 422 |
+
+Hata gövdesi `{"error": "…"}`; 400 geçersiz girdi, 404 yok, 422 işlem reddedildi, 429 hız sınırı, 503 düğüm yok. Üretimde `/api/docs` kapalıdır (`ENVIRONMENT=production`).
+
+**Güvenlik:** nginx `limit_req` (genel 20 r/s, işlem 2 r/s) ve uygulama içi belirteç kovası (okuma 10/s patlama 40, yazma 0,5/s patlama 5; tek worker); `client_max_body_size` genelde 16k, yalnızca `/api/v1/transactions` için 2400k; `X-Forwarded-For` nginx'in gördüğü gerçek IP'dir. fkmd RPC yalnızca `127.0.0.1` dinler ve internete açılmaz.
+
+**Geliştirme ve test:** `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pytest && .venv/bin/ruff check .` (ağ gerektirmez, fkmd sahtedir). Ayrı bir deploy sonrası duman testi: `curl https://fikrimdir.com/api/v1/chain/status`.
+
+**Henüz yok (🔲):** blok/işlem gezgini (ham bloğu ayrıştırma), WebSocket/SSE yenilemesi, hesap/oturum, kanıt paketi indirme, OTS çıpası.

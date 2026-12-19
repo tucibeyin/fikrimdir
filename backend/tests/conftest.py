@@ -1,0 +1,76 @@
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from app.config import Settings
+from app.domain.errors import NotFoundError, TransactionRejectedError
+from app.domain.models import Address, ChainStatus, Idea, IdeaInfo, IdeaPayload, Mempool, Output, TxAccepted
+
+H = "ab" * 32
+OWNER = "cd" * 32
+ADDR = "fkm1" + "q" * 40
+WEBP = b"RIFF\x04\x00\x00\x00WEBPVP8 "
+
+
+def info(mode: str = "public") -> IdeaInfo:
+    return IdeaInfo(id=H, mode=mode, revealed=False, content_hash=H, content_tx=H, content_out=0, content_height=3,
+                    wrapped_key="00" * 104)
+
+
+class FakeGateway:
+    """Zincir düğümü yerine geçen sahte; testlerde ağ kullanılmaz."""
+
+    def __init__(self) -> None:
+        self.available = True
+        self.payload = IdeaPayload(mode="public", revealed=False, wrapped_key="00", content_hash=H,
+                                   note=b"not", content=b"icerik", image=WEBP)
+        self.submitted: list[str] = []
+
+    async def status(self) -> ChainStatus:
+        from app.domain.errors import ChainUnavailableError
+
+        if not self.available:
+            raise ChainUnavailableError("kapalı")
+        return ChainStatus(height=5, tip=H, ideas=1, utxos=2, mempool=0, peers=2, mining=False, subsidy=5_000_000_000)
+
+    async def address(self, address: str) -> Address:
+        return Address(balance=7, outputs=[Output(tx=H, idx=0, value=7, born=1, coinbase=True, idea=info())])
+
+    async def idea(self, idea_id: str) -> Idea:
+        if idea_id != H:
+            raise NotFoundError("fikir yok")
+        return Idea(owner=OWNER, output=Output(tx=H, idx=1, value=0, born=3, coinbase=False, idea=info()))
+
+    async def idea_payload(self, idea_id: str) -> IdeaPayload:
+        if idea_id != H:
+            raise NotFoundError("fikir yok")
+        return self.payload
+
+    async def submit_tx(self, raw_hex: str) -> TxAccepted:
+        if raw_hex == "dead":
+            raise TransactionRejectedError("girdi harcanmış")
+        self.submitted.append(raw_hex)
+        return TxAccepted(txid=H)
+
+    async def mempool(self) -> Mempool:
+        return Mempool(count=1, txs=[H])
+
+
+@pytest.fixture
+def gateway() -> FakeGateway:
+    return FakeGateway()
+
+
+@pytest.fixture
+def make_client(gateway):
+    from app.main import create_app
+
+    def _make(**overrides) -> AsyncClient:
+        app = create_app(Settings(**{"environment": "test", **overrides}), gateway=gateway)
+        return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+    return _make
+
+
+@pytest.fixture
+def client(make_client) -> AsyncClient:
+    return make_client()
