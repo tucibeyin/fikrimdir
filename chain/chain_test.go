@@ -727,3 +727,16 @@ func TestVectors(t *testing.T) {
 		}
 	}
 }
+
+func TestMainnetParamsReady(t *testing.T) {
+	p, ok := MainnetParams()
+	if !ok {
+		t.Fatal("mainnet hazır olmalı")
+	}
+	if len(p.GenesisMessage) == 0 || len(p.GenesisMessage) > 256 {
+		t.Fatalf("genesis mesajı boyutu %d", len(p.GenesisMessage))
+	}
+	if p.Genesis().Header.ID() != p.Genesis().Header.ID() {
+		t.Fatal("genesis kimliği kararsız")
+	}
+}

@@ -25,7 +25,7 @@ fikrimdir, kullanıcıların fikirlerini paylaştığı ve fikirlerin **blockcha
 | **nodeDE** | 10.10.0.21 | 31.56.7.48 | Almanya | 3 vCPU, 3.8 GB RAM, 59 GB disk | Ön yüz ve uygulama (Cloudflare'ın baktığı tek origin) |
 | **node102** | 10.10.0.102 | 195.206.234.5 | DELUXHOST NL | 2 vCPU, 2.9 GB RAM, 1 TB HDD (`/mnt/data`) | Veri deposu: görseller, zincir tanığı, tier-1 yedek |
 | **node2** | 10.10.0.2 | 135.125.223.43 | OVH Saarbrücken | 8 çekirdek, 31 GB RAM, 2×3.6 TB HDD RAID-1 | Tier-2 offsite yedek (teqlif'in prod node'u, paylaşımlı) |
-| **nodeL** | 10.10.0.104 ✅ | 5.181.177.32 | nodeDE/node102 ile aynı sağlayıcı | 3 vCPU Xeon Gold 6122, 4 GB RAM + 2 GB swap, 59 GB NVMe, Debian 13, KVM | **Madenci / veri işleme (compute node'u)**: yalnızca CPU, dışarı bağlanır, port açmaz (§6.10). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
+| **nodeD** | 10.10.0.104 ✅ | 5.181.177.32 | nodeDE/node102 ile aynı sağlayıcı | 3 vCPU Xeon Gold 6122, 4 GB RAM + 2 GB swap, 59 GB NVMe, Debian 13, KVM | **Madenci / veri işleme (compute node'u)**: yalnızca CPU, dışarı bağlanır, port açmaz (§6.10). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | 10.10.0.99 | 94.16.105.135 | Netcup | — | Prometheus, Loki, Uptime Kuma |
 | 2gAI | — | — | — | — | WG üzerinden node'lara erişen yönetim ajanı |
 
@@ -128,7 +128,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | Özet / imza | SHA-256 (alan ayrımlı etiketler) / Ed25519 (katı) |
 | Blok PoW | **Argon2id** (t=1, m=16 MiB, p=1, tuz `fikrimdir-pow-v1`), CPU ve bellek dostu |
 | Blok süresi / zorluk | 600 sn; 144 blokta bir, ×4/÷4 sınırlı; durma kuralı (12×600 sn → hedef 2× kolay) |
-| Başlangıç zorluğu | ≈ **63.000 hash/blok** (nodeL 3 vCPU ≈ 105 H/s); genesis'te sabitlenir, yeniden ayarlanır |
+| Başlangıç zorluğu | ≈ **63.000 hash/blok** (nodeD 3 vCPU ≈ 105 H/s); genesis'te sabitlenir, yeniden ayarlanır |
 | Blok gövdesi | **2 MiB** |
 | IDEA | birim 10⁸ tane; blok ödülü **50 IDEA**, her **210.000** blokta yarılanma; üst sınır **21 milyon**; ön madencilik yok (genesis'te coin yok) |
 | COINBASE olgunlaşma | **100 blok** |
@@ -247,7 +247,7 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | nodeDE | `fkmd` seed1 (herkese açık 7717, madencilik **kapalı**), site API, gezgin, web cüzdanı. RPC yalnızca localhost. |
 | node102 | `fkmd` seed2 (madencilik **kapalı**), WG IP'sinde dinler, zincir arşivi |
 | node2 | Zincir veri dizininin restic yedeği (mevcut B' kanalı) |
-| **nodeL** (3 vCPU, 4 GB RAM + 2 GB swap, 59 GB NVMe) | **Tek madenci (compute slave).** `fkmd -mine -miner <fkm1… ödül adresi>` (özel anahtar nodeL'de değildir, ödül adresi ayrı bir cüzdandadır). 7717'yi dinlemez, seed'lere WG üzerinden (`10.10.0.21:7717`, `10.10.0.102:7717`) giden bağlantı kurar. Anahtar, cüzdan ve secret tutmaz. Düşerse blok üretilmez, durma kuralı zorluğu kolaylaştırır ve seed'lerden biri geçici olarak madenciliğe alınabilir. |
+| **nodeD** (3 vCPU, 4 GB RAM + 2 GB swap, 59 GB NVMe) | **Tek madenci (compute slave).** `fkmd -mine -miner <fkm1… ödül adresi>` (özel anahtar nodeD'de değildir, ödül adresi ayrı bir cüzdandadır). 7717'yi dinlemez, seed'lere WG üzerinden (`10.10.0.21:7717`, `10.10.0.102:7717`) giden bağlantı kurar. Anahtar, cüzdan ve secret tutmaz. Düşerse blok üretilmez, durma kuralı zorluğu kolaylaştırır ve seed'lerden biri geçici olarak madenciliğe alınabilir. |
 
 `fikrimdir-ledger`, `fikrimdir-witness` ve ledger/witness anahtarları bu tasarımda **kullanılmaz** (tek yazıcı ve tanık kalktı, §13'te işaretli).
 
@@ -279,11 +279,11 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 - **Hafif istemci:** yalnızca başlıklar (92 bayt, günde ≈ 13 KB) ve Merkle yolu.
 - **Blok sınırı 2 MiB**, işlem ≤ ~1,1 MiB; en kötü durum büyümesi ≈ 105 GB/yıl (her blok dolu, her işlem ücret/hashcash öder), gerçekçi kullanımda birkaç GB/yıl.
 
-**Ölçülen değerler (nodeL, Xeon Gold 6122 1,8 GHz, 1 çekirdek, Go 1.24, 2026-12-18):**
+**Ölçülen değerler (nodeD, Xeon Gold 6122 1,8 GHz, 1 çekirdek, Go 1.24, 2026-12-18):**
 - Argon2id PoW (16 MiB): **≈ 28 ms/hash ≈ 35 hash/sn** (çekirdek başına).
 - İşlem hashcash 20 bit: **≈ 0,9 sn**. 22 bit ≈ 3–4 sn.
 - İlk zorluk: 3 vCPU ≈ 105 hash/sn × 600 sn ≈ **63.000 hash** → mainnet `GenesisBits = 2²⁵⁶/63000` (🔲 lansman günü yeniden ölçülür).
-- Tüm testler (`go test -race`) nodeL'de geçti. Test vektörleri `chain/testdata/vectors.json`.
+- Tüm testler (`go test -race`) nodeD'de geçti. Test vektörleri `chain/testdata/vectors.json`.
 
 ### 6.11 Uygulama planı (Go)
 
@@ -296,7 +296,7 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
 | 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
 
-**Durum (2026-12):** UTXO/IDEA zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeL'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). Seed'ler testnet'te; yeni biçim yayına alınacak. Tarayıcı (WASM) cüzdanı, OTS çıpa işi ve mainnet genesis yok.
+**Durum (2026-12):** UTXO/IDEA zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeD'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). Seed'ler testnet'te; yeni biçim yayına alınacak. Tarayıcı (WASM) cüzdanı, OTS çıpa işi ve mainnet genesis yok.
 
 **Boyut (kaba):** işlem ≈ 100–200 B çerçeve + not + içerik + görsel; ortalama 2 KB metin + 300 KB görselle 10.000 fikir ≈ 3 GB. Büyümeyi hashcash/ücret ve 2 MiB blok sınırı kısıtlar.
 

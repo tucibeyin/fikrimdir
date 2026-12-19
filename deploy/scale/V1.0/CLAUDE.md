@@ -20,7 +20,7 @@ deploy/scale/V1.0/
 ├── nodeDE/              ← systemd unit'leri, env/redis şablonları, tier-2 yedek scripti
 ├── node102/             ← tier-2 yedek unit'leri (blob ve witness kullanılmaz)
 ├── node2/               ← offsite rest-server ve bakım unit'leri
-├── (repo kökü) chain/   ← Go zincir kütüphanesi (spec §6; testler: `go test ./...`, nodeL'de çalıştırılır)
+├── (repo kökü) chain/   ← Go zincir kütüphanesi (spec §6; testler: `go test ./...`, nodeD'de çalıştırılır)
 ├── scripts/             ← bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local, gen_secrets_local, push_secrets_local (hepsi varsayılan DRY-RUN)
 └── fikrimdir-restart.sh, nginx-fikrimdir.conf
 ```
@@ -42,7 +42,7 @@ Mimari bir karar değiştiğinde **aynı değişiklikte** `01_architecture.md` v
 | nodeDE | `ssh nodeDE` | 10.10.0.21 | Ön yüz ve uygulama (nginx, FastAPI, PG, Redis, ledger, worker) |
 | node102 | `ssh node102` | 10.10.0.102 | Görseller, zincir tanığı, tier-1 yedek |
 | node2 | `ssh node2` | 10.10.0.2 | Tier-2 offsite yedek (RAID-1). **teqlif prod node'u** |
-| nodeL | `ssh nodeL` | 10.10.0.104 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
+| nodeD | `ssh nodeD` | 10.10.0.104 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | `ssh nodeMonitor` | 10.10.0.99 | İzleme |
 
 **node101 teqlif'indir.** fikrimdir ile ilgisi yoktur, buna dokunulmaz.
@@ -133,4 +133,4 @@ Doküman ve commit mesajları **Türkçe**dir. Commit biçimi mevcut geçmiştek
 
 ## Bu Aşamada Henüz Uygulanmamış Olanlar
 
-**Canlıda (2026-12-18):** nginx izin listesi, nodeDE `bootstrap` (PG rolü/DB `fikrimdir`, `redis-fikrimdir`, unit'ler kurulu ama enable değil), WG mesh (nodeDE, node102, node2), node2 offsite rest-server, node102 klonu. **Henüz yok:** yeni UTXO/IDEA zincirinin (v0.2) canlıya alınmış sürümü (seed'lerdeki `fkmd` eski biçimdir, yeniden dağıtılacak), mainnet genesis, nodeL madencisi, site API (`backend/`), çıpa işi, `/api` nginx proxy bloğu. Protokol spesifikasyonu v0.2 taslaktır (`01_architecture.md` §6), kararlar §12'dedir. Uygulama sırası ve durum §13'tedir.
+**Canlıda (2026-12-18):** nginx izin listesi, nodeDE `bootstrap` (PG rolü/DB `fikrimdir`, `redis-fikrimdir`, unit'ler kurulu ama enable değil), WG mesh (nodeDE, node102, node2), node2 offsite rest-server, node102 klonu. **Henüz yok:** yeni UTXO/IDEA zincirinin (v0.2) canlıya alınmış sürümü (seed'lerdeki `fkmd` eski biçimdir, yeniden dağıtılacak), mainnet genesis, nodeD madencisi, site API (`backend/`), çıpa işi, `/api` nginx proxy bloğu. Protokol spesifikasyonu v0.2 taslaktır (`01_architecture.md` §6), kararlar §12'dedir. Uygulama sırası ve durum §13'tedir.

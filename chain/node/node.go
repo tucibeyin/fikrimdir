@@ -21,7 +21,7 @@ var netOnce sync.Once // chain.Network süreç geneli global; ilk düğüm belir
 type Config struct {
 	Params     *chain.Params
 	DataDir    string
-	Listen     string   // "" = dinleme yok (örn. madenci nodeL)
+	Listen     string   // "" = dinleme yok (örn. madenci nodeD)
 	Seeds      []string // host:port
 	Mine       bool
 	Logf       func(string, ...any)

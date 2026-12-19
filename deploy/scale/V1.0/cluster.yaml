@@ -50,12 +50,12 @@ nodes:
       rest:  {unit: fikrimdir-offsite-rest, listen: "10.10.0.2:8200 (B', WG IP)", append_only: true, user: fikrimdir}
       maint: {unit: fikrimdir-offsite-maint, schedule: "Sun 05:15 UTC", prune_tags: [pg, config], never_prune: [chain, media]}
     clients: [nodeDE, node102]   # WG üzerinden, ufw insert: yalnız 8200/tcp
-  nodeL:
+  nodeD:
     role: miner-compute          # yalnızca madencilik; node102/nodeDE'de madencilik kapalı
     status: wg-ready             # 3 vCPU / 4 GB + 2 GB swap / 60 GB; fkmd mainnet'e kadar yok
     wg_ip: 10.10.0.104
     public_ip: 5.181.177.32
-    ssh: {alias: nodeL, user: tucibeyin, key: "~/.ssh/nodeL"}
+    ssh: {alias: nodeD, user: tucibeyin, key: "~/.ssh/nodeD"}
     layout: /project/fikrimdir/{data,config,logs}   # node1/node2 düzeni
     services:
       fkmd: {unit: fkmd, mining: true, p2p_listen: null, connects_to: ["10.10.0.21:7717", "10.10.0.102:7717"], rpc_listen: "127.0.0.1:7718"}
@@ -123,12 +123,12 @@ backup:   # mevcut, nodeDE-backup.timer (projects.conf)
       rest:  {unit: fikrimdir-offsite-rest, listen: "10.10.0.2:8200 (B', WG IP)", append_only: true, user: fikrimdir}
       maint: {unit: fikrimdir-offsite-maint, schedule: "Sun 05:15 UTC", prune_tags: [pg, config], never_prune: [chain, media]}
     clients: [nodeDE, node102]   # WG üzerinden, ufw insert: yalnız 8200/tcp
-  nodeL:
+  nodeD:
     role: miner-compute          # yalnızca madencilik; node102/nodeDE'de madencilik kapalı
     status: wg-ready             # 3 vCPU / 4 GB + 2 GB swap / 60 GB; fkmd mainnet'e kadar yok
     wg_ip: 10.10.0.104
     public_ip: 5.181.177.32
-    ssh: {alias: nodeL, user: tucibeyin, key: "~/.ssh/nodeL"}
+    ssh: {alias: nodeD, user: tucibeyin, key: "~/.ssh/nodeD"}
     layout: /project/fikrimdir/{data,config,logs}   # node1/node2 düzeni
     services:
       fkmd: {unit: fkmd, mining: true, p2p_listen: null, connects_to: ["10.10.0.21:7717", "10.10.0.102:7717"], rpc_listen: "127.0.0.1:7718"}
