@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -129,5 +131,37 @@ func TestRPCContentAndMedia(t *testing.T) {
 	}
 	if code, _, _ := get("/media/zz/image"); code != 400 {
 		t.Fatalf("geçersiz kimlik 400 olmalı: %d", code)
+	}
+}
+
+// /snapshot: çalışan düğümden alınan kopya açılabilir ve zincir bloklarını içerir.
+func TestRPCSnapshotOpens(t *testing.T) {
+	m := mk(t, t.TempDir(), "", nil, true)
+	defer m.Stop()
+	waitFor(t, "ilk blok", func() bool { return m.Chain.Height() >= 1 })
+	srv := httptest.NewServer(m.RPCHandler())
+	defer srv.Close()
+	r, err := http.Get(srv.URL + "/snapshot")
+	if err != nil || r.StatusCode != 200 {
+		t.Fatal("snapshot alınamadı", err)
+	}
+	defer r.Body.Close()
+	path := filepath.Join(t.TempDir(), "snap.db")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.Copy(f, r.Body); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	st, err := OpenStore(path)
+	if err != nil {
+		t.Fatal("kopya açılamadı:", err)
+	}
+	defer st.Close()
+	n := 0
+	if err := st.LoadMain(func(*chain.Block) error { n++; return nil }); err != nil || n < 1 {
+		t.Fatalf("kopyada blok yok: %d %v", n, err)
 	}
 }

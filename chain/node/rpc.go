@@ -48,6 +48,13 @@ func (n *Node) RPCHandler() http.Handler {
 		}
 		return m
 	}
+	// /snapshot: yedek için tutarlı veritabanı kopyası (yalnızca yerel RPC; düğüm çalışırken alınır)
+	mux.HandleFunc("/snapshot", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		if err := n.Store.Snapshot(w); err != nil {
+			n.logf("snapshot: %v", err)
+		}
+	})
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
 		id, h := n.Chain.Tip()
 		js(w, map[string]any{"height": h, "tip": hx(id[:]), "ideas": n.Chain.IdeaCount(), "utxos": n.Chain.UTXOCount(),

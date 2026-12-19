@@ -4,6 +4,7 @@ package node
 import (
 	"encoding/binary"
 	"errors"
+	"io"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -41,6 +42,11 @@ func OpenStore(path string) (*Store, error) {
 }
 
 func (s *Store) Close() error { return s.db.Close() }
+
+// Snapshot, veritabanının tutarlı bir kopyasını w'ya yazar (bbolt okuma işlemi; yazmayı engellemez, düğümü durdurmaz).
+func (s *Store) Snapshot(w io.Writer) error {
+	return s.db.View(func(tx *bolt.Tx) error { _, err := tx.WriteTo(w); return err })
+}
 
 func hkey(h uint32) []byte { k := make([]byte, 4); binary.BigEndian.PutUint32(k, h); return k }
 
