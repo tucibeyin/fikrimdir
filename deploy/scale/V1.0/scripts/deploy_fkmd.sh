@@ -9,7 +9,7 @@ source "$(dirname "$0")/_common.sh"
 parse_apply "$@"
 BIN='~/chain-dev/bin/fkmd'
 UNIT="$(dirname "$0")/../systemd/fkmd.service"
-NET=testnet
+NET=${NET:-testnet}   # mainnet için: NET=mainnet deploy_fkmd.sh --apply
 
 probe() { # nodeMonitor erişim probu (WG 10.10.0.99:3100) bir node üzerinden
   ssh "$1" 'timeout 5 bash -c "</dev/tcp/10.10.0.99/3100"' 2>/dev/null && echo ok || echo FAIL

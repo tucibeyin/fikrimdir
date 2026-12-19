@@ -2,6 +2,7 @@ package chain
 
 import (
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"math/big"
 
@@ -278,9 +279,18 @@ func (p *Params) StallBits(expected uint32, parentTime, t uint64) uint32 {
 	return BigToCompact(tg)
 }
 
-// MainnetParams, mainnet sabitleridir. Ready=false iken düğüm mainnet'i başlatmayı reddeder:
-// GenesisTime, GenesisMessage ve Bitcoin referansı lansman gününde belirlenir (spec §6.5), GenesisBits ölçümden (§6.12).
+// MainnetParams, mainnet sabitleridir (değerler mainnet.go'dadır). GenesisTime == 0 iken Ready=false:
+// düğüm mainnet'i başlatmayı reddeder. Lansmanda yalnızca mainnet.go değiştirilir (spec §6.5).
 func MainnetParams() (*Params, bool) {
-	t := new(big.Int).Div(two256, big.NewInt(63000)) // ≈ 63.000 hash/blok (nodeL 3 vCPU ≈ 105 H/s × 600 sn)
-	return &Params{Magic: [4]byte{'F', 'K', 'M', 'D'}, GenesisBits: BigToCompact(t), GenesisMessage: "TODO-lansman-gunu"}, false
+	t := new(big.Int).Div(two256, big.NewInt(mainnetHashesPerBlock))
+	p := &Params{Magic: [4]byte{'F', 'K', 'M', 'D'}, GenesisBits: BigToCompact(t), GenesisTime: mainnetGenesisTime,
+		GenesisMessage: mainnetGenesisMessage, GenesisBTCHeight: mainnetBTCHeight}
+	if mainnetBTCHash != "" {
+		b, err := hex.DecodeString(mainnetBTCHash)
+		if err != nil || len(b) != 32 {
+			return p, false
+		}
+		copy(p.GenesisBTCHash[:], b)
+	}
+	return p, mainnetGenesisTime != 0 && mainnetBTCHash != "" && mainnetGenesisMessage != ""
 }
