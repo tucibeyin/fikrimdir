@@ -44,7 +44,7 @@ async function refresh() {
     const rows = $("coins"); rows.replaceChildren();
     for (const c of b.coins) {
       const tr = el("tr"); tr.append(el("td", c.value), el("td", c.mode ? (c.mode + (c.revealed ? " (açıldı)" : "")) : "—"),
-        el("td", c.idea_id || "", "mono"), el("td", c.coinbase ? "ödül" : ""));
+        el("td", c.idea_id || "", "mono"), el("td", c.idea_id ? String(c.counter || 0) : ""), el("td", c.coinbase ? "ödül" : ""));
       if (c.idea_id) tr.onclick = () => { $("i-id").value = c.idea_id; };
       rows.append(tr);
     }

@@ -130,6 +130,7 @@ type coinJSON struct {
 	IdeaID   string `json:"idea_id,omitempty"`
 	Mode     string `json:"mode,omitempty"`
 	Revealed bool   `json:"revealed,omitempty"`
+	Counter  uint64 `json:"counter,omitempty"`
 }
 
 func main() {
@@ -184,7 +185,7 @@ func main() {
 				j := coinJSON{Tx: hex.EncodeToString(c.Out.Tx[:]), Idx: c.Out.Idx, Value: wallet.FormatHayal(c.Value), Key: c.Key,
 					Address: wallet.Address(w.Pub(c.Key)), Coinbase: c.Coinbase}
 				if c.Idea != nil {
-					j.IdeaID, j.Revealed = c.Idea.ID, c.Idea.Revealed
+					j.IdeaID, j.Revealed, j.Counter = c.Idea.ID, c.Idea.Revealed, c.Idea.Counter
 					j.Mode = map[uint8]string{chain.ModePublic: "public", chain.ModePrivate: "private"}[c.Idea.Mode]
 				}
 				list = append(list, j)
