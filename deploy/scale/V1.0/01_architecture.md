@@ -626,6 +626,8 @@ Hata gövdesi `{"error": "…"}`; 400 geçersiz girdi, 404 yok, 422 işlem redde
 
 **Geliştirme ve test:** `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pytest && .venv/bin/ruff check .` (ağ gerektirmez, fkmd sahtedir). Ayrı bir deploy sonrası duman testi: `curl https://fikrimdir.com/api/v1/chain/status`.
 
+**Ana sayfa (✅ 2026-12-19):** `frontend/index.html` IDEA zinciri vizyonuna göre yeniden yazıldı (e-patent, plan/fiyat ve ölü yasal bağlantılar kaldırıldı; canlı sayaçlar `/api/v1/chain/status`'tan). Dil kuralı: "kayıtlı sahiplik ve zaman kaydı", yasal koruma iddiası yok. Planlanan özellikler (çıpa, tarayıcı cüzdanı) "planlanıyor" olarak etiketlenir.
+
 **Gezgin (✅):** `frontend/explorer.html` (`/explorer.html`) `/api/v1` uçlarını kullanır: durum, son bloklar, adres sorgusu. Düz HTML/JS, bağımlılık yok, veri `textContent` ile yazılır (XSS yok). Blok özeti `fkmd` RPC'sinin `/block/<yükseklik|kimlik>` ucundan gelir (Go'da ayrıştırılır, Python ham blok biçimini bilmez).
 
 **Henüz yok (🔲):** işlem kimliğiyle arama (işlem indeksi yok, bilinçli), WebSocket/SSE yenilemesi, hesap/oturum, kanıt paketi indirme, OTS çıpası.
