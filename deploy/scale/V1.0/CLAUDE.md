@@ -131,7 +131,7 @@ Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_a
 
 ## Görsel Kuralları
 
-Fikir başına en çok 1 görsel (veya ≈15 sn WebM klip, aynı alan) ve 1 ses, işlemin içinde. Konsensüs yalnızca uzunluğa bakar (görsel ≤ 1 MiB, ses ≤ 256 KiB). Ses cüzdanda Ogg/Opus veya WAV olmalıdır; tarayıcı sesi otomatik çalmaz. **Dönüştürme istemcide yapılır:** 1080p WebP önerilir (tipik 100–400 KB), EXIF silinir. Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
+Fikir başına en çok 1 görsel (veya ≈1 dk WebM klip, aynı alan) ve 1 ses, işlemin içinde. Konsensüs yalnızca uzunluğa bakar (görsel/klip ≤ 12 MiB, ses ≤ 1 MiB). Ses cüzdanda Ogg/Opus veya WAV olmalıdır; tarayıcı sesi otomatik çalmaz. **Dönüştürme istemcide yapılır:** 1080p WebP önerilir (tipik 100–400 KB), EXIF silinir. Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
 
 ---
 

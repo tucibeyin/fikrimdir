@@ -103,16 +103,16 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 
 ---
 
-## 6. Zincir Protokolü (IDEA zinciri, taslak v0.2)
+## 6. Zincir Protokolü (fikrimdir zinciri, v2)
 
-**Vizyon:** Patent ile fikri buluşturan, BTC'ye benzeyen bir yapı. **IDEA**, zincirin yerel coinidir (madenci ödülü ve ücret birimi, piyasada değerini kendisi bulur). **Fikir** (A4 metin + 1080p görsel) bir IDEA çıktısının üzerinde taşınan "değerli kağıt"tır (Bitcoin Ordinals'ın yerel zincirdeki karşılığı): fikir, onu taşıyan çıktıyla birlikte el değiştirir. Zaman damgalı **öncelik kaydı** zincirde herkesçe doğrulanır; içeriğin gizli mi açık mı olacağına sahibi karar verir.
+**Vizyon:** Patent ile fikri buluşturan, BTC'ye benzeyen bir yapı. **HAYAL**, zincirin yerel coinidir (madenci ödülü ve ücret birimi, piyasada değerini kendisi bulur). **Fikir** (A4 metin + ≈1 dk ses + ≈1 dk 1080p görüntü; ayrıca başka fikirlere `refs` ile bağlanabilir: film, dizi, derleme) bir HAYAL çıktısının üzerinde taşınan "değerli kağıt"tır (Bitcoin Ordinals'ın yerel zincirdeki karşılığı): fikir, onu taşıyan çıktıyla birlikte el değiştirir. Zaman damgalı **öncelik kaydı** zincirde herkesçe doğrulanır; içeriğin gizli mi açık mı olacağına sahibi karar verir.
 
 **Karar:** Zincir izinsiz (permissionless), dağınık, PoW tabanlı, **UTXO modelli** bir defterdir. fikrimdir.com bu ağın ilk node'u, ilk madencisi, web cüzdanı ve gezginidir; ağın sahibi değildir. Kullanıcı isterse kendi bilgisayarında node, cüzdan ve madenci çalıştırır. Uygulama dili **Go** (tek çalıştırılabilir dosya), site tarafı FastAPI. Fork yerine sıfırdan yazıldı: güvenlik koddan değil hash gücünden gelir, fork bunu taşımaz ve veri yapımız (metin, private şifreleme, görsel) konsensüs katmanını zaten değiştirir.
 
 **Dürüst sınırlar:**
-- **Küçük ağda PoW zayıftır:** birkaç madenci varsa biri çoğunluğu alıp geçmişi yeniden yazabilir; IDEA değer kazandıkça çifte harcama riski gerçekleşir. Önlemler: 144 bloktan derin reorg reddi ve günlük **Bitcoin çıpası** (§6.9), alıcılar için 6+ onay beklemek. Çıpasız zincir tek başına güçlü zaman kanıtı sayılmaz.
+- **Küçük ağda PoW zayıftır:** birkaç madenci varsa biri çoğunluğu alıp geçmişi yeniden yazabilir; HAYAL değer kazandıkça çifte harcama riski gerçekleşir. Önlemler: 144 bloktan derin reorg reddi ve günlük **Bitcoin çıpası** (§6.9), alıcılar için 6+ onay beklemek. Çıpasız zincir tek başına güçlü zaman kanıtı sayılmaz.
 - **Zaman:** blok zamanı madenci beyanıdır (BTC'deki gibi gevşek). Güçlü zaman kanıtı Bitcoin çıpasından gelir.
-- **IDEA'nın değeri garanti değildir:** piyasa belirler. Kullanıcı coine değer yazmaz, protokol hiçbir beyana (USD dahil) güvenmez.
+- **HAYAL'nın değeri garanti değildir:** piyasa belirler. Kullanıcı coine değer yazmaz, protokol hiçbir beyana (USD dahil) güvenmez.
 - **Gizlilik varsayılan, seçimli:** her fikir sürümü **PRIVATE** (şifreli, varsayılan) veya **PUBLIC** yazılır. PRIVATE'ta zincirde yalnızca şifreli veri, taahhüt ve sahibine sarılı anahtar vardır. Açık not isteğe bağlıdır. `REVEAL` ile kalıcı açıklanır.
 - **Kalıcılık:** yazılan metin ve görsel zincirde kalıcıdır, kaldırma uygulanmaz. Ayrı blob deposu yoktur, görsel işlemin içindedir.
 - **Fikir kıt değildir:** devirden sonra satıcı fikri bilmeye devam eder. Devredilen şey **zincirdeki kayıtlı hak ve öncelik tarihidir**; yasal patent, telif veya mülkiyet devri değildir ("zincirde kayıtlı sahip").
@@ -127,14 +127,16 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | Blok PoW | **Argon2id** (t=1, m=16 MiB, p=1, tuz `fikrimdir-pow-v1`), CPU ve bellek dostu |
 | Blok süresi / zorluk | 600 sn; 144 blokta bir, ×4/÷4 sınırlı; durma kuralı (12×600 sn → hedef 2× kolay) |
 | Başlangıç zorluğu | ≈ **63.000 hash/blok** (nodeD 3 vCPU ≈ 105 H/s); genesis'te sabitlenir, yeniden ayarlanır |
-| Blok gövdesi | **2 MiB** |
+| Blok gövdesi | **16 MiB** (uyarlanabilir sınır önerisi: medyan×2, taban 16 MiB, tavan 128 MiB; henüz uygulanmadı) |
 | HAYAL | birim 10⁸ tane; blok ödülü **47.500 HAYAL**, her **210.000** blokta yarılanma (blok ödülüyle çıkan 19,95 milyar); **kurucu payı 1,05 milyar (%5)** genesis'te dört kilitli çıktı (her biri 262,5 milyon; 52.500, 105.000, 157.500 ve 210.000. blokta harcanabilir; adres genesis özetine girer); üst sınır **21 milyar HAYAL** |
 | COINBASE olgunlaşma | **100 blok** |
 | Metin | **≤ 10 KiB** düz UTF-8 (tam dolu A4, 8 pt monospace); PRIVATE'ta +72 bayt. Açık not ≤ 512 bayt |
-| Görsel | **≤ 1 MiB ham bayt** (PRIVATE'ta şifreli +40 dahil); zincir görselin ne olduğuna bakmaz, çözmez. 1080p WebP/JPEG önerisi cüzdan/site katmanındadır. Cüzdan düzeyinde bu alan bir **görüntü** (WebP/JPEG/PNG/GIF) veya ≈15 sn'lik bir **WebM klip** (VP9/AV1 + Opus) taşır |
-| Ses | isteğe bağlı, **≤ 256 KiB ham bayt** (PRIVATE'ta +40 dahil); zincir biçime bakmaz. Cüzdan yalnız **Ogg/Opus** (önerilen, ≈ 16 kbps mono ile ~2 dk) ve **WAV** (en ilkel) kabul eder |
-| İşlem sınırı | ≤ 1 MiB + 256 KiB + 96 KiB, ≤ 128 girdi, ≤ 64 çıktı, COINBASE mesajı ≤ 256 bayt |
-| Spam kuralı | **Hashcash VEYA ücret**: işlem boyutuna göre 20/22/23/24 bit (≤16 KiB / ≤128 KiB / ≤512 KiB / daha büyük) ya da ücret ≥ 1 tane × bayt. Biri yeter; böylece IDEA'sı olmayan yeni kullanıcı da yazabilir |
+| Görsel / klip | **≤ 12 MiB ham bayt** (PRIVATE'ta şifreli +40 dahil); zincir ne olduğuna bakmaz, çözmez. Cüzdan düzeyinde bu alan bir **görüntü** (WebP/JPEG/PNG/GIF) veya ≈1 dk'lık **WebM klip** (AV1/VP9 + Opus) taşır |
+| Ses | isteğe bağlı, **≤ 1 MiB ham bayt** (≈1 dk kaliteli Opus; PRIVATE'ta +40 dahil); zincir biçime bakmaz. Cüzdan yalnız **Ogg/Opus** ve **WAV** kabul eder |
+| Başvurular (`refs`) | NEW/UPDATE kaydında en çok **16** mevcut fikir kimliği; yinelenen, sıfır, kendine ve zincirde olmayan fikre başvuru geçersizdir (bir film/dizi, birçok fikrin bileşimi olabilir) |
+| Zincir sayacı | Her fikirde `counter` (uint64): NEW'de 0; KEEP/UPDATE/REVEAL ile konsensüs tarafından +1 (doyar). Kullanıcı yazamaz; görüntüleme/dinleme sayılmaz |
+| İşlem sınırı | ≤ 12 MiB + 1 MiB + 96 KiB, ≤ 128 girdi, ≤ 64 çıktı, COINBASE mesajı ≤ 256 bayt |
+| Spam kuralı | ≤ 64 KiB işlem: **Hashcash VEYA ücret** (boyuta göre 20–24 bit, ya da ücret ≥ 1 tane × bayt); **64 KiB üstü işlem yalnız ücretle** (hashcash yetmez). Küçük fikir HAYAL'siz yazılabilir, ses/video bayta göre ücret öder |
 | Onay | 1 = bloğa girdi, **6 = kesin** (devir ve ödeme için önerilen) |
 | Reorg politikası | 144 bloktan derin reorg reddedilir (node politikası) |
 
@@ -153,9 +155,9 @@ tx:
 
 kayıt (rec_kind):
   0 yok
-  1 NEW    : mode u8 | content_hash 32 | wrapped_key 104 | note_len u16 | content_len u32 | image_len u32 | audio_len u32 | not‖içerik‖görsel‖ses
+  1 NEW    : mode u8 | content_hash 32 | wrapped_key 104 | note_len u16 | content_len u32 | image_len u32 | audio_len u32 | n_refs u8 | refs 32×n | not‖içerik‖görsel‖ses
   2 KEEP   : idea_id 32 | wrapped_key 104
-  3 UPDATE : idea_id 32 | mode u8 | content_hash 32 | wrapped_key 104 | note_len | content_len | image_len | audio_len | not‖içerik‖görsel‖ses
+  3 UPDATE : idea_id 32 | mode u8 | content_hash 32 | wrapped_key 104 | note_len | content_len | image_len | audio_len | n_refs u8 | refs 32×n | not‖içerik‖görsel‖ses
   4 REVEAL : idea_id 32 | note_len u16 | content_len u32 | not‖K(32)‖salt(32)‖metin
 
 txid      = H("FKM-TX-1", gövde)                 # gövde: nonce ve imzalar hariç
@@ -176,15 +178,15 @@ idea_id   = H("FKM-IDEA-1", txid || çıktı_idx)   # NEW çıktısında türeti
 
 **Doğrulama kuralları**
 1. **Girdiler:** her girdi var ve harcanmamış olmalı (çifte harcama = aynı çıktıyı iki kez harcama), COINBASE çıktıları 100 blok olgunlaşır, her girdi çıktının sahibi tarafından imzalanır. Aynı işlemde aynı girdi iki kez olamaz.
-2. **Değer:** Σçıktı ≤ Σgirdi; fark **ücrettir** (madenciye). Değeri 0 olan çıktı yalnızca fikir taşıyorsa geçerlidir. Her değer ≤ 21 milyon IDEA.
+2. **Değer:** Σçıktı ≤ Σgirdi; fark **ücrettir** (madenciye). Değeri 0 olan çıktı yalnızca fikir taşıyorsa geçerlidir. Her değer ≤ 21 milyon HAYAL.
 3. **Spam:** hashcash yeterli **veya** ücret ≥ `MinFee(boyut)`.
 4. **Fikir korunumu:** girdilerdeki her fikir tam bir çıktıda `KEEP`/`UPDATE`/`REVEAL` ile devam eder; bir fikir yok edilemez ve iki çıktıya bölünemez.
 5. **NEW:** içerik zorunlu; PUBLIC'te `content_hash = SHA256(content)`, UTF-8, `wrapped_key` sıfır; PRIVATE'ta `content_len ≥ 113`, `wrapped_key` sıfır değil. Aynı `idea_id` ikinci kez yaratılamaz (girdisiz işlemin tekrar oynatılmasını engeller).
 6. **KEEP:** içerik değişmez. Sahip aynıysa `wrapped_key` sıfır; sahip değişiyorsa PRIVATE'ta alıcı için `wrapped_key` zorunlu, PUBLIC'te sıfır.
 7. **UPDATE:** sahip değişmez; yeni sürüm içeriği (mod değiştirilebilir); görsel yeni sürümle birlikte belirtilir.
 8. **REVEAL:** yalnızca sahibin açıklanmamış PRIVATE fikri; düğüm `H("FKM-COMMIT-1", salt||metin) = content_hash` ve AEAD ile şifreli içeriğin `K` ile açıldığını doğrular. Başarılıysa `revealed` olur.
-9. **Serbest mint:** girdisiz işlem tek çıktıdan (değer 0, NEW) oluşur, çıktının sahibi imzalar, hashcash zorunludur (ücret 0). IDEA'sı olmayan kullanıcının yolu budur.
-10. **Atomik alışveriş:** bir işlem birden çok sahibin girdilerini birleştirebilir (satıcının fikir çıktısı + alıcının IDEA çıktıları); her sahip kendi girdisini imzalar. Ya tüm işlem geçer ya hiçbiri: fikir devri ve ödeme aynı anda gerçekleşir (cüzdan akışı §6.7).
+9. **Serbest mint:** girdisiz işlem tek çıktıdan (değer 0, NEW) oluşur, çıktının sahibi imzalar, hashcash zorunludur (ücret 0). HAYAL'sı olmayan kullanıcının yolu budur.
+10. **Atomik alışveriş:** bir işlem birden çok sahibin girdilerini birleştirebilir (satıcının fikir çıktısı + alıcının HAYAL çıktıları); her sahip kendi girdisini imzalar. Ya tüm işlem geçer ya hiçbiri: fikir devri ve ödeme aynı anda gerçekleşir (cüzdan akışı §6.7).
 
 **Dürüst sınır (PRIVATE):** düğümler şifreli içeriğin taahhütle eşleştiğini doğrulayamaz. Alıcı devirden sonra K'yı açıp taahhüdü kontrol eder; cüzdan satıştan önce bunu otomatik doğrular.
 
@@ -224,16 +226,16 @@ merkle   = RFC 6962/9162: yaprak = Tx.Leaf (0x00 önekli), düğüm H(0x01||sol|
 
 ### 6.7 Cüzdan
 
-- **Anahtar:** Ed25519; **24 kelimelik BIP-39 kurtarma ifadesi**, SLIP-0010 türetme `m/7717'/0'/i'` (i = 0..19 taranır). Şifreleme için X25519 aynı anahtardan türetilir. İfade kaybolursa fikirler ve IDEA kurtarılamaz.
+- **Anahtar:** Ed25519; **24 kelimelik BIP-39 kurtarma ifadesi**, SLIP-0010 türetme `m/7717'/0'/i'` (i = 0..19 taranır). Şifreleme için X25519 aynı anahtardan türetilir. İfade kaybolursa fikirler ve HAYAL kurtarılamaz.
 - **Adres:** Bech32m, ön ek `fkm` (kontrol toplamı dahil). **Anahtar dosyası:** parolayla Argon2id + XChaCha20-Poly1305.
 - **Kurtarma zincirden:** fikrin güncel `wrapped_key`'i çıktıda durur, şifreli içerik zincirdedir. 24 kelimeyle node'a sorulup (`/owner/<adres>`) tüm bakiye ve fikirler bulunur; dosya kaybolsa bile hiçbir şey kaybolmaz.
-- **İşlemler (`fkm`):** `mint` (ücret verilmezse girdisiz + hashcash, IDEA gerekmez), `update`, `transfer` (fikir değeriyle birlikte gider), `reveal`, `pay`, `balance`, `list`, `show`. `-fee X` ücret koyar; ücret ≥ asgari ise hashcash çözülmez.
+- **İşlemler (`fkm`):** `mint` (ücret verilmezse girdisiz + hashcash, HAYAL gerekmez; 64 KiB üstü için `-fee` zorunlu), `update`, `transfer` (fikir değeriyle birlikte gider), `reveal`, `pay`, `balance`, `list`, `show`. `-fee X` ücret koyar; ücret ≥ asgari ise hashcash çözülmez.
 - **Atomik satış:** alıcı `swap-bid <fikir> <fiyat>` ile teklif üretir (kendi paralarını ve adresini koyar) → satıcı `swap-accept` ile işlemi kurar, kendi fikir girdisini imzalar (PRIVATE'ta anahtarı alıcıya sarar) → alıcı `swap-finish` ile işlemi kendi teklifine göre denetler (alıcı dışına fiyattan fazla ödeme yok, ücret teklifi aşmıyor, fikir alıcıya geliyor), kendi girdilerini imzalar ve yayar. Alıcı imzalamadan işlem geçerli olmaz; satıcı da ödenmeden fikri vermiş olmaz.
-- **Sınırlar:** cüzdan metni ≤ 10 KiB, görseli ≤ 1 MiB kontrol eder ve 1080p WebP/JPEG önerir (sıkıştırma kullanıcının aracıyla, örn. `cwebp`). Bayraklar komuttan sonra, konumsal argümanlardan önce yazılır.
+- **Sınırlar:** cüzdan metni ≤ 10 KiB, görsel/klibi ≤ 12 MiB, sesi ≤ 1 MiB kontrol eder ve 1080p WebP/AV1 önerir (sıkıştırma kullanıcının aracıyla, örn. `cwebp`). Bayraklar komuttan sonra, konumsal argümanlardan önce yazılır.
 
 ### 6.8 Görsel, klip ve ses
 
-Görsel **zincirdedir** (işlemin içinde, kayıt payload'ında); ayrı blob deposu yoktur, `image_sha256` alanı kaldırıldı. Konsensüs yalnızca uzunluğa (≤ 1 MiB) bakar, görseli çözmez (decoder saldırı yüzeyi yok). PRIVATE'ta görsel `K`'dan türetilen anahtarla şifrelenir; REVEAL sonrası herkes çözebilir. Biçim ve çözünürlük (1080p, WebP/JPEG) cüzdan ve site politikasıdır. **Klip:** görsel alanı (≤ 1 MiB) cüzdan düzeyinde kısa bir WebM de taşıyabilir; konsensüs değişmez. Sığma hesabı: 1 MiB ≈ 15 sn için ≈ 550 kbps toplam (480p ≈ 450 kbps VP9/AV1 + Opus). 1080p tam hareketli 15 sn ≈ 3–9 MB tutar ve **bloğa (2 MiB) sığmaz**; yalnız düşük kare hızlı (2–5 fps) 1080p klip ≈ 0,6–1,3 MB ile sınıra yaklaşır. Biçim: yalnız WebM (MP4/H.264 lisans nedeniyle yok), SVG ve betik taşıyan biçimler reddedilir; tarayıcı klibi otomatik oynatmaz. **Ses** aynı ilkeyle işlemin içindedir (en çok 256 KiB, isteğe bağlı; konsensüs yalnız uzunluğa bakar). İşlem üst sınırı 1 MiB + 256 KiB + 96 KiB ≈ 1,35 MiB olduğundan en büyük işlem bile 2 MiB bloğa sığar. Cüzdan biçim politikası: Ogg/Opus veya WAV (sihirli baytlarla denetlenir); tarayıcı sesi otomatik çalmaz, kullanıcı "çal" deyince blob olarak açılır. Depolama: ortalama 300 KB görselle 10.000 fikir ≈ 3 GB; büyümeyi bayt başına ücret/hashcash ve 2 MiB blok sınırı sınırlar.
+Görsel **zincirdedir** (işlemin içinde, kayıt payload'ında); ayrı blob deposu yoktur. Konsensüs yalnızca uzunluğa bakar (görsel/klip ≤ 12 MiB, ses ≤ 1 MiB), çözmez (decoder saldırı yüzeyi yok). PRIVATE'ta ortam `K`'dan türetilen anahtarlarla şifrelenir; REVEAL sonrası herkes çözebilir. Biçim cüzdan/site politikasıdır: görsel alanı WebP/JPEG/PNG/GIF veya WebM (MP4/H.264 lisans nedeniyle yok; SVG ve betik taşıyan biçimler reddedilir); ses Ogg/Opus veya WAV. Tarayıcı klibi ve sesi otomatik oynatmaz. **Sığma:** tipik bir tam fikir ≈ 12 MB (AV1 1080p ≈ 1,5 Mbps ≈ 11 MB + ses ≈ 0,6 MB), 16 MiB bloğa en çok 1 sığar. **Depolama:** en kötü durum ≈ 840 GB/yıl (günde ≈ 2,3 GB); transferler (KEEP) ≈ 300 bayt olduğundan ucuzdur; büyümeyi bayta göre ücret sınırlar.
 
 ### 6.9 Bitcoin çıpası (güvenlik katmanı, uygulama: §19)
 
@@ -267,7 +269,7 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 | Zorluk salınımı | Ayar ×4 / ÷4 ile sınırlı (Bitcoin), durma kuralı yalnızca kolaylaştırır ve genesis hedefini aşamaz | 0 |
 | Başlık seliyle DoS | Önce ucuz kontroller (sürüm, yükseklik, zaman, bits, boyut, Merkle), pahalı Argon2id sonra (Bitcoin headers-first) | 0 |
 | Derin yeniden yazma | Node politikası: 144 bloktan derin reorg reddedilir; çıpalı blok kontrol noktası (Zcash/Komodo dPoW fikri) | 0 |
-| Spam | Boyutla artan hashcash (20–24 bit) **veya** ücret ≥ 1 tane/bayt (Bitcoin asgari ücret mantığı); blok ≤ 2 MiB | 0 |
+| Spam | Boyutla artan hashcash (20–24 bit, ≤ 64 KiB) **veya** ücret ≥ 1 tane/bayt (Bitcoin asgari ücret mantığı); blok ≤ 16 MiB; 64 KiB üstü yalnız ücretle | 0 |
 | Mempool ve P2P DoS | Mempool bellek/işlem üst sınırı, eş başına oran sınırı, ceza puanı, öksüz blok üst sınırı (100) (Bitcoin Core) | sabit |
 | Eclipse / Sybil | En az 2 seed, farklı sağlayıcılar, /16 başına en çok 2 eş, 8 giden bağlantı (Bitcoin addrman'in hafif hâli) | sabit |
 | Anahtar hırsızlığı | BIP-39 + SLIP-0010, Argon2id parolalı anahtar dosyası, özel anahtar sunucuya gitmez | 0 |
@@ -278,7 +280,7 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 - **Geri alma günlüğü:** yalnızca son 144 blok için tutulur, eskileri bırakılır. Reorg tüm zinciri baştan oynatmaz.
 - **İndeks yok:** işlem ve adres indeksi yok, gezgin için gerekirse ayrı ve atılabilir bir önbellek (zincir düğümünün parçası değil).
 - **Hafif istemci:** yalnızca başlıklar (92 bayt, günde ≈ 13 KB) ve Merkle yolu.
-- **Blok sınırı 2 MiB**, işlem ≤ ~1,35 MiB; en kötü durum büyümesi ≈ 105 GB/yıl (her blok dolu, her işlem ücret/hashcash öder), gerçekçi kullanımda birkaç GB/yıl.
+- **Blok sınırı 16 MiB**, işlem ≤ ~13,1 MiB; en kötü durum büyümesi ≈ 840 GB/yıl (her blok dolu, her işlem bayta göre ücret öder), gerçekçi kullanımda çok daha az. node102 `/mnt/data` (≈ 934 GB) ve node2 (≈ 3,4 TB) arşivi taşır.
 
 **Ölçülen değerler (nodeD, Xeon Gold 6122 1,8 GHz, 1 çekirdek, Go 1.24, 2026-12-18):**
 - Argon2id PoW (16 MiB): **≈ 28 ms/hash ≈ 35 hash/sn** (çekirdek başına).
@@ -297,9 +299,9 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 | 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
 | 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
 
-**Durum (2026-12):** UTXO/IDEA zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeD'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). **Mainnet 2026-12-19'da başladı** (genesis `chain/mainnet.go`, tip `b5c2d4b65e54…`; seed'ler nodeDE ve node102, madenci nodeD). nodeD madencisi `CPUQuota=100%` (tek çekirdek, sabit ve öngörülebilir yük; 2 çekirdek boş) ve `Nice=10` ile çalışır. Tarayıcı (WASM) cüzdanı ve OTS çıpa işi yok.
+**Durum (2026-12):** UTXO/HAYAL zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeD'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). **Mainnet 2026-12-19'da başladı** (genesis `chain/mainnet.go`, tip `b5c2d4b65e54…`; seed'ler nodeDE ve node102, madenci nodeD). nodeD madencisi `CPUQuota=100%` (tek çekirdek, sabit ve öngörülebilir yük; 2 çekirdek boş) ve `Nice=10` ile çalışır. Tarayıcı (WASM) cüzdanı ve OTS çıpa işi yok.
 
-**Boyut (kaba):** işlem ≈ 100–200 B çerçeve + not + içerik + görsel; ortalama 2 KB metin + 300 KB görselle 10.000 fikir ≈ 3 GB. Büyümeyi hashcash/ücret ve 2 MiB blok sınırı kısıtlar.
+**Boyut (kaba):** işlem ≈ 100–200 B çerçeve + not + içerik + ortam. Metin ağırlıklı 10.000 fikir ≈ 3 GB; tam medyalı (≈12 MB) fikir başına 12 MB. Büyümeyi ücret ve 16 MiB blok sınırı kısıtlar.
 
 ---
 
@@ -310,7 +312,7 @@ Görsel işlemin içindedir (§6.8), ayrı depo yoktur. Politika cüzdan/site ka
 | Parametre | Değer |
 |---|---|
 | Hak | Fikir başına en çok 1 görsel |
-| Zincir sınırı | ≤ 1 MiB ham bayt (PRIVATE'ta şifreleme payı dahil). Konsensüs görseli çözmez. Ses: ≤ 256 KiB, aynı ilke |
+| Zincir sınırı | Görsel/klip ≤ 12 MiB ham bayt, ses ≤ 1 MiB (PRIVATE'ta şifreleme payı dahil). Konsensüs ortamı çözmez |
 | Önerilen biçim | 1080p WebP (JPEG/PNG de olur), tipik 100–400 KB. Dönüştürme istemcide |
 | Gizlilik | EXIF silinmesi cüzdan/site tarafından önerilir; PRIVATE'ta görsel şifrelidir |
 | Servis | Site, zincirden okunan baytı sunar (`/content/<id>`); ayrıca depo yoktur |
@@ -407,7 +409,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | 14 | Ağ modeli | **Verildi:** izinsiz, dağınık, PoW (Argon2id), ödülsüz; fikrimdir.com ilk node ve seed (§6) |
 | 15 | Uygulama dili | **Verildi:** Go (node, cüzdan, madenci), site FastAPI |
 | 16 | Metin sınırı | **10 KiB UTF-8** (A4, 8 pt tek aralıklı; verildi); PRIVATE'ta +72 bayt |
-| 17 | Görsel sınırı | **≤ 1 MiB ham bayt, işlemin içinde**; biçim cüzdan/site politikası (verildi) |
+| 17 | Ortam sınırı | **görsel/klip ≤ 12 MiB, ses ≤ 1 MiB, işlemin içinde**; biçim cüzdan/site politikası (verildi) |
 | 18 | Genesis mesajı ve Bitcoin referansı | ❓ lansman günü (§6.5) |
 | 19 | Ledger VPS | **Gerekmez** (tek yazıcı kalktı). İsteğe bağlı 3. seed/madenci |
 | 20 | Gizlilik modeli | **Verildi:** PRIVATE varsayılan, kullanıcı sürüm başına PUBLIC seçebilir; REVEAL ile kalıcı açıklama; açık not isteğe bağlı (§6.2) |
@@ -631,7 +633,7 @@ Hata gövdesi `{"error": "…"}`; 400 geçersiz girdi, 404 yok, 422 işlem redde
 
 **Geliştirme ve test:** `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pytest && .venv/bin/ruff check .` (ağ gerektirmez, fkmd sahtedir). Ayrı bir deploy sonrası duman testi: `curl https://fikrimdir.com/api/v1/chain/status`.
 
-**Ana sayfa (✅ 2026-12-19):** `frontend/index.html` IDEA zinciri vizyonuna göre yeniden yazıldı (e-patent, plan/fiyat ve ölü yasal bağlantılar kaldırıldı; canlı sayaçlar `/api/v1/chain/status`'tan). Dil kuralı: "kayıtlı sahiplik ve zaman kaydı", yasal koruma iddiası yok. Planlanan özellikler (çıpa, tarayıcı cüzdanı) "planlanıyor" olarak etiketlenir.
+**Ana sayfa (✅ 2026-12-19):** `frontend/index.html` HAYAL zinciri vizyonuna göre yeniden yazıldı (e-patent, plan/fiyat ve ölü yasal bağlantılar kaldırıldı; canlı sayaçlar `/api/v1/chain/status`'tan). Dil kuralı: "kayıtlı sahiplik ve zaman kaydı", yasal koruma iddiası yok. Planlanan özellikler (çıpa, tarayıcı cüzdanı) "planlanıyor" olarak etiketlenir.
 
 **Bitcoin çıpası (✅ kod, 2026-12-19):** `fikrimdir-anchor.timer` saatlik `python -m app.anchor` çalıştırır (`AnchorJob`). Yüksekliği 144'ün katı ve tip'ten en az 6 blok geride olan her bloğun kimliğini (32 bayt, herkese açık veri) OpenTimestamps takvimlerine (`alice`/`bob.btc.calendar.opentimestamps.org`) gönderir, `.ots` kanıtını ve meta'yı `/var/lib/fikrimdir/anchors/` altına atomik yazar, bekleyenleri Bitcoin onayı gelince yükseltir (`pending` → `confirmed`). Yanıttaki bekleyen URI'ler yalnızca yapılandırılmış takvim sunucularına gider (SSRF). Kanıtlar yedeğe girer. İlk çıpa blok 144'e ulaşınca (yavaş ağda 1–3 gün) oluşur. Ayarlar: `ANCHOR_DIR`, `ANCHOR_INTERVAL`, `ANCHOR_DEPTH`, `OTS_CALENDARS`.
 
