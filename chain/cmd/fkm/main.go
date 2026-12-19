@@ -228,7 +228,7 @@ func main() {
 			} else if c.Idea.Revealed {
 				mode = "PRIVATE(açıklandı)"
 			}
-			fmt.Printf("%s  %s  değer %s HAYAL\n", c.Idea.ID, mode, wallet.FormatHayal(c.Value))
+			fmt.Printf("%s  %s  sayaç %d  değer %s HAYAL\n", c.Idea.ID, mode, c.Idea.Counter, wallet.FormatHayal(c.Value))
 		}
 	case "show":
 		if len(args) != 1 {

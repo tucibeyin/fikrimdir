@@ -332,7 +332,6 @@ Görsel işlemin içindedir (§6.8), ayrı depo yoktur. Politika cüzdan/site ka
 | Bitcoin çıpa kanıtları (`/var/lib/fikrimdir/anchors`, etiket `anchors`) | günlük, nodeDE'den (`fikrimdir-backup-tier2.timer`, 03:20 UTC) | başka yerden üretilemez, **asla silinmez** |
 | Zincir veritabanı (`chain.db`, etiket `chain`) | günlük 04:10 UTC, **node102'den** (`fikrimdir-backup-chain.timer`; fkmd RPC `/snapshot` tutarlı bbolt kopyası verir, düğüm durmaz) | ağda kopyası vardır ama arşiv node'u node102'dir; restore tatbikatı geçti (2026-12-19). node102 veri dizini `/mnt/data/fikrimdir/chain` |
 | Yapılandırma ve secret'lar (`/etc/fikrimdir`, etiket `config`) | günlük, aynı iş | restic şifreler; 14g/8h/12a/5y saklama |
-| Zincir verisi (`fkmd` veri dizini) | **yedeklenmez** | ağın her düğümünde (nodeDE, node102, nodeD ve herkes) tam kopyası var; canlı bbolt kopyası tutarsız olabilir; kayıpta ağdan senkronlanır |
 | PostgreSQL | şimdilik yok | API PG kullanmıyor; kullanılmaya başlayınca `pg_dump` adımı `fikrimdir-backup-tier2.sh`'ye eklenir |
 
 **node2 notu:** `restic-rest-server` 0.13 `apr1` htpasswd özetini kabul etmez ("Invalid htpasswd entry"), `{SHA}` kullanılır.
