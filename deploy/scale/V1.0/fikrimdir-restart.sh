@@ -10,8 +10,10 @@ BRANCH="main"
 HEALTH_URL="http://127.0.0.1:8210/api/health"
 LOG_TAG="[fikrimdir-restart]"
 log() { echo "$LOG_TAG $(date '+%Y-%m-%d %H:%M:%S') $*"; }
-# nodeDE'de GitHub anahtarı 2gai'nindir; tüm git işlemleri onun adıyla yapılır (CLAUDE.md, Deploy Workflow).
-g() { sudo -u 2gai git -c safe.directory="$WEBROOT" "$@"; }
+# tucibeyin ve 2gai'nin her biri kendi GitHub anahtarıyla çeker; checkout ortak grupta (2gai, setgid, g+rw) olduğundan
+# betik iki kullanıcıyla da çalışır (CLAUDE.md, Deploy Workflow).
+umask 002
+g() { git -c safe.directory="$WEBROOT" "$@"; }
 
 # 1. İlk kurulum
 if [[ ! -d "$WEBROOT/.git" ]]; then

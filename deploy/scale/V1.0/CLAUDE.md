@@ -74,9 +74,10 @@ Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fkmd` (zincir nod
 ```
 1. Değişikliği lokalde yap
 2. git push
-3. nodeDE'de: fikrimdir-restart   (git fetch/reset'i 2gai anahtarıyla yapar, venv günceller, migration varsa çalıştırır,
+3. nodeDE'de: fikrimdir-restart   (git fetch/reset'i çağıran kullanıcının (tucibeyin veya 2gai) GitHub anahtarıyla yapar, venv günceller, migration varsa çalıştırır,
    fikrimdir-api'yi yeniden başlatır, /api/health ile doğrular, başarısızlıkta önceki commit'e geri alır, nginx'i reload eder)
-   Diğer node'larda: cd /var/www/fikrimdir.com && git pull --ff-only   (node102'de `tucibeyin` kendi anahtarıyla çeker)
+   Diğer node'larda: cd /var/www/fikrimdir.com && git pull --ff-only
+   GitHub erişimi: her node'da `tucibeyin` (ve nodeDE/node102/nodeD'de `2gai`) kendi SSH anahtarıyla çeker (`~/.ssh/config` Host github.com). nodeDE'de tucibeyin'in anahtarı repo deploy key'i (salt okuma). nodeDE checkout'u `tucibeyin:2gai`, setgid, `g+rw`, `core.sharedRepository=group`; tucibeyin `2gai` grubundadır.
 4. Yalnızca nginx yapılandırması değiştiyse: nginx-fikrimdir.conf canlı dosyaya yansıtılır (yedek alınarak, `nginx -t` sonrası reload)
 ```
 
