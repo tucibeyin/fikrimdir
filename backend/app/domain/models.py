@@ -123,3 +123,19 @@ class IdeaPayload(_Frozen):
     note: bytes
     content: bytes
     image: bytes
+
+
+class ProofAnchor(_Frozen):
+    height: int
+    block_id: Hex32
+    status: Literal["pending", "confirmed"]
+    bitcoin_height: int | None = None
+    ots: str  # .ots dosyası, base64
+
+
+class ProofBundle(_Frozen):
+    """Kanıt paketi (`fkm-bundle-1`, spec §6.9): zincir kanıtı + Bitcoin zaman kaydı (`fkm verify-proof`)."""
+
+    format: Literal["fkm-bundle-1"] = "fkm-bundle-1"
+    chain: dict
+    anchor: ProofAnchor | None = None

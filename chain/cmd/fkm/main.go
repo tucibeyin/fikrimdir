@@ -56,7 +56,7 @@ func main() {
 	key := fs.Int("key", 0, "anahtar dizini")
 	fee := fs.String("fee", "0", "madenci ücreti (IDEA, örn. 0.001)")
 	if len(os.Args) < 2 {
-		fmt.Println("kullanım: fkm <new|restore|addr|status|balance|pay|mint|list|show|update|transfer|reveal|swap-bid|swap-accept|swap-finish> [bayraklar] [argümanlar]")
+		fmt.Println("kullanım: fkm <new|restore|addr|status|balance|pay|mint|list|show|update|transfer|reveal|swap-bid|swap-accept|swap-finish|verify-proof> [bayraklar] [argümanlar]")
 		os.Exit(2)
 	}
 	cmd := os.Args[1]
@@ -109,6 +109,19 @@ func main() {
 	}
 
 	switch cmd {
+	case "verify-proof": // bağımsız doğrulama: düğüme, cüzdana ve ağa gerek yok
+		if len(args) != 1 {
+			die("kullanım: fkm verify-proof <paket.json>")
+		}
+		raw, err := os.ReadFile(args[0])
+		if err != nil {
+			die("%v", err)
+		}
+		res, err := chain.VerifyBundleJSON(raw)
+		if err != nil {
+			die("GEÇERSİZ kanıt: %v", err)
+		}
+		fmt.Print(res.Summary())
 	case "new", "restore":
 		var m string
 		if cmd == "new" {

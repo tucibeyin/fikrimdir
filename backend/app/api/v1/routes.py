@@ -3,12 +3,13 @@
 from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel
 
-from app.api.deps import get_anchor_reader, get_chain_service
+from app.api.deps import get_anchor_reader, get_chain_service, get_proof_service
 from app.api.ratelimit import read_limiter, write_limiter
 from app.domain.errors import InvalidInputError, NotFoundError
-from app.domain.models import Address, Anchor, Block, ChainStatus, Idea, IdeaContent, Mempool, TxAccepted
+from app.domain.models import Address, Anchor, Block, ChainStatus, Idea, IdeaContent, Mempool, ProofBundle, TxAccepted
 from app.services.anchor_service import AnchorReader
 from app.services.chain_service import ChainService
+from app.services.proof_service import ProofService
 
 router = APIRouter(prefix="/api/v1")
 reads = [Depends(read_limiter)]
@@ -76,6 +77,16 @@ async def idea_image(idea_id: str = Path(max_length=64), svc: ChainService = Dep
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
                  "Content-Security-Policy": "default-src 'none'"},
     )
+
+
+@router.get("/ideas/{idea_id}/proof", response_model=ProofBundle, dependencies=reads)
+async def idea_proof(
+    idea_id: str = Path(max_length=64),
+    height: int | None = Query(default=None, ge=0, le=2**32 - 1, description="kaydın bloğu (varsayılan: güncel sürüm)"),
+    svc: ProofService = Depends(get_proof_service),
+) -> ProofBundle:
+    """Kanıt paketi: fikir kaydının blokta olduğunu ve Bitcoin'e çıpalı bloğa bağlandığını bağımsız doğrulatır."""
+    return await svc.bundle(idea_id, height)
 
 
 @router.get("/anchors", response_model=list[Anchor], dependencies=reads)

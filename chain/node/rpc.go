@@ -173,6 +173,45 @@ func (n *Node) RPCHandler() http.Handler {
 		js(w, map[string]any{"height": b.Header.Height, "id": hx(id[:]), "prev": hx(b.Header.PrevID[:]),
 			"merkle": hx(b.Header.MerkleRoot[:]), "time": b.Header.Time, "bits": b.Header.Bits, "size": len(b.Marshal()), "txs": txs})
 	})
+	// /proof/<fikir>?height=B&to=H: fikri içeren işlemin B bloğundaki Merkle yolu ve B..H başlıkları (kanıt paketinin zincir kısmı).
+	// Varsayılan B: fikrin güncel içerik bloğu; varsayılan H: B (çıpa yok). H-B ≤ MaxProofSpan.
+	mux.HandleFunc("/proof/", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := parseHash(strings.TrimPrefix(r.URL.Path, "/proof/"))
+		if !ok {
+			fail(w, 400, "geçersiz kimlik")
+			return
+		}
+		o, ok := n.Chain.Idea(id)
+		if !ok {
+			fail(w, 404, "fikir yok")
+			return
+		}
+		height := o.Idea.ContentHeight
+		q := r.URL.Query()
+		if s := q.Get("height"); s != "" {
+			v, err := strconv.ParseUint(s, 10, 32)
+			if err != nil {
+				fail(w, 400, "geçersiz height")
+				return
+			}
+			height = uint32(v)
+		}
+		to := height
+		if s := q.Get("to"); s != "" {
+			v, err := strconv.ParseUint(s, 10, 32)
+			if err != nil {
+				fail(w, 400, "geçersiz to")
+				return
+			}
+			to = uint32(v)
+		}
+		p, err := n.Chain.BuildProof(id, height, to)
+		if err != nil {
+			fail(w, 404, err.Error())
+			return
+		}
+		js(w, p)
+	})
 	mux.HandleFunc("/tx", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			fail(w, 405, "POST gerekir (gövde: ham işlem, hex)")

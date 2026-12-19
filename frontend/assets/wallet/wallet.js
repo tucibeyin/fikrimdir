@@ -102,4 +102,15 @@ $("btn-accept").onclick = (ev) => run(ev.target, "swap-msg", async () => {
 $("btn-finish").onclick = (ev) => run(ev.target, "swap-msg", async () => {
   const r = await wasm("swapFinish", $("s-in").value, $("s-bid").value); say("swap-msg", "gönderildi: " + r.txid, false); refresh();
 });
+const verify = async (json) => { const r = await wasm("verifyBundle", json); $("pr-out").textContent = r.summary; return r; };
+$("btn-proof").onclick = (ev) => run(ev.target, "pr-msg", async () => {
+  const id = $("i-id").value.trim(); if (!/^[0-9a-f]{64}$/.test(id)) throw new Error("önce geçerli bir fikir kimliği girin");
+  const h = $("pr-height").value.trim();
+  const r = await fetch("/api/v1/ideas/" + id + "/proof" + (h ? "?height=" + encodeURIComponent(h) : ""));
+  const body = await r.text(); if (!r.ok) throw new Error((JSON.parse(body).error) || "paket alınamadı");
+  $("pr-json").value = body; await verify(body);
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([body], { type: "application/json" })); a.download = "fikir-" + id.slice(0, 12) + ".proof.json"; a.click();
+  say("pr-msg", "paket indirildi ve bu sayfada doğrulandı", false);
+});
+$("btn-verify").onclick = (ev) => run(ev.target, "pr-msg", async () => { await verify($("pr-json").value); say("pr-msg", "doğrulandı", false); });
 fetch("assets/wallet/wallet.sha256").then((r) => r.text()).then((t) => { $("wasm-hash").textContent = t.trim(); }).catch(() => {});

@@ -149,6 +149,15 @@ func main() {
 			}
 			return addrs, nil
 		}),
+		// verifyBundle(json): kanıt paketini bağımsız doğrular (cüzdan açık olmak zorunda değil, ağ kullanmaz)
+		"verifyBundle": call(func(a []js.Value) (any, error) {
+			r, err := chain.VerifyBundleJSON([]byte(a[0].String()))
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"summary": r.Summary(), "idea_id": r.IdeaID.String(), "txid": r.TxID.String(), "height": r.Height,
+				"anchored": r.Anchored, "anchor_status": r.AnchorStatus, "anchor_height": r.AnchorH, "anchor_id": r.AnchorID.String()}, nil
+		}),
 		"close": js.FuncOf(func(this js.Value, a []js.Value) any { w = nil; return out(true, nil) }),
 		"balance": call(func(a []js.Value) (any, error) {
 			w, err := need()

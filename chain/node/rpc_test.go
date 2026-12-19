@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -40,5 +41,26 @@ func TestRPCBlockSummary(t *testing.T) {
 	}
 	if code, _ := get("/block/xyz"); code != 400 {
 		t.Fatalf("geçersiz girdi 400 olmalı, %d", code)
+	}
+}
+
+func TestRPCProofErrors(t *testing.T) {
+	m := mk(t, t.TempDir(), "", nil, false)
+	defer m.Stop()
+	srv := httptest.NewServer(m.RPCHandler())
+	defer srv.Close()
+	for path, want := range map[string]int{
+		"/proof/zz":                                    400,
+		"/proof/" + strings.Repeat("ab", 32):           404,
+		"/proof/" + strings.Repeat("ab", 32) + "?to=x": 404, // fikir yoksa önce 404
+	} {
+		r, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+		if r.StatusCode != want {
+			t.Errorf("%s: %d, beklenen %d", path, r.StatusCode, want)
+		}
 	}
 }

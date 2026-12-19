@@ -81,6 +81,18 @@
     </section>
 
     <section>
+      <h2>Kanıt paketi</h2>
+      <div class="mut">Seçili fikir (yukarıdaki kimlik) için, düğüme güvenmeden doğrulanabilen kayıt kanıtı indirir; Merkle yolu, PoW zinciri ve Bitcoin (OpenTimestamps) çıpasını içerir.
+        Paketi başkasına verebilir, aynı kutuya yapıştırıp doğrulatabilirsiniz (<span class="mono">fkm verify-proof</span> ile de aynı sonuç).</div>
+      <input id="pr-height" placeholder="kaydın blok yüksekliği (boşsa güncel sürüm; ilk yazım için o blok)">
+      <button id="btn-proof">Paketi indir ve doğrula</button>
+      <textarea id="pr-json" placeholder="paket JSON'u (yapıştırıp doğrulatabilirsiniz)"></textarea>
+      <button id="btn-verify" class="alt">Yapıştırılanı doğrula</button>
+      <pre id="pr-out" class="mono" style="white-space:pre-wrap"></pre>
+      <div id="pr-msg"></div>
+    </section>
+
+    <section>
       <h2>IDEA gönder</h2>
       <input id="p-to" placeholder="alıcı adresi (fkm1…)">
       <input id="p-amount" placeholder="miktar">
