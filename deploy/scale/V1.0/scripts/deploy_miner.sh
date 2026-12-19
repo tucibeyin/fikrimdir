@@ -20,11 +20,11 @@ step "nodeD: fkmd ikilisi /usr/local/bin/fkmd" && \
   ssh nodeD 'sudo install -m 0755 ~/chain-dev/bin/fkmd /usr/local/bin/fkmd'
 step "nodeD: /etc/fikrimdir/fkmd.env  FKMD_ARGS=$ARGS" && \
   ssh nodeD "echo \"FKMD_ARGS=$ARGS\" | sudo tee /etc/fikrimdir/fkmd.env >/dev/null && sudo chmod 640 /etc/fikrimdir/fkmd.env && sudo chown root:tucibeyin /etc/fikrimdir/fkmd.env"
-step "nodeD: fkmd.service (MemoryMax=1500M, CPUQuota=150%) kur ve başlat" && {
+step "nodeD: fkmd.service (MemoryMax=1500M, CPUQuota=100%) kur ve başlat" && {
   python3 - "$UNIT" <<'PY' | ssh nodeD 'sudo tee /etc/systemd/system/fkmd.service >/dev/null'
 import sys
 s = open(sys.argv[1]).read().replace("MemoryMax=400M", "MemoryMax=1500M")
-print(s.replace("LimitNOFILE=4096", "LimitNOFILE=4096\nCPUQuota=150%\nNice=10"), end="")
+print(s.replace("LimitNOFILE=4096", "LimitNOFILE=4096\nCPUQuota=100%\nNice=10"), end="")
 PY
   ssh nodeD 'sudo systemctl daemon-reload && sudo systemctl enable fkmd && sudo systemctl restart fkmd'
 }
