@@ -50,7 +50,7 @@ Kullanıcı ──HTTPS──▶ Cloudflare ──▶ nodeDE :443 (nginx)
                                       ├── Redis (özel)    unix socket   ACL user=fikrimdir
                                       ├── fkmd (zincir node'u, seed1, :7717 herkese açık, RPC localhost) — §6
                                       └── çıpa işi (OpenTimestamps, 144 blokta bir)
-                                               │ 🔲 WG: 10.10.0.21 ⇄ 10.10.0.102 (yeni doğrudan peer, karar verildi); her ikisi de WG ile node2'ye
+                                               │ ✅ WG: 10.10.0.21 ⇄ 10.10.0.102 doğrudan peer; her ikisi de WG ile node2'ye
                                                ▼
                                       node102  fkmd seed2 (WG IP'sinde), zincirin tam kopyası (§6.10)
                                                tier-1 restic (append-only, mevcut)
@@ -285,7 +285,7 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 **Ölçülen değerler (nodeD, Xeon Gold 6122 1,8 GHz, 1 çekirdek, Go 1.24, 2026-12-18):**
 - Argon2id PoW (16 MiB): **≈ 28 ms/hash ≈ 35 hash/sn** (çekirdek başına).
 - İşlem hashcash 20 bit: **≈ 0,9 sn**. 22 bit ≈ 3–4 sn.
-- İlk zorluk: 3 vCPU ≈ 105 hash/sn × 600 sn ≈ **63.000 hash** → mainnet `GenesisBits = 2²⁵⁶/63000` (🔲 lansman günü yeniden ölçülür).
+- İlk zorluk: 3 vCPU ≈ 105 hash/sn × 600 sn ≈ **63.000 hash** → mainnet `GenesisBits = 2²⁵⁶/63000` (ölçüm: 2026-12-19; tek çekirdekle ≈ 38 H/s, bkz. nodeD kotası).
 - Tüm testler (`go test -race`) nodeD'de geçti. Test vektörleri `chain/testdata/vectors.json`.
 
 ### 6.11 Uygulama planı (Go)
@@ -299,7 +299,7 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 | 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
 | 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
 
-**Durum (2026-12):** UTXO/HAYAL zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeD'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). **Mainnet 2026-12-19'da başladı** (genesis `chain/mainnet.go`, tip `b5c2d4b65e54…`; seed'ler nodeDE ve node102, madenci nodeD). nodeD madencisi `CPUQuota=100%` (tek çekirdek, sabit ve öngörülebilir yük; 2 çekirdek boş) ve `Nice=10` ile çalışır. Tarayıcı (WASM) cüzdanı ve OTS çıpa işi yok.
+**Durum (2026-12-19, v2 canlı):** Zincir (`chain/`: çekirdek, `node` bbolt/mempool/P2P/madenci/RPC `127.0.0.1:7718`, `fkmd`, `fkm`, tarayıcı WASM cüzdanı) tamam; testler nodeD'de `go test ./... -race` ile geçer. **Mainnet v2 2026-12-19 13:25 UTC'de başladı:** genesis `chain/mainnet.go` (kimlik `69b4282e…238e`, Bitcoin 980800), HAYAL, 16 MiB blok, 12 MiB görsel/klip, 1 MiB ses, `refs`, zincir sayacı, kilitli kurucu payı. Önceki iki genesis (sürüm 4 ve v2 öncesi) kimse kullanmadan atıldı; eski veri her node'da `chain-mainnet-old-20261219*` altındadır. Roller: nodeDE ön yüz + API + seed1; node102 seed2 + arşiv veri (`/mnt/data/fikrimdir/chain`) + günlük node2 yedeği; nodeD madenci (`CPUQuota=100%`, `Nice=10`: tek çekirdek, blok süresi 5–35 dk dalgalanır; gerekirse 300%'e çıkarılır); node2 offsite restic. İlk kayıt: **kurucu fikir** (PUBLIC, 4. blok; kimlik `6b6de156…dadc6`, metin `docs/kurucu-fikir.tr.md`). **Cüzdan istemcileri mainnet ağ kimliğiyle (`FKMD`) imza atar** (`wallet.UseMainnet()`; `FKM_NET=testnet` ile test ağı). **Açık/planlı:** uyarlanabilir blok sınırı (karar bekliyor; hard fork), nodeDE PG/Redis için gerçek bir kullanım (arama dizini vb.), gezginde sayaç ve fikir araması, whitepaper'ın ekonomi/kullanım senaryosu/saldırı bölümleri.
 
 **Boyut (kaba):** işlem ≈ 100–200 B çerçeve + not + içerik + ortam. Metin ağırlıklı 10.000 fikir ≈ 3 GB; tam medyalı (≈12 MB) fikir başına 12 MB. Büyümeyi ücret ve 16 MiB blok sınırı kısıtlar.
 
