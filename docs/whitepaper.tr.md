@@ -1,28 +1,35 @@
 # IDEA: Fikirler İçin Eşler Arası Bir Kayıt Defteri
 
-**fikrimdir** · Taslak 0.1 · 19 Aralık 2026 · fikrimdir.com
+**fikrimdir** · Taslak 0.2 · 19 Aralık 2026 · fikrimdir.com
 
 ---
 
 ## Özet
 
-Bir fikrin ne zaman, kim tarafından, hangi biçimde kayda geçirildiğini kimseye güvenmeden gösterebilmek istiyoruz. Bugün bu iş ya bir kuruma (noter, ofis, platform, e-posta sağlayıcısı) güvenerek ya da sonradan değiştirilebilen bir dosyaya dayanarak yapılıyor. Bu metin, fikrin **kendisini** (en çok 10 KiB düz metin ve bir sayfa görüntü) bir ortak defterin içine yazan, iş kanıtıyla korunan, merkezi bir yazıcısı olmayan bir sistem öneriyor. Her kayıt bir **IDEA çıktısı** üzerinde taşınır: kayıt, onu taşıyan çıktıyla birlikte el değiştirir. Fikir isteğe göre **özel** (şifreli; yalnızca sahibi açar) ya da **açık** yazılır; özel bir fikir sonradan, geri alınamaz biçimde açıklanabilir. Kayıtların varlığı ve zamanı, defterin başlıkları günlük olarak Bitcoin'e bağlanarak ayrıca güvenceye alınır. Sistem yasal bir koruma vaat etmez; vaat ettiği şey **kayıtlı sahiplik ve zaman kaydıdır**: şu içerik, şu anahtarın sahibi tarafından, şu tarihte, değiştirilemez biçimde yazılmıştır.
+Bir fikrin içeriğini ve kayda geçtiği anı, bir kuruma güvenmek zorunda kalmadan, yıllar sonra bile gösterebilmek istiyoruz. Bunun için fikrin **kendisini** (en çok 10 KiB metin ve bir sayfa görüntü) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan IDEA çıktısıyla birlikte devredilebilir ve satılabilir. Fikir **özel** (şifreli; yalnızca sahibi açar) ya da **açık** yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı, bize güvenmeden, bağımsız olarak doğrulanabilir. Sistemin vaadi sınırlı ve açıktır: yasal bir koruma değil, **kayıtlı sahiplik ve değiştirilemez bir zaman kaydı**.
 
 ---
 
 ## 1. Giriş
 
-İnsanlığın değerli ürünlerinin çoğu fikir olarak başlar: bir buluş taslağı, bir tez, bir ticari yöntem, bir şiir, bir ürün tasarımı, bir kişisel sır. Fikrin sahibi çoğu zaman şu soruyla karşılaşır: *"Bunu ben, şu tarihte, bu biçimde düşünmüştüm; bunu bir gün, birine, hiçbir aracıya güvenmeden nasıl gösteririm?"*
+Her buluş, tez, ticari yöntem ya da kişisel sır bir fikir olarak başlar. Fikrin sahibi bir gün şunu göstermek zorunda kalabilir: *"Bu içerik, bu tarihte, benim elimdeydi."* Bunu göstermenin bugünkü yolları üç gruba ayrılır ve her birinin zayıf bir noktası vardır.
 
-Mevcut yollar üç gruba ayrılır ve her birinin zayıf bir noktası vardır.
+- **Kurumsal kayıt** (noter, tescil ofisi, platform): kayıt, kurumun varlığına, dürüstlüğüne ve arşivinin ömrüne bağlıdır. Kurum kapanabilir, hata yapabilir, baskı görebilir, erişimi kapatabilir.
+- **Kendi elimizdeki kayıtlar** (dosya tarihi, e-posta, bulut belgesi): tarih, sahibin ya da servisin beyanıdır ve sonradan değiştirilebilir.
+- **Yalnızca özet (hash) damgalayan zaman damgası servisleri:** zamanı iyi kanıtlar, ama içerik başka bir yerde durur. O kaybolursa elde anlamsız bir özet kalır; devir ve gizlilik yönetimi de yoktur.
 
-- **Kurumsal kayıt** (noter, tescil ofisi, platform): kayıt kurumun varlığına, dürüstlüğüne ve arşivinin ömrüne bağlıdır. Kurum kapanabilir, yanlış yapabilir, baskı görebilir, kaydı sonradan değiştirebilir veya erişimi kapatabilir.
-- **Kendi kendine gönderme, dosya tarihi, e-posta, bulut belgesi:** tarih sahibinin ya da servisin beyanıdır; ikisi de sonradan değiştirilebilir.
-- **Yalnızca özet (hash) damgalayan zaman damgası servisleri:** zamanı iyi kanıtlar ama içeriği saklamaz, devri ve gizlilik yönetimini bilmez, içerik kaybolursa elde yalnızca anlamsız bir özet kalır.
+Bitcoin [1], paranın el değiştirmesinden güvenilir üçüncü tarafı çıkardı. Biz aynı yöntemi bir fikrin en yalın biçimine uyguluyoruz: **bir fikir, bir metin ve bir sayfa görüntüden oluşan bir bit dizisidir.** Bu diziyi ortak bir defterin içine yazarsak içerik, sahiplik ve zaman tek bir yerde, tek bir kuralla durur; defter kimsenin mülkiyetinde olmadığı için, onu yazan kurum kapansa da kayıt kalır.
 
-Bitcoin [1], paranın el değiştirmesi için güvenilir üçüncü tarafı kaldırdı. Aynı fikri farklı bir değer türüne uyguluyoruz: **fikrin kendisini taşıyan bir defter**. Defterin içinde yalnızca özet değil içerik vardır; içerik şifreli veya açık olabilir; kayıt devredilebilir; defter kimsenin mülkiyetinde değildir.
+Bu belgenin katkıları şunlardır:
 
-Bu belge sistemi (IDEA zinciri), onun kurallarını, güvenlik varsayımlarını ve açık sınırlarını anlatır. Parametreler lansman sürümü (protokol sürümü 2) içindir.
+1. **Fikrin kendisi defterdedir**, yalnızca özeti değil: içerik ve görüntü işlemin içinde, kalıcıdır.
+2. **Özel ya da açık yazım ve sonradan açıklama:** özel kayıt şifreli durur; sahibi dilediği an, içeriğin *o gün* yazılmış olduğunu herkese doğrulatarak açıklayabilir.
+3. **Devir ve atomik satış:** fikir, onu taşıyan çıktıyla el değiştirir; fikir ve ödeme aynı işlemde, aracısız gerçekleşir.
+4. **Bitcoin çıpası ve taşınabilir kanıt paketi:** küçük bir ağın zayıflığı, defterin Bitcoin'e günlük bağlanmasıyla giderilir; kayıt, tek bir dosyayla bağımsız olarak doğrulanır.
+
+Neyi vaat etmediğimizi de baştan söylemek isteriz: defter, bir içeriğin defterde *ilk ne zaman yazıldığını* kanıtlar; fikri ilk düşüneni göstermez. Patent, telif veya mülkiyet devri yerine geçmez. IDEA coininin değeri garanti değildir. Bu sınırlar §12'de ayrıntılıdır.
+
+Belgenin geri kalanı şöyle ilerler: §2–§5 defterin çekirdeğini (fikir çıktıları, bloklar, iş kanıtı, ağ ve teşvik), §6–§7 gizliliği ve devri, §8–§9 Bitcoin çıpasını ve kanıt paketini, §10–§11 spam, maliyet ve anahtarları, §12 tehdit modelini ve sınırları anlatır. Parametreler lansman sürümü (protokol sürümü 2) içindir.
 
 ## 2. Fikir çıktıları
 
