@@ -212,7 +212,7 @@ merkle   = RFC 6962/9162: yaprak = Tx.Leaf (0x00 önekli), düğüm H(0x01||sol|
 
 ### 6.5 Genesis
 
-`version, height=0, prev_id=0, time, bits` + **mesaj** (UTF-8 ≤ 256 bayt) + **Bitcoin referansı** (yükseklik ve blok hash'i). `merkle_root = H("FKM-GEN-1", mesaj || btc_hash)`. Olay içermez, PoW aranmaz. Mesaj ve Bitcoin referansı lansman günü belirlenir: 🔲 `GENESIS_MESSAGE`, `GENESIS_BTC_HEIGHT`, `GENESIS_BTC_HASH`, `GENESIS_TIME`. Bitcoin hash'i önceden bilinemeyeceği için zincirin o tarihten önce kurulmadığının kanıtıdır.
+`version, height=0, prev_id=0, time, bits` + **mesaj** (UTF-8 ≤ 256 bayt) + **Bitcoin referansı** (yükseklik ve blok hash'i). `merkle_root = H("FKM-GEN-1", mesaj || btc_hash)`. Olay içermez, PoW aranmaz. Mesaj ve Bitcoin referansı lansman günü belirlenir: 🔲 ✅ belirlendi (2026-12-19): zaman 1797675729, Bitcoin 980782 (`…0001720a9e7be1227885d9009ffd187f087b8989ea06fb0f`), mesaj `chain/mainnet.go`'dadır. Bitcoin hash'i önceden bilinemeyeceği için zincirin o tarihten önce kurulmadığının kanıtıdır.
 
 ### 6.6 Ağ (P2P)
 
@@ -296,7 +296,7 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
 | 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
 
-**Durum (2026-12):** UTXO/IDEA zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeD'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). Seed'ler testnet'te; yeni biçim yayına alınacak. Tarayıcı (WASM) cüzdanı, OTS çıpa işi ve mainnet genesis yok.
+**Durum (2026-12):** UTXO/IDEA zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeD'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). **Mainnet 2026-12-19'da başladı** (genesis `chain/mainnet.go`, tip `b5c2d4b65e54…`; seed'ler nodeDE ve node102, madenci nodeD). Tarayıcı (WASM) cüzdanı ve OTS çıpa işi yok.
 
 **Boyut (kaba):** işlem ≈ 100–200 B çerçeve + not + içerik + görsel; ortalama 2 KB metin + 300 KB görselle 10.000 fikir ≈ 3 GB. Büyümeyi hashcash/ücret ve 2 MiB blok sınırı kısıtlar.
 
