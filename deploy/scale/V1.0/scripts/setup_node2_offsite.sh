@@ -15,7 +15,8 @@ if (( APPLY )); then
   [[ -n "$HASH" ]] || die "htpasswd özeti üretilemedi (önce sync_secrets.sh)"
 fi
 if step "node2: restic-rest-server (yoksa apt), repo dizini 700, htpasswd (kullanıcı fikrimdir, yalnız özet)"; then
-  ssh -o BatchMode=yes node2 sudo bash -s -- "$HASH" <<'REMOTE'
+  # %q: özet `$apr1$…` içerir; uzak kabukta genişletilmemesi için kaçırılır
+  ssh -o BatchMode=yes node2 "sudo bash -s -- $(printf '%q' "$HASH")" <<'REMOTE'
 set -euo pipefail
 command -v restic-rest-server >/dev/null || { apt-get update -qq && apt-get install -y -qq restic-rest-server; }
 install -d -o tucibeyin -g tucibeyin -m 700 /project/2g/backups/fikrimdir-restic /etc/fikrimdir-offsite
@@ -26,7 +27,7 @@ if step "node2: unit'ler (rest servisi başlar; bakım timer'ı ilk yedekten SON
   for u in fikrimdir-offsite-rest.service fikrimdir-offsite-maint.service fikrimdir-offsite-maint.timer; do
     ssh -o BatchMode=yes node2 "sudo install -m 644 /dev/stdin /etc/systemd/system/$u" < "$ROOT/node2/systemd/$u"
   done
-  ssh -o BatchMode=yes node2 'sudo systemctl daemon-reload && sudo systemctl enable --now fikrimdir-offsite-rest.service && systemctl is-active fikrimdir-offsite-rest.service'
+  ssh -o BatchMode=yes node2 'sudo systemctl daemon-reload && sudo systemctl enable fikrimdir-offsite-rest.service && sudo systemctl restart fikrimdir-offsite-rest.service && systemctl is-active fikrimdir-offsite-rest.service'
   log "İlk başarılı yedekten sonra: ssh node2 'sudo systemctl enable --now fikrimdir-offsite-maint.timer'"
 fi
 if step "doğrulama: nodeDE ve node102'den WG üzerinden 10.10.0.2:8200 (kimlik doğrulamasız 401 beklenir)"; then
