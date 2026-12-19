@@ -53,6 +53,7 @@ class ChainService:
         return IdeaContent(
             mode=p.mode, revealed=p.revealed, wrapped_key=p.wrapped_key, content_hash=p.content_hash,
             note=p.note.hex(), content=p.content.hex(), has_image=bool(p.image), image_bytes=len(p.image),
+            has_audio=bool(p.audio), audio_bytes=len(p.audio),
         )
 
     async def idea_payload(self, idea_id: str) -> IdeaPayload:

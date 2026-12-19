@@ -93,6 +93,7 @@ type ContentView struct {
 	Note        string `json:"note"`
 	Content     string `json:"content"`
 	Image       string `json:"image"`
+	Audio       string `json:"audio"`
 }
 
 func (c *Client) Content(id chain.Hash) (v ContentView, err error) {

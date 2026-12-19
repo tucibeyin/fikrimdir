@@ -5,7 +5,7 @@ package chain
 
 // İşlem sürümü ve türleri.
 const (
-	TxVersion = 3
+	TxVersion = 4 // 4: fikir kaydında görselin yanında isteğe bağlı SES alanı
 
 	KindNormal   = 1
 	KindCoinbase = 2
@@ -34,8 +34,9 @@ const (
 	MaxCoinbaseMsg    = 256
 	MaxInputs         = 128
 	MaxOutputs        = 64
-	MaxTxSize         = MaxImageBytes + 96*1024 // tek işlem üst sınırı
-	MaxBlockBody      = 2 << 20                 // 2 MiB
+	MaxAudioBytes     = 256 << 10                               // ham ses (veya şifreli blob) üst sınırı; zincir biçime bakmaz
+	MaxTxSize         = MaxImageBytes + MaxAudioBytes + 96*1024 // tek işlem üst sınırı
+	MaxBlockBody      = 2 << 20                                 // 2 MiB
 	HeaderSize        = 92
 )
 
@@ -87,6 +88,7 @@ const (
 	TagCT      = "FKM-CT-1"
 	TagWrap    = "FKM-WRAP-1"
 	TagImage   = "FKM-IMG-1"
+	TagAudio   = "FKM-AUD-1"
 	TagEmpty   = "FKM-EMPTY-1"
 	TagGen     = "FKM-GEN-1"
 )

@@ -78,6 +78,7 @@ class FkmdGateway:
         return IdeaPayload(
             mode=_MODES[d["mode"]], revealed=d["revealed"], wrapped_key=d["wrapped"], content_hash=d["content_hash"],
             note=bytes.fromhex(d["note"]), content=bytes.fromhex(d["content"]), image=bytes.fromhex(d["image"]),
+            audio=bytes.fromhex(d.get("audio", "")),
         )
 
     async def submit_tx(self, raw_hex: str) -> TxAccepted:

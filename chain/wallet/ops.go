@@ -188,7 +188,7 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 }
 
 // newRecord, yeni içerik kaydını (NEW veya UPDATE) kurar; PRIVATE'ta içeriği ve görseli sahibin anahtarıyla şifreler.
-func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note, text string, image []byte) (chain.Record, error) {
+func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note, text string, image, audio []byte) (chain.Record, error) {
 	if len(note) > chain.MaxNoteBytes {
 		return chain.Record{}, errors.New("not 512 bayttan uzun")
 	}
@@ -196,12 +196,15 @@ func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note
 		return chain.Record{}, fmt.Errorf("metin 1..%d bayt olmalı (≈ bir A4)", chain.MaxTextBytes)
 	}
 	r := chain.Record{Kind: kind, IdeaID: ideaID, NoteLen: uint16(len(note))}
-	var content, img []byte
+	if err := CheckAudio(audio); err != nil {
+		return chain.Record{}, err
+	}
+	var content, img, aud []byte
 	if !private {
 		r.Mode = chain.ModePublic
 		content = []byte(text)
 		r.ContentHash = chain.SHA256(content)
-		img = image
+		img, aud = image, audio
 	} else {
 		r.Mode = chain.ModePrivate
 		k, salt := chain.NewKey(), chain.NewKey()
@@ -217,21 +220,29 @@ func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note
 				return r, err
 			}
 		}
+		if len(audio) > 0 {
+			if aud, err = chain.SealAudio(k, audio); err != nil {
+				return r, err
+			}
+		}
 	}
 	if len(img) > chain.MaxImageBytes {
 		return r, fmt.Errorf("görsel (şifrelenmiş hali dahil) %d bayttan büyük olamaz", chain.MaxImageBytes)
 	}
-	r.ContentLen, r.ImageLen = uint32(len(content)), uint32(len(img))
-	r.Payload = append(append(append([]byte(nil), note...), content...), img...)
+	if len(aud) > chain.MaxAudioBytes {
+		return r, fmt.Errorf("ses (şifrelenmiş hali dahil) %d bayttan büyük olamaz", chain.MaxAudioBytes)
+	}
+	r.ContentLen, r.ImageLen, r.AudioLen = uint32(len(content)), uint32(len(img)), uint32(len(aud))
+	r.Payload = append(append(append(append([]byte(nil), note...), content...), img...), aud...)
 	return r, nil
 }
 
 // Mint, yeni fikir yazar. Ücret verilmediyse (Fee=0) girdisiz işlem + hashcash kullanılır (IDEA gerekmez).
-func (w *Wallet) Mint(key int, private bool, note, text string, image []byte) (*chain.Tx, error) {
+func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []byte) (*chain.Tx, error) {
 	if key < 0 || key >= len(w.privs) {
 		return nil, errors.New("anahtar dizini sınır dışı")
 	}
-	rec, err := newRecord(chain.RecNew, chain.Hash{}, w.Pub(key), private, note, text, image)
+	rec, err := newRecord(chain.RecNew, chain.Hash{}, w.Pub(key), private, note, text, image, audio)
 	if err != nil {
 		return nil, err
 	}
@@ -265,9 +276,9 @@ func (w *Wallet) ideaTx(c Coin, out chain.Output) (*chain.Tx, error) {
 }
 
 // Update, yeni sürüm içeriği yazar (mod seçilebilir).
-func (w *Wallet) Update(c Coin, private bool, note, text string, image []byte) (*chain.Tx, error) {
+func (w *Wallet) Update(c Coin, private bool, note, text string, image, audio []byte) (*chain.Tx, error) {
 	id := hexHash(c.Idea.ID)
-	rec, err := newRecord(chain.RecUpdate, id, w.Pub(c.Key), private, note, text, image)
+	rec, err := newRecord(chain.RecUpdate, id, w.Pub(c.Key), private, note, text, image, audio)
 	if err != nil {
 		return nil, err
 	}
@@ -340,6 +351,7 @@ func (w *Wallet) Pay(to [32]byte, amount uint64) (*chain.Tx, error) {
 type Shown struct {
 	Note, Text string
 	Image      []byte
+	Audio      []byte
 	Mode       uint8
 	Revealed   bool
 }
@@ -353,9 +365,10 @@ func (w *Wallet) Show(id chain.Hash) (*Shown, error) {
 	note, _ := hex.DecodeString(cv.Note)
 	content, _ := hex.DecodeString(cv.Content)
 	img, _ := hex.DecodeString(cv.Image)
+	aud, _ := hex.DecodeString(cv.Audio)
 	s := &Shown{Note: string(note), Mode: cv.Mode, Revealed: cv.Revealed}
 	if cv.Mode == chain.ModePublic {
-		s.Text, s.Image = string(content), img
+		s.Text, s.Image, s.Audio = string(content), img, aud
 		return s, nil
 	}
 	c, err := w.FindIdea(id)
@@ -373,6 +386,11 @@ func (w *Wallet) Show(id chain.Hash) (*Shown, error) {
 	s.Text = string(text)
 	if len(img) > 0 {
 		if s.Image, err = chain.OpenImage(k, img); err != nil {
+			return nil, err
+		}
+	}
+	if len(aud) > 0 {
+		if s.Audio, err = chain.OpenAudio(k, aud); err != nil {
 			return nil, err
 		}
 	}

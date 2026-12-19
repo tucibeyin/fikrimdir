@@ -1,18 +1,18 @@
 # IDEA: Fikirler İçin Eşler Arası Bir Kayıt Defteri
 
-**Fuly** · fikrimdir.com · Taslak 0.3 · 19 Aralık 2026
+**Fully** · fikrimdir.com · Taslak 0.4 · 19 Aralık 2026
 
 ---
 
 ## Özet
 
-İnsanın bir fikri ifade etme biçimi, bir an için, yazı ve görüntüdür: bir şiir, bir şarkı sözü, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu iki bit dizisi (metin ve bir sayfa görüntü) birbirini tamamlayarak anlamı oluşturur; görüntü isteğe bağlıdır, boş da bırakılabilir. Biz bu ifadenin **kendisini**, bir kuruma ya da otoriteye bağlı kalmadan, yıllar sonra bile gösterilebilecek biçimde dijital dünyaya yazmak istiyoruz. Bunun için fikri (en çok 10 KiB metin ve bir sayfa görüntü) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan IDEA çıktısıyla birlikte devredilebilir ve satılabilir. Fikir **özel** (şifreli; yalnızca sahibi açar) ya da **açık** yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı bağımsız olarak doğrulanabilir. Hem kod hem yapı açıktır.
+İnsanın bir fikri ifade etme biçimi, bir an için, yazı, görüntü ve sestir: bir şiir, bir şarkı sözü ve ezgisi, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu bit dizileri (metin, bir sayfa görüntü, kısa bir ses) birbirini tamamlayarak anlamı oluşturur; görüntü ve ses isteğe bağlıdır, boş da bırakılabilir. Biz bu ifadenin **kendisini**, bir kuruma ya da otoriteye bağlı kalmadan, yıllar sonra bile gösterilebilecek biçimde dijital dünyaya yazmak istiyoruz. Bunun için fikri (en çok 10 KiB metin, bir sayfa görüntü ve 256 KiB ses) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan IDEA çıktısıyla birlikte devredilebilir ve satılabilir. Fikir **özel** (şifreli; yalnızca sahibi açar) ya da **açık** yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı bağımsız olarak doğrulanabilir. Hem kod hem yapı açıktır.
 
 ---
 
 ## 1. Giriş
 
-İnsanlık fikirlerini hep bir şeyle ifade etti: bir söz, bir ezgi, bir resim, bir çizim, bir tarif. Dijital çağda bunların hepsi ortak bir özelliği paylaşır: **bit'tir**. Bir fikrin bir insandaki anlık ifadesi, bir **metin** (bir şiir, bir şarkı, bir açıklama, bir buluşun anlatımı) ve ona eşlik eden **bir sayfa görüntüden** (bir fotoğraf, bir çizim, bir şema) oluşur. İkisi birbirini tamamlar: gerçek dünyadan bir fotoğraf, onu anlatan birkaç cümleyle bir anlam bütünü olur. Görüntü gerekmiyorsa boş bırakılabilir; yalnızca metin de bir fikirdir.
+İnsanlık fikirlerini hep bir şeyle ifade etti: bir söz, bir ezgi, bir resim, bir çizim, bir tarif. Dijital çağda bunların hepsi ortak bir özelliği paylaşır: **bit'tir**. Bir fikrin bir insandaki anlık ifadesi, bir **metin** (bir şiir, bir şarkı sözü, bir açıklama, bir buluşun anlatımı) ve ona eşlik eden **bir sayfa görüntüden** (bir fotoğraf, bir çizim, bir şema) ve **kısa bir sesten** (bir ezgi, bir okuyuş, bir kayıt) oluşur. Bunlar birbirini tamamlar: gerçek dünyadan bir fotoğraf, onu anlatan birkaç cümleyle bir anlam bütünü olur; bir şiir, okunuşuyla tamamlanır. Görüntü ve ses gerekmiyorsa boş bırakılabilir; yalnızca metin de bir fikirdir.
 
 Bu ifadeyi, ne zaman ve kimin elinde olduğuyla birlikte, bir gün göstermek isteyebiliriz. Bugünkü yollar üç gruba ayrılır ve her birinin zayıf bir noktası vardır.
 
@@ -20,11 +20,11 @@ Bu ifadeyi, ne zaman ve kimin elinde olduğuyla birlikte, bir gün göstermek is
 - **Kendi elimizdeki kayıtlar** (dosya tarihi, e-posta, bulut belgesi): tarih, sahibin ya da servisin beyanıdır ve sonradan değiştirilebilir.
 - **Yalnızca özet (hash) damgalayan zaman damgası servisleri:** zamanı iyi kanıtlar, ama içerik başka bir yerde durur. O kaybolursa elde anlamsız bir özet kalır; devir ve gizlilik yönetimi de yoktur.
 
-Bitcoin [1], paranın el değiştirmesinden güvenilir üçüncü tarafı çıkardı: kimsenin izni gerekmez, kimsenin onayı beklenmez, kural herkes için aynıdır. Biz aynı yöntemi bir fikrin en yalın biçimine uyguluyoruz: **bir fikir, bir metin ve bir sayfa görüntüden oluşan bir bit dizisidir.** Bu diziyi ortak bir defterin içine yazarsak içerik, sahiplik ve zaman tek bir yerde, tek bir kuralla durur; defter kimsenin mülkiyetinde olmadığı için, onu başlatan kurum kapansa da kayıt kalır.
+Bitcoin [1], paranın el değiştirmesinden güvenilir üçüncü tarafı çıkardı: kimsenin izni gerekmez, kimsenin onayı beklenmez, kural herkes için aynıdır. Biz aynı yöntemi bir fikrin en yalın biçimine uyguluyoruz: **bir fikir, bir metin, bir sayfa görüntü ve kısa bir sesten oluşan bir bit dizisidir.** Bu diziyi ortak bir defterin içine yazarsak içerik, sahiplik ve zaman tek bir yerde, tek bir kuralla durur; defter kimsenin mülkiyetinde olmadığı için, onu başlatan kurum kapansa da kayıt kalır.
 
 Bu belgenin katkıları şunlardır:
 
-1. **Fikrin kendisi defterdedir**, yalnızca özeti değil: metin ve görüntü işlemin içinde, kalıcıdır.
+1. **Fikrin kendisi defterdedir**, yalnızca özeti değil: metin, görüntü ve ses işlemin içinde, kalıcıdır.
 2. **Özel ya da açık yazım ve sonradan açıklama:** özel kayıt şifreli durur; sahibi dilediği an, içeriğin *o gün* yazılmış olduğunu herkese doğrulatarak açıklayabilir.
 3. **Devir ve atomik satış:** fikir, onu taşıyan çıktıyla el değiştirir; fikir ve ödeme aynı işlemde, aracısız gerçekleşir.
 4. **Bitcoin çıpası ve taşınabilir kanıt paketi:** küçük bir ağın zayıflığı, defterin Bitcoin'e günlük bağlanmasıyla giderilir; kayıt, tek bir dosyayla bağımsız olarak doğrulanır.
@@ -45,7 +45,7 @@ Bir fikir kaydı dört türdendir:
 
 | Tür | Anlamı |
 |---|---|
-| **NEW** | Yeni bir fikri ilk kez yazar. İçerik (not + metin + görüntü) işlemin içindedir. |
+| **NEW** | Yeni bir fikri ilk kez yazar. İçerik (not + metin + görüntü + ses) işlemin içindedir. |
 | **KEEP** | Fikir aynen devam eder. Çıktı el değiştirirken (devir) kullanılır. |
 | **UPDATE** | Fikrin yeni bir sürümünü yazar; eski sürümler zincirde kalır, güncel olan en son sürümdür. |
 | **REVEAL** | Özel bir fikri herkese açar (bkz. §6). |
@@ -58,9 +58,9 @@ fikir_kimliği = SHA-256("FKM-IDEA-1" ‖ işlem_kimliği ‖ çıktı_sırası)
 
 **Fikir korunumu:** girdilerdeki her fikir, çıktılarda tam olarak bir yerde devam etmek zorundadır. Bir fikir yok edilemez, ikiye bölünemez, aynı kimlik ikinci kez yaratılamaz. Böylece fikrin sahibi her an tek ve tartışmasızdır: onu taşıyan çıktının sahibi.
 
-**Sınırlar.** Düz metin ≤ **10 KiB** (UTF-8; sıkı yazılmış tam bir A4 sayfasına denk gelir), görüntü ≤ **1 MiB**, açık not ≤ 512 bayt. Bu sınırlar bilinçlidir: bir fikrin anlık ifadesini (söz ve bir sayfa görüntü) taşır; defteri bir dosya deposuna çevirmez. Bir şiir, bir şarkı sözü, bir fotoğraf ve açıklaması, bir buluşun tarifi sığar; metin boş bırakılamaz ama görüntü bırakılabilir. Daha büyük çalışmalar (bir kitap, bir kaynak kod ağacı) kendi yerinde durur; defterde onların **özeti ve tanıtım sayfası** yazılır.
+**Sınırlar.** Düz metin ≤ **10 KiB** (UTF-8; sıkı yazılmış tam bir A4 sayfasına denk gelir), görüntü ≤ **1 MiB**, ses ≤ **256 KiB**, açık not ≤ 512 bayt. Bu sınırlar bilinçlidir: bir fikrin anlık ifadesini (söz ve bir sayfa görüntü) taşır; defteri bir dosya deposuna çevirmez. Bir şiir ve okunuşu, bir şarkı sözü ve ezgisi, bir fotoğraf ve açıklaması, bir buluşun tarifi sığar; metin boş bırakılamaz ama görüntü bırakılabilir. Daha büyük çalışmalar (bir kitap, bir kaynak kod ağacı) kendi yerinde durur; defterde onların **özeti ve tanıtım sayfası** yazılır.
 
-Zincir görüntünün ne olduğuna bakmaz, yalnızca uzunluğunu sınırlar. Biçim ve çözünürlük önerisi (1080p, WebP/JPEG, üstveri temizlenmiş) cüzdana aittir; bu sayede defterin bir görüntü çözücü kütüphanenin güvenlik açıklarından etkilenmesi önlenir.
+Zincir görüntünün ve sesin ne olduğuna bakmaz, yalnızca uzunluklarını sınırlar. **Ses**, en çok 256 KiB'dır: cüzdan düzeyinde Ogg kabındaki **Opus** (açık bir standart, RFC 6716; ≈ 16 kbps mono ile yaklaşık 2 dakika) ve en ilkel biçim olarak **WAV** kabul edilir. Böylece bir ezgi ya da bir okuyuş, blok boyutunu ve defterin yükünü değiştirmeden fikre eşlik edebilir (en büyük işlem bile 2 MiB bloğa rahatça sığar). Biçim ve çözünürlük önerisi (1080p, WebP/JPEG, üstveri temizlenmiş) cüzdana aittir; bu sayede defterin bir görüntü çözücü kütüphanenin güvenlik açıklarından etkilenmesi önlenir.
 
 ## 3. Zaman damgası defteri: bloklar
 
@@ -114,7 +114,7 @@ taahhüt       = SHA-256("FKM-COMMIT-1" ‖ tuz ‖ metin)
 sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 ```
 
-Görüntü `K`'dan türetilmiş ayrı bir anahtarla şifrelenir. Sarılı anahtar da çıktının içinde durduğu için, **fikrin sahibi yalnızca kurtarma ifadesiyle** (24 kelime) fikrin tamamına, hiçbir sunucuya veya dosyaya ihtiyaç duymadan ulaşır.
+Görüntü ve ses, `K`'dan türetilmiş ayrı anahtarlarla şifrelenir. Sarılı anahtar da çıktının içinde durduğu için, **fikrin sahibi yalnızca kurtarma ifadesiyle** (24 kelime) fikrin tamamına, hiçbir sunucuya veya dosyaya ihtiyaç duymadan ulaşır.
 
 **Açık not.** İsteğe bağlı, ≤ 512 bayt, PRIVATE'ta da açıktır: bir alıcıya "bu bir bildiri taslağıdır, kategorisi şudur" demenizi, içeriği açmadan sağlar.
 
@@ -185,7 +185,7 @@ Bir kayıt defteri, hangi iddiaları **yapmadığını** da açıkça söylemeli
 
 Bir ifadenin değeri, çoğu zaman, *ne zaman ve hangi elde yazıldığını* gösterebilmeye bağlıdır. Burada, bu iki bilgiyi (içerik ve kayıt zamanı) üçüncü bir tarafa ihtiyaç duymadan, iş kanıtıyla korunan ortak bir defterde, sahibinin anahtarıyla kilitleyen; özel ya da açık yazılabilen, devredilebilen, satılabilen ve yıllar sonra bağımsız olarak doğrulanabilen bir sistem önerdik. Defter, ağın kendi güvenliğini Bitcoin'e dayayarak başlar ve katılımcı sayısı arttıkça kendi ayakları üzerinde durur.
 
-Bu bir başlangıçtır: IDEA'daki bitler, bir insanın bir fikri ifade ediş biçiminin, yazının ve görüntünün, dijital dünyada kaybolmayacak biçimde var olmasının zeminidir.
+Bu bir başlangıçtır: IDEA'daki bitler, bir insanın bir fikri ifade ediş biçiminin, yazının, görüntünün ve sesin, dijital dünyada kaybolmayacak biçimde var olmasının zeminidir.
 
 ---
 
@@ -200,8 +200,8 @@ Bu bir başlangıçtır: IDEA'daki bitler, bir insanın bir fikri ifade ediş bi
 | Blok gövdesi | ≤ 2 MiB |
 | Madenci ödülü | 50 IDEA, her 210.000 blokta yarılanır; üst sınır 21.000.000 IDEA; ön madencilik yok |
 | Coinbase olgunlaşma | 100 blok |
-| Fikir metni | ≤ 10 KiB UTF-8; açık not ≤ 512 bayt; görüntü ≤ 1 MiB |
-| İşlem | ≤ 1 MiB + 96 KiB; ≤ 128 girdi; ≤ 64 çıktı |
+| Fikir metni | ≤ 10 KiB UTF-8; açık not ≤ 512 bayt; görüntü ≤ 1 MiB; ses ≤ 256 KiB |
+| İşlem | ≤ 1 MiB + 256 KiB + 96 KiB; ≤ 128 girdi; ≤ 64 çıktı |
 | Spam kuralı | hashcash (20/22/23/24 bit, boyuta göre) **veya** ücret ≥ 1 tane/bayt |
 | Onay | 1 = bloğa girdi; 6 = kesin (devir ve ödeme için önerilir) |
 | Çıpa | her 144 blokta bir, OpenTimestamps (Bitcoin) |
@@ -209,7 +209,7 @@ Bu bir başlangıçtır: IDEA'daki bitler, bir insanın bir fikri ifade ediş bi
 
 ## Ek B. Genesis
 
-Genesis bloğu **19 Aralık 2026**'da sabitlenmiştir. Bloğun mesajı, 169 baytlık bir cümledir (zincirin kendisinde okunur); Bitcoin referansı olarak **980782. blok** ve hash'i (`00000000000000000001720a9e7be1227885d9009ffd187f087b8989ea06fb0f`) içerilir. Bitcoin blok hash'i önceden bilinemeyeceği için, zincirin bu tarihten önce kurulamayacağının kanıtıdır. Genesis'te coin yoktur. Genesis blok kimliği: `b5c2d4b65e545141eeb0622656bdaf00879513b5ed3b80771d208b3ea771c8db`.
+Genesis bloğu **19 Aralık 2026**'da sabitlenmiştir. Bloğun mesajı, 169 baytlık bir cümledir (zincirin kendisinde okunur); Bitcoin referansı olarak **980792. blok** ve hash'i (`000000000000000000011c4c1e23474d4f5304081bb5efa04206c7daa6201339`) içerilir. Bitcoin blok hash'i önceden bilinemeyeceği için, zincirin bu tarihten önce kurulamayacağının kanıtıdır. Genesis'te coin yoktur. Genesis blok kimliği: `eb194e395501b6db655fda2ac2ff77b63eae23fb7f3ec3aa5835046b542d18f0`.
 
 ## Kaynaklar
 

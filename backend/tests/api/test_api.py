@@ -65,3 +65,28 @@ async def test_read_rate_limit(make_client):
 
 async def test_docs_disabled_in_production(make_client):
     assert (await make_client(environment="production").get("/api/docs")).status_code == 404
+
+
+OPUS = b"OggS" + bytes(24) + b"OpusHead"
+
+
+async def test_audio_served_with_safe_headers(client, gateway):
+    gateway.payload = gateway.payload.model_copy(update={"audio": OPUS})
+    r = await client.get(f"/api/v1/ideas/{H}/audio")
+    assert r.status_code == 200 and r.content == OPUS and r.headers["content-type"] == "audio/ogg"
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["content-security-policy"] == "default-src 'none'"
+    c = (await client.get(f"/api/v1/ideas/{H}/content")).json()
+    assert c["has_audio"] and c["audio_bytes"] == len(OPUS) and "audio" not in c
+
+
+async def test_audio_wav_private_and_unknown(client, gateway):
+    wav = b"RIFF\x04\x00\x00\x00WAVEfmt "
+    gateway.payload = gateway.payload.model_copy(update={"audio": wav})
+    assert (await client.get(f"/api/v1/ideas/{H}/audio")).headers["content-type"] == "audio/wav"
+    gateway.payload = gateway.payload.model_copy(update={"mode": "private"})
+    assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 400
+    gateway.payload = gateway.payload.model_copy(update={"mode": "public", "audio": b"ID3\x03mp3"})
+    assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 404
+    gateway.payload = gateway.payload.model_copy(update={"audio": b""})
+    assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 404

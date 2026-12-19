@@ -52,6 +52,7 @@ func main() {
 	note := fs.String("note", "", "açık not (≤512 bayt)")
 	text := fs.String("text", "", "fikir metni (boşsa stdin)")
 	image := fs.String("image", "", "görsel dosyası (≤1 MiB, 1080p önerilir)")
+	audio := fs.String("audio", "", "ses dosyası (≤256 KiB; Ogg/Opus önerilir, WAV de olur)")
 	out := fs.String("out", "", "görsel blob çıktı dosyası")
 	key := fs.Int("key", 0, "anahtar dizini")
 	fee := fs.String("fee", "0", "madenci ücreti (IDEA, örn. 0.001)")
@@ -89,6 +90,16 @@ func main() {
 			return nil
 		}
 		b, err := os.ReadFile(*image)
+		if err != nil {
+			die("%v", err)
+		}
+		return b
+	}
+	audData := func() []byte {
+		if *audio == "" {
+			return nil
+		}
+		b, err := os.ReadFile(*audio)
 		if err != nil {
 			die("%v", err)
 		}
@@ -190,7 +201,7 @@ func main() {
 		}
 		submit(t)
 	case "mint":
-		t, err := open().Mint(*key, !*public, *note, body(), imgData())
+		t, err := open().Mint(*key, !*public, *note, body(), imgData(), audData())
 		if err != nil {
 			die("%v", err)
 		}
@@ -231,6 +242,13 @@ func main() {
 			}
 			fmt.Println("görsel yazıldı:", p)
 		}
+		if len(s.Audio) > 0 {
+			p := args[0][:16] + ".ses"
+			if err := os.WriteFile(p, s.Audio, 0o644); err != nil {
+				die("%v", err)
+			}
+			fmt.Println("ses yazıldı:", p)
+		}
 	case "update", "transfer", "reveal":
 		w := open()
 		if len(args) < 1 {
@@ -243,7 +261,7 @@ func main() {
 		var t *chain.Tx
 		switch cmd {
 		case "update":
-			t, err = w.Update(c, !*public, *note, body(), imgData())
+			t, err = w.Update(c, !*public, *note, body(), imgData(), audData())
 		case "transfer":
 			if len(args) != 2 {
 				die("kullanım: fkm transfer <fikir-kimliği> <fkm1… adres>")

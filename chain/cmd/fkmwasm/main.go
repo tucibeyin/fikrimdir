@@ -193,7 +193,7 @@ func main() {
 			if err := setFee(o.Fee); err != nil {
 				return nil, err
 			}
-			t, err := w.Mint(o.Key, o.Private, o.Note, o.Text, bytesArg(a[1]))
+			t, err := w.Mint(o.Key, o.Private, o.Note, o.Text, bytesArg(a[1]), bytesArg(a[2]))
 			if err == nil {
 				id := t.ID()
 				r, serr := submit(t, nil)
@@ -226,7 +226,7 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			return submit(w.Update(c, o.Private, o.Note, o.Text, bytesArg(a[2])))
+			return submit(w.Update(c, o.Private, o.Note, o.Text, bytesArg(a[2]), bytesArg(a[3])))
 		}),
 		// transfer(ideaId, address, fee)
 		"transfer": call(func(a []js.Value) (any, error) {
@@ -301,8 +301,9 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"note": s.Note, "text": s.Text, "image_b64": base64.StdEncoding.EncodeToString(s.Image),
-				"mode": s.Mode, "revealed": s.Revealed}, nil
+			return map[string]any{"note": s.Note, "text": s.Text, "image_b64": base64.StdEncoding.EncodeToString(s.Image), "audio_b64": base64.StdEncoding.EncodeToString(s.Audio),
+				"audio_mime": wallet.AudioMIME(s.Audio),
+				"mode":       s.Mode, "revealed": s.Revealed}, nil
 		}),
 		// takas: swapBid(ideaId, price, key) -> teklif JSON; swapAccept(bidJSON) -> işlem hex; swapFinish(txHex, bidJSON)
 		"swapBid": call(func(a []js.Value) (any, error) {

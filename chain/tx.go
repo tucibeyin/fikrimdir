@@ -25,12 +25,17 @@ type Record struct {
 	NoteLen     uint16
 	ContentLen  uint32
 	ImageLen    uint32
-	Payload     []byte // not || içerik || görsel
+	AudioLen    uint32
+	Payload     []byte // not || içerik || görsel || ses
 }
 
 func (r *Record) Note() []byte    { return r.Payload[:r.NoteLen] }
 func (r *Record) Content() []byte { return r.Payload[r.NoteLen : uint32(r.NoteLen)+r.ContentLen] }
-func (r *Record) Image() []byte   { return r.Payload[uint32(r.NoteLen)+r.ContentLen:] }
+func (r *Record) Image() []byte {
+	o := uint32(r.NoteLen) + r.ContentLen
+	return r.Payload[o : o+r.ImageLen]
+}
+func (r *Record) Audio() []byte { return r.Payload[uint32(r.NoteLen)+r.ContentLen+r.ImageLen:] }
 
 // Output, değer + sahip + isteğe bağlı fikir kaydıdır.
 type Output struct {
@@ -91,6 +96,7 @@ func (t *Tx) Body() []byte {
 			b = be16(b, r.NoteLen)
 			b = be32(b, r.ContentLen)
 			b = be32(b, r.ImageLen)
+			b = be32(b, r.AudioLen)
 			b = append(b, r.Payload...)
 		case RecKeep:
 			b = append(b, r.IdeaID[:]...)
@@ -103,6 +109,7 @@ func (t *Tx) Body() []byte {
 			b = be16(b, r.NoteLen)
 			b = be32(b, r.ContentLen)
 			b = be32(b, r.ImageLen)
+			b = be32(b, r.AudioLen)
 			b = append(b, r.Payload...)
 		case RecReveal:
 			b = append(b, r.IdeaID[:]...)
@@ -192,11 +199,11 @@ func (r *rd) u64() uint64 {
 func (r *rd) hash() (h Hash) { copy(h[:], r.take(32)); return }
 
 func (r *rd) payload(rec *Record) {
-	if rec.NoteLen > MaxNoteBytes || rec.ContentLen > MaxPrivateContent+64 || rec.ImageLen > MaxImageBytes {
+	if rec.NoteLen > MaxNoteBytes || rec.ContentLen > MaxPrivateContent+64 || rec.ImageLen > MaxImageBytes || rec.AudioLen > MaxAudioBytes {
 		r.err = errors.New("kayıt uzunlukları sınır dışı")
 		return
 	}
-	n := int(rec.NoteLen) + int(rec.ContentLen) + int(rec.ImageLen)
+	n := int(rec.NoteLen) + int(rec.ContentLen) + int(rec.ImageLen) + int(rec.AudioLen)
 	rec.Payload = append([]byte(nil), r.take(n)...)
 }
 
@@ -247,7 +254,7 @@ func ParseTx(b []byte) (*Tx, int, error) {
 			rec.Mode = r.u8()
 			rec.ContentHash = r.hash()
 			copy(rec.Wrapped[:], r.take(WrappedKeySize))
-			rec.NoteLen, rec.ContentLen, rec.ImageLen = r.u16(), r.u32(), r.u32()
+			rec.NoteLen, rec.ContentLen, rec.ImageLen, rec.AudioLen = r.u16(), r.u32(), r.u32(), r.u32()
 			r.payload(rec)
 		case RecKeep:
 			rec.IdeaID = r.hash()
@@ -257,7 +264,7 @@ func ParseTx(b []byte) (*Tx, int, error) {
 			rec.Mode = r.u8()
 			rec.ContentHash = r.hash()
 			copy(rec.Wrapped[:], r.take(WrappedKeySize))
-			rec.NoteLen, rec.ContentLen, rec.ImageLen = r.u16(), r.u32(), r.u32()
+			rec.NoteLen, rec.ContentLen, rec.ImageLen, rec.AudioLen = r.u16(), r.u32(), r.u32(), r.u32()
 			r.payload(rec)
 		case RecReveal:
 			rec.IdeaID = r.hash()

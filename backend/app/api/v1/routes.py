@@ -14,6 +14,15 @@ from app.services.proof_service import ProofService
 router = APIRouter(prefix="/api/v1")
 reads = [Depends(read_limiter)]
 
+def _audio_type(data: bytes) -> str | None:
+    """Ogg (Opus) veya RIFF/WAVE; cüzdan düzeyinde izin verilen iki biçim (zincir biçime bakmaz)."""
+    if data[:4] == b"OggS":
+        return "audio/ogg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return "audio/wav"
+    return None
+
+
 _IMAGE_TYPES = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
 
 
@@ -74,6 +83,24 @@ async def idea_image(idea_id: str = Path(max_length=64), svc: ChainService = Dep
         raise NotFoundError("görsel biçimi tanınmıyor")
     return Response(
         p.image, media_type=mime,
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
+                 "Content-Security-Policy": "default-src 'none'"},
+    )
+
+
+@router.get("/ideas/{idea_id}/audio", dependencies=reads, response_class=Response)
+async def idea_audio(idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
+    """Yalnızca açık (PUBLIC veya REVEAL edilmiş) fikrin sesi. PRIVATE şifreli bayt sunulmaz."""
+    p = await svc.idea_payload(idea_id)
+    if not p.audio:
+        raise NotFoundError("fikirde ses yok")
+    if p.mode == "private" and not p.revealed:
+        raise InvalidInputError("ses şifreli; cüzdanla çözülür")
+    mime = _audio_type(p.audio)
+    if mime is None:
+        raise NotFoundError("ses biçimi tanınmıyor")
+    return Response(
+        p.audio, media_type=mime,
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
                  "Content-Security-Policy": "default-src 'none'"},
     )

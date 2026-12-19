@@ -694,7 +694,10 @@ func TestVectors(t *testing.T) {
 	p := TestParams()
 	g := p.Genesis()
 	cb := &Tx{Kind: KindCoinbase, Height: 1, Msg: []byte("merhaba"), Outputs: []Output{{Value: Subsidy(1), Owner: pubOf(A)}}}
+	ea := freeMint(A, recMedia("ses ve görsel", []byte("IMG"), []byte("OggS-demo")))
 	got := map[string]string{
+		"tx_audio_id":    ea.ID().String(),
+		"tx_audio_leaf":  ea.Leaf().String(),
 		"tx_id":          e.ID().String(),
 		"tx_nonce":       hex.EncodeToString(be64(nil, e.Nonce)),
 		"tx_leaf":        e.Leaf().String(),

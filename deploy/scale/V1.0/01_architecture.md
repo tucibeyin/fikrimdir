@@ -132,7 +132,8 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | COINBASE olgunlaşma | **100 blok** |
 | Metin | **≤ 10 KiB** düz UTF-8 (tam dolu A4, 8 pt monospace); PRIVATE'ta +72 bayt. Açık not ≤ 512 bayt |
 | Görsel | **≤ 1 MiB ham bayt** (PRIVATE'ta şifreli +40 dahil); zincir görselin ne olduğuna bakmaz, çözmez. 1080p WebP/JPEG önerisi cüzdan/site katmanındadır |
-| İşlem sınırı | ≤ 1 MiB + 96 KiB, ≤ 128 girdi, ≤ 64 çıktı, COINBASE mesajı ≤ 256 bayt |
+| Ses | isteğe bağlı, **≤ 256 KiB ham bayt** (PRIVATE'ta +40 dahil); zincir biçime bakmaz. Cüzdan yalnız **Ogg/Opus** (önerilen, ≈ 16 kbps mono ile ~2 dk) ve **WAV** (en ilkel) kabul eder |
+| İşlem sınırı | ≤ 1 MiB + 256 KiB + 96 KiB, ≤ 128 girdi, ≤ 64 çıktı, COINBASE mesajı ≤ 256 bayt |
 | Spam kuralı | **Hashcash VEYA ücret**: işlem boyutuna göre 20/22/23/24 bit (≤16 KiB / ≤128 KiB / ≤512 KiB / daha büyük) ya da ücret ≥ 1 tane × bayt. Biri yeter; böylece IDEA'sı olmayan yeni kullanıcı da yazabilir |
 | Onay | 1 = bloğa girdi, **6 = kesin** (devir ve ödeme için önerilen) |
 | Reorg politikası | 144 bloktan derin reorg reddedilir (node politikası) |
@@ -143,7 +144,7 @@ Tüm tamsayılar büyük-endian. `H(etiket, ...)` = `SHA-256(etiket || ...)`. He
 
 ```
 tx:
-  version u8 = 3 | kind u8 (1 normal, 2 coinbase)
+  version u8 = 4 | kind u8 (1 normal, 2 coinbase)
   [coinbase] height u32 | msg_len u16 | msg (≤256, UTF-8)
   n_in u16 | girdiler: (prev_txid 32, prev_idx u16)
   n_out u16 | çıktılar: value u64 | owner 32 | rec_kind u8 | kayıt
@@ -152,9 +153,9 @@ tx:
 
 kayıt (rec_kind):
   0 yok
-  1 NEW    : mode u8 | content_hash 32 | wrapped_key 104 | note_len u16 | content_len u32 | image_len u32 | not‖içerik‖görsel
+  1 NEW    : mode u8 | content_hash 32 | wrapped_key 104 | note_len u16 | content_len u32 | image_len u32 | audio_len u32 | not‖içerik‖görsel‖ses
   2 KEEP   : idea_id 32 | wrapped_key 104
-  3 UPDATE : idea_id 32 | mode u8 | content_hash 32 | wrapped_key 104 | note_len | content_len | image_len | not‖içerik‖görsel
+  3 UPDATE : idea_id 32 | mode u8 | content_hash 32 | wrapped_key 104 | note_len | content_len | image_len | audio_len | not‖içerik‖görsel‖ses
   4 REVEAL : idea_id 32 | note_len u16 | content_len u32 | not‖K(32)‖salt(32)‖metin
 
 txid      = H("FKM-TX-1", gövde)                 # gövde: nonce ve imzalar hariç
@@ -171,7 +172,7 @@ idea_id   = H("FKM-IDEA-1", txid || çıktı_idx)   # NEW çıktısında türeti
 | **PUBLIC** | UTF-8 metin | `SHA-256(content)` | sıfır |
 | **PRIVATE** | `nonce(24) \|\| XChaCha20-Poly1305(K, nonce, salt(32) \|\| metin, AAD="FKM-CT-1" \|\| content_hash)` | `H("FKM-COMMIT-1", salt \|\| metin)` | `sar(K, sahip)` |
 
-`image` PUBLIC'te dosyanın kendisi, PRIVATE'ta `nonce(24) || AEAD(K_img, görsel)` (`K_img = HKDF(K, "FKM-IMG-1")`). **Anahtar sarma** `sar(K, alıcı)`: Ed25519→X25519, tek kullanımlık `eph`, HKDF-SHA256 (`FKM-WRAP-1`), XChaCha20-Poly1305; 104 bayt. Açık not PRIVATE'ta da açıktır (alıcıya fikrin ne olduğunu içeriği açmadan göstermek için).
+`image` PUBLIC'te dosyanın kendisi, PRIVATE'ta `nonce(24) || AEAD(K_img, görsel)` (`K_img = HKDF(K, "FKM-IMG-1")`). `audio` de aynı biçimdedir: PUBLIC'te dosyanın kendisi, PRIVATE'ta `nonce(24) || AEAD(K_aud, ses)` (`K_aud = HKDF(K, "FKM-AUD-1")`; görsel ve ses ayrı anahtar alır). **Anahtar sarma** `sar(K, alıcı)`: Ed25519→X25519, tek kullanımlık `eph`, HKDF-SHA256 (`FKM-WRAP-1`), XChaCha20-Poly1305; 104 bayt. Açık not PRIVATE'ta da açıktır (alıcıya fikrin ne olduğunu içeriği açmadan göstermek için).
 
 **Doğrulama kuralları**
 1. **Girdiler:** her girdi var ve harcanmamış olmalı (çifte harcama = aynı çıktıyı iki kez harcama), COINBASE çıktıları 100 blok olgunlaşır, her girdi çıktının sahibi tarafından imzalanır. Aynı işlemde aynı girdi iki kez olamaz.
@@ -210,7 +211,7 @@ merkle   = RFC 6962/9162: yaprak = Tx.Leaf (0x00 önekli), düğüm H(0x01||sol|
 
 ### 6.5 Genesis
 
-`version, height=0, prev_id=0, time, bits` + **mesaj** (UTF-8 ≤ 256 bayt) + **Bitcoin referansı** (yükseklik ve blok hash'i). `merkle_root = H("FKM-GEN-1", mesaj || btc_hash)`. Olay içermez, PoW aranmaz. Mesaj ve Bitcoin referansı lansman günü belirlenir: 🔲 ✅ belirlendi (2026-12-19): zaman 1797675729, Bitcoin 980782 (`…0001720a9e7be1227885d9009ffd187f087b8989ea06fb0f`), mesaj `chain/mainnet.go`'dadır. Bitcoin hash'i önceden bilinemeyeceği için zincirin o tarihten önce kurulmadığının kanıtıdır.
+`version, height=0, prev_id=0, time, bits` + **mesaj** (UTF-8 ≤ 256 bayt) + **Bitcoin referansı** (yükseklik ve blok hash'i). `merkle_root = H("FKM-GEN-1", mesaj || btc_hash)`. Olay içermez, PoW aranmaz. Mesaj ve Bitcoin referansı lansman günü belirlenir: 🔲 ✅ belirlendi (2026-12-19): zaman 1797683088, Bitcoin 980792 (`…011c4c1e23474d4f5304081bb5efa04206c7daa6201339`), mesaj `chain/mainnet.go`'dadır. Bitcoin hash'i önceden bilinemeyeceği için zincirin o tarihten önce kurulmadığının kanıtıdır. (2026-12-19: işlem sürümü 4 / ses alanı eklenirken, kimse kullanmadan genesis yenilendi; eski zincir 10 coinbase bloğundan ibaretti.)
 
 ### 6.6 Ağ (P2P)
 
@@ -230,9 +231,9 @@ merkle   = RFC 6962/9162: yaprak = Tx.Leaf (0x00 önekli), düğüm H(0x01||sol|
 - **Atomik satış:** alıcı `swap-bid <fikir> <fiyat>` ile teklif üretir (kendi paralarını ve adresini koyar) → satıcı `swap-accept` ile işlemi kurar, kendi fikir girdisini imzalar (PRIVATE'ta anahtarı alıcıya sarar) → alıcı `swap-finish` ile işlemi kendi teklifine göre denetler (alıcı dışına fiyattan fazla ödeme yok, ücret teklifi aşmıyor, fikir alıcıya geliyor), kendi girdilerini imzalar ve yayar. Alıcı imzalamadan işlem geçerli olmaz; satıcı da ödenmeden fikri vermiş olmaz.
 - **Sınırlar:** cüzdan metni ≤ 10 KiB, görseli ≤ 1 MiB kontrol eder ve 1080p WebP/JPEG önerir (sıkıştırma kullanıcının aracıyla, örn. `cwebp`). Bayraklar komuttan sonra, konumsal argümanlardan önce yazılır.
 
-### 6.8 Görsel
+### 6.8 Görsel ve ses
 
-Görsel **zincirdedir** (işlemin içinde, kayıt payload'ında); ayrı blob deposu yoktur, `image_sha256` alanı kaldırıldı. Konsensüs yalnızca uzunluğa (≤ 1 MiB) bakar, görseli çözmez (decoder saldırı yüzeyi yok). PRIVATE'ta görsel `K`'dan türetilen anahtarla şifrelenir; REVEAL sonrası herkes çözebilir. Biçim ve çözünürlük (1080p, WebP/JPEG) cüzdan ve site politikasıdır. Depolama: ortalama 300 KB görselle 10.000 fikir ≈ 3 GB; büyümeyi bayt başına ücret/hashcash ve 2 MiB blok sınırı sınırlar.
+Görsel **zincirdedir** (işlemin içinde, kayıt payload'ında); ayrı blob deposu yoktur, `image_sha256` alanı kaldırıldı. Konsensüs yalnızca uzunluğa (≤ 1 MiB) bakar, görseli çözmez (decoder saldırı yüzeyi yok). PRIVATE'ta görsel `K`'dan türetilen anahtarla şifrelenir; REVEAL sonrası herkes çözebilir. Biçim ve çözünürlük (1080p, WebP/JPEG) cüzdan ve site politikasıdır. **Ses** aynı ilkeyle işlemin içindedir (en çok 256 KiB, isteğe bağlı; konsensüs yalnız uzunluğa bakar). İşlem üst sınırı 1 MiB + 256 KiB + 96 KiB ≈ 1,35 MiB olduğundan en büyük işlem bile 2 MiB bloğa sığar. Cüzdan biçim politikası: Ogg/Opus veya WAV (sihirli baytlarla denetlenir); tarayıcı sesi otomatik çalmaz, kullanıcı "çal" deyince blob olarak açılır. Depolama: ortalama 300 KB görselle 10.000 fikir ≈ 3 GB; büyümeyi bayt başına ücret/hashcash ve 2 MiB blok sınırı sınırlar.
 
 ### 6.9 Bitcoin çıpası (güvenlik katmanı, uygulama: §19)
 
@@ -277,7 +278,7 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 - **Geri alma günlüğü:** yalnızca son 144 blok için tutulur, eskileri bırakılır. Reorg tüm zinciri baştan oynatmaz.
 - **İndeks yok:** işlem ve adres indeksi yok, gezgin için gerekirse ayrı ve atılabilir bir önbellek (zincir düğümünün parçası değil).
 - **Hafif istemci:** yalnızca başlıklar (92 bayt, günde ≈ 13 KB) ve Merkle yolu.
-- **Blok sınırı 2 MiB**, işlem ≤ ~1,1 MiB; en kötü durum büyümesi ≈ 105 GB/yıl (her blok dolu, her işlem ücret/hashcash öder), gerçekçi kullanımda birkaç GB/yıl.
+- **Blok sınırı 2 MiB**, işlem ≤ ~1,35 MiB; en kötü durum büyümesi ≈ 105 GB/yıl (her blok dolu, her işlem ücret/hashcash öder), gerçekçi kullanımda birkaç GB/yıl.
 
 **Ölçülen değerler (nodeD, Xeon Gold 6122 1,8 GHz, 1 çekirdek, Go 1.24, 2026-12-18):**
 - Argon2id PoW (16 MiB): **≈ 28 ms/hash ≈ 35 hash/sn** (çekirdek başına).
@@ -309,7 +310,7 @@ Görsel işlemin içindedir (§6.8), ayrı depo yoktur. Politika cüzdan/site ka
 | Parametre | Değer |
 |---|---|
 | Hak | Fikir başına en çok 1 görsel |
-| Zincir sınırı | ≤ 1 MiB ham bayt (PRIVATE'ta şifreleme payı dahil). Konsensüs görseli çözmez |
+| Zincir sınırı | ≤ 1 MiB ham bayt (PRIVATE'ta şifreleme payı dahil). Konsensüs görseli çözmez. Ses: ≤ 256 KiB, aynı ilke |
 | Önerilen biçim | 1080p WebP (JPEG/PNG de olur), tipik 100–400 KB. Dönüştürme istemcide |
 | Gizlilik | EXIF silinmesi cüzdan/site tarafından önerilir; PRIVATE'ta görsel şifrelidir |
 | Servis | Site, zincirden okunan baytı sunar (`/content/<id>`); ayrıca depo yoktur |

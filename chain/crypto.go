@@ -159,9 +159,9 @@ func UnwrapKey(wk [WrappedKeySize]byte, priv ed25519.PrivateKey) (k [32]byte, er
 	return k, nil
 }
 
-// ImageKey = HKDF-SHA256(K, bilgi="FKM-IMG-1")
-func ImageKey(k [32]byte) [32]byte {
-	r := hkdf.New(sha256.New, k[:], nil, []byte(TagImage))
+// MediaKey = HKDF-SHA256(K, bilgi=etiket); etiket TagImage veya TagAudio (görsel ve ses ayrı anahtar alır).
+func MediaKey(k [32]byte, tag string) [32]byte {
+	r := hkdf.New(sha256.New, k[:], nil, []byte(tag))
 	var out [32]byte
 	if _, err := io.ReadFull(r, out[:]); err != nil {
 		panic(err)
@@ -169,26 +169,37 @@ func ImageKey(k [32]byte) [32]byte {
 	return out
 }
 
-// SealImage / OpenImage: blob = nonce(24) || AEAD(K_img, webp).
-func SealImage(k [32]byte, webp []byte) ([]byte, error) {
-	ik := ImageKey(k)
+// ImageKey = MediaKey(K, "FKM-IMG-1"); AudioKey = MediaKey(K, "FKM-AUD-1").
+func ImageKey(k [32]byte) [32]byte { return MediaKey(k, TagImage) }
+func AudioKey(k [32]byte) [32]byte { return MediaKey(k, TagAudio) }
+
+// SealImage / OpenImage: blob = nonce(24) || AEAD(K_img, görsel).
+func SealImage(k [32]byte, webp []byte) ([]byte, error) { return sealMedia(ImageKey(k), webp) }
+func OpenImage(k [32]byte, blob []byte) ([]byte, error) {
+	return openMedia(ImageKey(k), blob, "görsel")
+}
+
+// SealAudio / OpenAudio: blob = nonce(24) || AEAD(K_aud, ses).
+func SealAudio(k [32]byte, audio []byte) ([]byte, error) { return sealMedia(AudioKey(k), audio) }
+func OpenAudio(k [32]byte, blob []byte) ([]byte, error)  { return openMedia(AudioKey(k), blob, "ses") }
+
+func sealMedia(ik [32]byte, data []byte) ([]byte, error) {
 	aead, err := chacha20poly1305.NewX(ik[:])
 	if err != nil {
 		return nil, err
 	}
 	nonce := make([]byte, chacha20poly1305.NonceSizeX)
 	mustRand(nonce)
-	return aead.Seal(nonce, nonce, webp, nil), nil
+	return aead.Seal(nonce, nonce, data, nil), nil
 }
 
-func OpenImage(k [32]byte, blob []byte) ([]byte, error) {
-	ik := ImageKey(k)
+func openMedia(ik [32]byte, blob []byte, what string) ([]byte, error) {
 	aead, err := chacha20poly1305.NewX(ik[:])
 	if err != nil {
 		return nil, err
 	}
 	if len(blob) < chacha20poly1305.NonceSizeX+chacha20poly1305.Overhead {
-		return nil, errors.New("görsel blob çok kısa")
+		return nil, errors.New(what + " blob çok kısa")
 	}
 	return aead.Open(nil, blob[:chacha20poly1305.NonceSizeX], blob[chacha20poly1305.NonceSizeX:], nil)
 }

@@ -58,6 +58,8 @@
       <textarea id="m-text"></textarea>
       <label class="mut">Görsel (isteğe bağlı, ≤1 MiB; 1080p WebP önerilir)</label>
       <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp">
+      <label class="mut">Ses (isteğe bağlı, ≤256 KiB; Ogg/Opus önerilir, WAV de olur — ≈16 kbps mono ile ~2 dk)</label>
+      <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
       <label><input id="m-private" type="checkbox" checked> Özel (şifreli; yalnız siz açabilirsiniz)</label><br>
       <label class="mut">Ücret (IDEA, boşsa hashcash PoW ile ücretsiz — birkaç saniye sürebilir)</label>
       <input id="m-fee" placeholder="0.0001">
@@ -78,6 +80,7 @@
       <div id="idea-msg"></div>
       <pre id="show-out" class="mono" style="white-space:pre-wrap"></pre>
       <img id="show-img" class="preview hide" alt="">
+      <audio id="show-audio" class="hide" controls preload="none"></audio>
     </section>
 
     <section>

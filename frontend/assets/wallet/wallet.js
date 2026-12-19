@@ -23,6 +23,11 @@ const opts = (extra) => JSON.stringify(Object.assign({ key: 0, private: $("m-pri
 async function imageBytes() {
   const f = $("m-image").files[0]; return f ? new Uint8Array(await f.arrayBuffer()) : undefined;
 }
+async function audioBytes() {
+  const f = $("m-audio").files[0]; if (!f) return undefined;
+  if (f.size > 256 * 1024) throw new Error("ses 256 KiB'den büyük (şifreli hali dahil biraz daha küçük olmalı)");
+  return new Uint8Array(await f.arrayBuffer());
+}
 const rpcBase = () => location.origin + "/api/rpc";
 
 function showMain(addrs) {
@@ -70,17 +75,22 @@ $("btn-lock").onclick = async () => { await wasm("close"); location.reload(); };
 // --- işlemler
 $("btn-refresh").onclick = refresh;
 $("btn-mint").onclick = (ev) => run(ev.target, "mint-msg", async () => {
-  const r = await wasm("mint", opts(), await imageBytes());
+  const r = await wasm("mint", opts(), await imageBytes(), await audioBytes());
   say("mint-msg", "gönderildi · fikir kimliği: " + r.idea_id + " · işlem: " + r.txid, false); $("i-id").value = r.idea_id; refresh();
 });
 $("btn-update").onclick = (ev) => run(ev.target, "mint-msg", async () => {
-  const r = await wasm("update", $("i-id").value.trim(), opts(), await imageBytes()); say("mint-msg", "güncelleme gönderildi: " + r.txid, false); refresh();
+  const r = await wasm("update", $("i-id").value.trim(), opts(), await imageBytes(), await audioBytes()); say("mint-msg", "güncelleme gönderildi: " + r.txid, false); refresh();
 });
 $("btn-show").onclick = (ev) => run(ev.target, "idea-msg", async () => {
   const s = await wasm("show", $("i-id").value.trim());
   $("show-out").textContent = (s.note ? "[not] " + s.note + "\n" : "") + s.text;
   const img = $("show-img"); img.classList.add("hide");
   if (s.image_b64) { img.src = "data:;base64," + s.image_b64; img.onload = () => img.classList.remove("hide"); }
+  const au = $("show-audio"); au.classList.add("hide"); au.removeAttribute("src");
+  if (s.audio_b64) { // otomatik çalmaz: kullanıcı "çal" der
+    const bin = Uint8Array.from(atob(s.audio_b64), (c) => c.charCodeAt(0));
+    au.src = URL.createObjectURL(new Blob([bin], { type: s.audio_mime || "audio/ogg" })); au.classList.remove("hide");
+  }
   say("idea-msg", s.mode + (s.revealed ? " · açıldı" : ""), false);
 });
 $("btn-reveal").onclick = (ev) => run(ev.target, "idea-msg", async () => {

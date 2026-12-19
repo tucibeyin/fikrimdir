@@ -104,7 +104,7 @@ func (n *Node) RPCHandler() http.Handler {
 			}
 			rec := &t.Outputs[o.Idea.ContentOut].Rec
 			js(w, map[string]any{"mode": o.Idea.Mode, "revealed": o.Idea.Revealed, "wrapped": hx(o.Idea.Wrapped[:]),
-				"content_hash": hx(o.Idea.ContentHash[:]), "note": hx(rec.Note()), "content": hx(rec.Content()), "image": hx(rec.Image())})
+				"content_hash": hx(o.Idea.ContentHash[:]), "note": hx(rec.Note()), "content": hx(rec.Content()), "image": hx(rec.Image()), "audio": hx(rec.Audio())})
 			return
 		}
 		fail(w, 500, "içerik işlemi blokta bulunamadı")

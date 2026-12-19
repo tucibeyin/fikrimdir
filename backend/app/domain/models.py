@@ -65,6 +65,8 @@ class IdeaContent(_Frozen):
     content: str  # hex (PRIVATE ve açılmamışsa şifreli)
     has_image: bool
     image_bytes: int
+    has_audio: bool = False
+    audio_bytes: int = 0
 
 
 class TxOutput(_Frozen):
@@ -123,6 +125,7 @@ class IdeaPayload(_Frozen):
     note: bytes
     content: bytes
     image: bytes
+    audio: bytes = b""
 
 
 class ProofAnchor(_Frozen):
