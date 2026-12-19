@@ -1,0 +1,43 @@
+# fikrimdir — park notu (work.md)
+
+Son güncelleme: 2026-12-19. Yeni oturumda **önce bu dosyayı, sonra** `deploy/scale/V1.0/CLAUDE.md` ("Durum ve Devam Rehberi") ve `README.md` okunur.
+
+## Nerede kaldık
+- Mainnet v2 canlı: genesis `69b4282e…` (13:25 UTC, Bitcoin 980800). Coin **HAYAL**, takma ad **Fully**, site fikrimdir.com. Coin/protokol adlarında "IDEA/idea" kalmadı (protokol etiketi `FKM-FIKIR-1`, API `/api/v1/fikirler`).
+- Roller: nodeDE ön yüz + API + seed1; node102 seed2 + arşiv veri (`/mnt/data/fikrimdir/chain`) + günlük restic yedeği → node2; nodeD madenci; node2 offsite restic.
+- **nodeD madencisi tek çekirdekte kalır** (`CPUQuota=100%`, `Nice=10`): kullanıcının kalıcı kararı. Blok süresi uzun dalgalanır (27 dk+); 2 saat blok gelmezse protokol durma kuralı hedefi kolaylaştırır.
+- Kurucu fikir zincirde: PUBLIC, kimlik `6b6de156436f3a0b8e18d5ce0298215791fd6fd6bef64d4d5eca923933fdadc6` (4. blok). Metin `docs/kurucu-fikir.tr.md`.
+- **Bekleyen işlem:** kurucu fikre ses ekleyen UPDATE (`abe69013ddef59cd13365d2cd455e3f6fe13e1ea75e912d967b445f35da7b833`, `fully.mp3` → Ogg/Opus mono 32 kbps 53 KB, kapak resmi atıldı) mempool'da, sıradaki bloğu bekliyor. Girince kontrol et: `https://fikrimdir.com/api/v1/fikirler/6b6de156…/audio` ve sayaç 1 olmalı. Mempool'dan düşer ve girmezse işlem yeniden gönderilir (aşağıda komut).
+- Kurucu cüzdan: tek cüzdan, hem kurucu payı (1,05 milyar HAYAL, kilitli: 52.500·k. blokta açılır) hem madenci ödül adresi. Bilgiler yerel `deploy/scale/V1.0/secrets.env` (`FKM_WALLET_*`), dosya `~/.fkm/wallet.json`. Kullanıcı 24 kelimeyi ve parolayı yedekledi (2026-12-19).
+
+## Kalan işler (öncelik sırasıyla)
+1. Ses UPDATE'inin bloğa girdiğini doğrula; bildir.
+2. nodeMonitor'a "blok yüksekliği uzun süre artmadı" uyarısı (öneri; kullanıcı henüz onaylamadı).
+3. Gezgine zincir sayacı ve fikir araması (`frontend/explorer.html`; API'de `counter` var).
+4. Whitepaper (`docs/whitepaper.tr.md`, taslak 0.5): eksik bölümler: ekonomi, kullanım senaryoları, saldırı olasılıkları; başlık ve slogan kullanıcıyla olgunlaştırılacak.
+5. Uyarlanabilir blok sınırı (medyan×2, taban 16 MiB, tavan 128 MiB): önerildi, **onaylanmadı**; hard fork; talep doğunca. Şu an yapılmaz.
+6. PG/Redis (nodeDE'de kurulu, kullanılmıyor): gerçek bir kullanım (örn. fikir arama dizini) çıkana kadar açılmaz (YAGNI).
+7. Kurucu fikre daha yüksek kaliteli ses: madencilik ödülü olgunlaşınca (100 blok) ücretli UPDATE (64 KiB üstü işlem ücret ister).
+8. İsteğe bağlı: madenci ödülü için ayrı adres (kurucu payı ile ödülleri ayırmak).
+
+## Kullanıcının kararları (bozulmaz)
+- Coin adı HAYAL; küçük harfli "fikir" önerildi, HAYAL kalsın dendi.
+- Arz 21 milyar; kurucu payı %5, genesis'te 4 dilimde kilitli; %51 reddedildi; premine dışında pay yok.
+- Sayaç tek ve otomatik (devir/güncelleme/açma ile +1); görüntüleme/dinleme zincire yazılmaz.
+- Yönetişim/devir niyeti ve pay tartışması **hiçbir dokümana yazılmaz**.
+- Ses/görüntü varsa yalnızca ses kullanılır (fully.mp3'te kapak resmi vardı, atıldı).
+- Commit/push Türkçe, `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; deploy akışı CLAUDE.md'de.
+
+## Sık komutlar
+- Testler (yalnız nodeD): `tar --no-xattrs --exclude=testdata -cf - chain | ssh nodeD 'cd ~/chain-dev && tar -xf -'` sonra `go test ./... -race` (≈5 dk). `._*` dosyalarını sil.
+- WASM: `deploy/scale/V1.0/scripts/build_wasm.sh --apply`; site/API: `deploy/scale/V1.0/scripts/setup_api_nodeDE.sh --apply`.
+- fkmd dağıtımı: nodeD'de derle, ssh borusuyla sha256 doğrulamalı kur; önce seed'ler, sonra madenci; `10.10.0.99:3100` probu önce/sonra.
+- Yerel CLI: nodeD'de `GOOS=darwin GOARCH=arm64 go build ./cmd/fkm` (çıktı `scratchpad/fkm`), `FKM_PASSPHRASE` ortamdan, `-rpc https://fikrimdir.com/api/rpc`. Ses güncellemesini yeniden göndermek için: `fkm update -public -note "Kurucu fikir" -text "$(cat docs/kurucu-fikir.tr.md)" -audio <opus> <fikir_kimliği>`.
+- ffmpeg ile ses: `ffmpeg -i in.mp3 -vn -map 0:a:0 -map_metadata -1 -ac 1 -c:a libopus -b:a 32k out.opus`.
+
+## Operasyon dersleri
+- ssh nodeDE zaman zaman zaman aşımına uğrar: ControlMaster kullan (`-o ControlMaster=auto -o ControlPath=/tmp/cm-%r@%h -o ControlPersist=300`).
+- Seed'leri yeniden başlatmak bellek içi peer yasaklarını temizler.
+- Cüzdan istemcileri mainnet ağ kimliğiyle imzalar (`wallet.UseMainnet()`); aksi halde "serbest mint imzası geçersiz".
+- macOS `tar` `._*` dosyaları üretir; nodeD'ye göndermeden `find chain -name '._*' -delete`.
+- Eski zincir verisi arşivleri: `chain-mainnet-old-20261219*` (nodeDE, node102 `/mnt/data/fikrimdir/`, nodeD).
