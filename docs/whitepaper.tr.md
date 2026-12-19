@@ -53,7 +53,7 @@ Bir fikir kaydı dört türdendir:
 Bir fikre ilk yazımda, değişmeyecek bir kimlik verilir:
 
 ```
-fikir_kimliği = SHA-256("FKM-IDEA-1" ‖ işlem_kimliği ‖ çıktı_sırası)
+fikir_kimliği = SHA-256("FKM-FIKIR-1" ‖ işlem_kimliği ‖ çıktı_sırası)
 ```
 
 **Fikir korunumu:** girdilerdeki her fikir, çıktılarda tam olarak bir yerde devam etmek zorundadır. Bir fikir yok edilemez, ikiye bölünemez, aynı kimlik ikinci kez yaratılamaz. Böylece fikrin sahibi her an tek ve tartışmasızdır: onu taşıyan çıktının sahibi.

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from app.api.deps import get_anchor_reader, get_chain_service, get_proof_service
 from app.api.ratelimit import read_limiter, write_limiter
 from app.domain.errors import InvalidInputError, NotFoundError
-from app.domain.models import Address, Anchor, Block, ChainStatus, Idea, IdeaContent, Mempool, ProofBundle, TxAccepted
+from app.domain.models import Address, Anchor, Block, ChainStatus, Fikir, FikirContent, Mempool, ProofBundle, TxAccepted
 from app.services.anchor_service import AnchorReader
 from app.services.chain_service import ChainService
 from app.services.proof_service import ProofService
@@ -58,27 +58,27 @@ async def address(address: str = Path(max_length=120), svc: ChainService = Depen
     return await svc.address(address)
 
 
-@router.get("/ideas/{idea_id}", response_model=Idea, dependencies=reads)
-async def idea(idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Idea:
-    return await svc.idea(idea_id)
+@router.get("/fikirler/{fikir_id}", response_model=Fikir, dependencies=reads)
+async def fikir(fikir_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Fikir:
+    return await svc.fikir(fikir_id)
 
 
-@router.get("/ideas/{idea_id}/content", response_model=IdeaContent, dependencies=reads)
-async def idea_content(
-    idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)
-) -> IdeaContent:
-    return await svc.idea_content(idea_id)
+@router.get("/fikirler/{fikir_id}/content", response_model=FikirContent, dependencies=reads)
+async def fikir_content(
+    fikir_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)
+) -> FikirContent:
+    return await svc.fikir_content(fikir_id)
 
 
-@router.get("/ideas/{idea_id}/image", dependencies=reads, response_class=Response)
-async def idea_image(idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
+@router.get("/fikirler/{fikir_id}/image", dependencies=reads, response_class=Response)
+async def fikir_image(fikir_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
     """Yalnızca açık (PUBLIC veya REVEAL edilmiş) fikrin görseli. PRIVATE şifreli bayt sunulmaz."""
-    p = await svc.idea_payload(idea_id)
+    p = await svc.fikir_payload(fikir_id)
     if not p.image_bytes:
         raise NotFoundError("fikirde görsel yok")
     if p.mode == "private" and not p.revealed:
         raise InvalidInputError("görsel şifreli; cüzdanla çözülür")
-    data = await svc.media(idea_id, "image")
+    data = await svc.media(fikir_id, "image")
     mime = _image_type(data)
     if mime is None:
         raise NotFoundError("görsel biçimi tanınmıyor")
@@ -89,15 +89,15 @@ async def idea_image(idea_id: str = Path(max_length=64), svc: ChainService = Dep
     )
 
 
-@router.get("/ideas/{idea_id}/audio", dependencies=reads, response_class=Response)
-async def idea_audio(idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
+@router.get("/fikirler/{fikir_id}/audio", dependencies=reads, response_class=Response)
+async def fikir_audio(fikir_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
     """Yalnızca açık (PUBLIC veya REVEAL edilmiş) fikrin sesi. PRIVATE şifreli bayt sunulmaz."""
-    p = await svc.idea_payload(idea_id)
+    p = await svc.fikir_payload(fikir_id)
     if not p.audio_bytes:
         raise NotFoundError("fikirde ses yok")
     if p.mode == "private" and not p.revealed:
         raise InvalidInputError("ses şifreli; cüzdanla çözülür")
-    data = await svc.media(idea_id, "audio")
+    data = await svc.media(fikir_id, "audio")
     mime = _audio_type(data)
     if mime is None:
         raise NotFoundError("ses biçimi tanınmıyor")
@@ -108,14 +108,14 @@ async def idea_audio(idea_id: str = Path(max_length=64), svc: ChainService = Dep
     )
 
 
-@router.get("/ideas/{idea_id}/proof", response_model=ProofBundle, dependencies=reads)
-async def idea_proof(
-    idea_id: str = Path(max_length=64),
+@router.get("/fikirler/{fikir_id}/proof", response_model=ProofBundle, dependencies=reads)
+async def fikir_proof(
+    fikir_id: str = Path(max_length=64),
     height: int | None = Query(default=None, ge=0, le=2**32 - 1, description="kaydın bloğu (varsayılan: güncel sürüm)"),
     svc: ProofService = Depends(get_proof_service),
 ) -> ProofBundle:
     """Kanıt paketi: fikir kaydının blokta olduğunu ve Bitcoin'e çıpalı bloğa bağlandığını bağımsız doğrulatır."""
-    return await svc.bundle(idea_id, height)
+    return await svc.bundle(fikir_id, height)
 
 
 @router.get("/anchors", response_model=list[Anchor], dependencies=reads)

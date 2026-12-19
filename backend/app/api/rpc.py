@@ -28,22 +28,22 @@ async def owner(key: str = Path(max_length=120), rpc: WalletRpc = Depends(get_wa
     return _json(await rpc.owner(key))
 
 
-@router.get("/idea/{idea_id}", dependencies=[Depends(read_limiter)])
-async def idea(idea_id: str = Path(max_length=64), rpc: WalletRpc = Depends(get_wallet_rpc)) -> Response:
-    return _json(await rpc.idea(idea_id))
+@router.get("/fikir/{fikir_id}", dependencies=[Depends(read_limiter)])
+async def fikir(fikir_id: str = Path(max_length=64), rpc: WalletRpc = Depends(get_wallet_rpc)) -> Response:
+    return _json(await rpc.fikir(fikir_id))
 
 
-@router.get("/content/{idea_id}", dependencies=[Depends(read_limiter)])
-async def content(idea_id: str = Path(max_length=64), rpc: WalletRpc = Depends(get_wallet_rpc)) -> Response:
-    return _json(await rpc.content(idea_id))
+@router.get("/content/{fikir_id}", dependencies=[Depends(read_limiter)])
+async def content(fikir_id: str = Path(max_length=64), rpc: WalletRpc = Depends(get_wallet_rpc)) -> Response:
+    return _json(await rpc.content(fikir_id))
 
 
-@router.get("/media/{idea_id}/{kind}", dependencies=[Depends(read_limiter)])
+@router.get("/media/{fikir_id}/{kind}", dependencies=[Depends(read_limiter)])
 async def media(
-    idea_id: str = Path(max_length=64), kind: str = Path(max_length=8), rpc: WalletRpc = Depends(get_wallet_rpc)
+    fikir_id: str = Path(max_length=64), kind: str = Path(max_length=8), rpc: WalletRpc = Depends(get_wallet_rpc)
 ) -> Response:
     """Ham ortam baytları (PRIVATE'ta şifreli); cüzdan kendi anahtarıyla çözer."""
-    status, body = await rpc.media(idea_id, kind)
+    status, body = await rpc.media(fikir_id, kind)
     return Response(body, status_code=status, media_type="application/octet-stream",
                     headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 

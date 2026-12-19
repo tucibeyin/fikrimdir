@@ -123,7 +123,7 @@ func main() {
 		fmt.Println("işlem gönderildi:", hex.EncodeToString(id[:]))
 		for i, o := range t.Outputs {
 			if o.Rec.Kind == chain.RecNew {
-				iid := chain.DeriveIdeaID(id, uint16(i))
+				iid := chain.DeriveFikirID(id, uint16(i))
 				fmt.Println("fikir kimliği:", hex.EncodeToString(iid[:]), "(bloğa girince kesinleşir)")
 			}
 		}
@@ -180,7 +180,7 @@ func main() {
 		if err != nil {
 			die("%v", err)
 		}
-		fmt.Printf("yükseklik %d, fikir %d, mempool %d, eş %d\n", s.Height, s.Ideas, s.Mempool, s.Peers)
+		fmt.Printf("yükseklik %d, fikir %d, mempool %d, eş %d\n", s.Height, s.Fikirler, s.Mempool, s.Peers)
 	case "balance":
 		w := open()
 		coins, total, err := w.Coins()
@@ -188,7 +188,7 @@ func main() {
 			die("%v", err)
 		}
 		for _, c := range coins {
-			if c.Idea == nil {
+			if c.Fikir == nil {
 				fmt.Printf("anahtar %d  %s HAYAL  (%x:%d)\n", c.Key, wallet.FormatHayal(c.Value), c.Out.Tx[:4], c.Out.Idx)
 			}
 		}
@@ -217,18 +217,18 @@ func main() {
 		}
 		submit(t)
 	case "list":
-		ideas, err := open().Ideas()
+		fikirler, err := open().Fikirler()
 		if err != nil {
 			die("%v", err)
 		}
-		for _, c := range ideas {
+		for _, c := range fikirler {
 			mode := "PRIVATE"
-			if c.Idea.Mode == chain.ModePublic {
+			if c.Fikir.Mode == chain.ModePublic {
 				mode = "PUBLIC"
-			} else if c.Idea.Revealed {
+			} else if c.Fikir.Revealed {
 				mode = "PRIVATE(açıklandı)"
 			}
-			fmt.Printf("%s  %s  sayaç %d  değer %s HAYAL\n", c.Idea.ID, mode, c.Idea.Counter, wallet.FormatHayal(c.Value))
+			fmt.Printf("%s  %s  sayaç %d  değer %s HAYAL\n", c.Fikir.ID, mode, c.Fikir.Counter, wallet.FormatHayal(c.Value))
 		}
 	case "show":
 		if len(args) != 1 {
@@ -267,7 +267,7 @@ func main() {
 		if len(args) < 1 {
 			die("kullanım: fkm %s <fikir-kimliği> ...", cmd)
 		}
-		c, err := w.FindIdea(parseID(args[0]))
+		c, err := w.FindFikir(parseID(args[0]))
 		if err != nil {
 			die("%v", err)
 		}

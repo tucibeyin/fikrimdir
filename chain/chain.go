@@ -79,15 +79,15 @@ func (c *Chain) OwnedBy(pub [32]byte) []Owned {
 	return c.state.OwnedBy(pub)
 }
 
-// Idea, fikrin güncel çıktısını verir.
-func (c *Chain) Idea(id Hash) (Owned, bool) {
+// Fikir, fikrin güncel çıktısını verir.
+func (c *Chain) Fikir(id Hash) (Owned, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.state.Idea(id)
+	return c.state.Fikir(id)
 }
 
-func (c *Chain) IdeaCount() int { c.mu.Lock(); defer c.mu.Unlock(); return c.state.IdeaCount() }
-func (c *Chain) UTXOCount() int { c.mu.Lock(); defer c.mu.Unlock(); return c.state.UTXOCount() }
+func (c *Chain) FikirCount() int { c.mu.Lock(); defer c.mu.Unlock(); return c.state.FikirCount() }
+func (c *Chain) UTXOCount() int  { c.mu.Lock(); defer c.mu.Unlock(); return c.state.UTXOCount() }
 
 func (c *Chain) Has(id Hash) bool {
 	c.mu.Lock()

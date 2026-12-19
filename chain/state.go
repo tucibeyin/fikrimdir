@@ -23,8 +23,8 @@ func (m memContent) Get(id Hash) ([]byte, bool) { b, ok := m[id]; return b, ok }
 // ContentKey, içeriğin yazıldığı (işlem, çıktı) çiftinin depo anahtarıdır.
 func ContentKey(tx Hash, idx uint16) Hash { return H(TagContent, tx[:], be16(nil, idx)) }
 
-// IdeaInfo, bir fikrin güncel durumudur (çıktıya iliştirilmiş).
-type IdeaInfo struct {
+// FikirInfo, bir fikrin güncel durumudur (çıktıya iliştirilmiş).
+type FikirInfo struct {
 	ID            Hash
 	Mode          uint8
 	ContentHash   Hash
@@ -43,8 +43,8 @@ type Entry struct {
 	Born     uint32
 	Lock     uint32 // bu yükseklikten önce harcanamaz (kurucu payı dilimleri)
 	Coinbase bool
-	HasIdea  bool
-	Idea     IdeaInfo
+	HasFikir bool
+	Fikir    FikirInfo
 }
 
 // Owned, bir adresin çıktılarını listelemek için kullanılır.
@@ -55,23 +55,23 @@ type Owned struct {
 
 // State, UTXO kümesidir (+ fikir ve sahip dizinleri; ikisi de çıktıdan türetilen hafif haritalardır).
 type State struct {
-	utxo   map[Outpoint]Entry
-	ideas  map[Hash]Outpoint
-	owners map[[32]byte]map[Outpoint]struct{}
+	utxo     map[Outpoint]Entry
+	fikirler map[Hash]Outpoint
+	owners   map[[32]byte]map[Outpoint]struct{}
 
 	Height  uint32 // zincir, blok uygulanırken doldurur
 	Content ContentStore
 }
 
 func NewState() *State {
-	return &State{utxo: map[Outpoint]Entry{}, ideas: map[Hash]Outpoint{}, owners: map[[32]byte]map[Outpoint]struct{}{},
+	return &State{utxo: map[Outpoint]Entry{}, fikirler: map[Hash]Outpoint{}, owners: map[[32]byte]map[Outpoint]struct{}{},
 		Content: memContent{}}
 }
 
 func (s *State) put(op Outpoint, e Entry) {
 	s.utxo[op] = e
-	if e.HasIdea {
-		s.ideas[e.Idea.ID] = op
+	if e.HasFikir {
+		s.fikirler[e.Fikir.ID] = op
 	}
 	m := s.owners[e.Owner]
 	if m == nil {
@@ -87,8 +87,8 @@ func (s *State) del(op Outpoint) {
 		return
 	}
 	delete(s.utxo, op)
-	if e.HasIdea && s.ideas[e.Idea.ID] == op {
-		delete(s.ideas, e.Idea.ID)
+	if e.HasFikir && s.fikirler[e.Fikir.ID] == op {
+		delete(s.fikirler, e.Fikir.ID)
 	}
 	if m := s.owners[e.Owner]; m != nil {
 		delete(m, op)
@@ -98,12 +98,12 @@ func (s *State) del(op Outpoint) {
 	}
 }
 
-func (s *State) UTXOCount() int { return len(s.utxo) }
-func (s *State) IdeaCount() int { return len(s.ideas) }
+func (s *State) UTXOCount() int  { return len(s.utxo) }
+func (s *State) FikirCount() int { return len(s.fikirler) }
 
-// Idea, fikrin güncel çıktısını verir.
-func (s *State) Idea(id Hash) (Owned, bool) {
-	op, ok := s.ideas[id]
+// Fikir, fikrin güncel çıktısını verir.
+func (s *State) Fikir(id Hash) (Owned, bool) {
+	op, ok := s.fikirler[id]
 	if !ok {
 		return Owned{}, false
 	}
@@ -162,7 +162,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		e  Entry
 	}
 	ins := make([]inEnt, 0, len(tx.Inputs))
-	ideaIn := map[Hash]int{}
+	fikirIn := map[Hash]int{}
 	var inSum uint64
 	for i, in := range tx.Inputs {
 		e, ok := s.utxo[in.Prev]
@@ -179,8 +179,8 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 			return 0, nil, fmt.Errorf("girdi %d imzası geçersiz", i)
 		}
 		inSum += e.Value
-		if e.HasIdea {
-			ideaIn[e.Idea.ID] = i
+		if e.HasFikir {
+			fikirIn[e.Fikir.ID] = i
 		}
 		ins = append(ins, inEnt{in.Prev, e})
 	}
@@ -213,28 +213,28 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		switch r.Kind {
 		case RecNone:
 		case RecNew:
-			if _, exists := s.ideas[DeriveIdeaID(id, uint16(idx))]; exists { // girdisiz işlemin tekrar oynatılmasını engeller
+			if _, exists := s.fikirler[DeriveFikirID(id, uint16(idx))]; exists { // girdisiz işlemin tekrar oynatılmasını engeller
 				return 0, nil, errors.New("fikir zaten var (işlem tekrar oynatılamaz)")
 			}
 			if err := s.checkRefs(r, Hash{}); err != nil {
 				return 0, nil, err
 			}
-			ent.HasIdea = true
-			ent.Idea = IdeaInfo{ID: DeriveIdeaID(id, uint16(idx)), Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id,
+			ent.HasFikir = true
+			ent.Fikir = FikirInfo{ID: DeriveFikirID(id, uint16(idx)), Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id,
 				ContentOut: uint16(idx), ContentHeight: s.Height, Wrapped: r.Wrapped}
 			puts = append(puts, put{ContentKey(id, uint16(idx)), r.Content()})
 		default:
-			i, ok := ideaIn[r.IdeaID]
+			i, ok := fikirIn[r.FikirID]
 			if !ok {
 				return 0, nil, errors.New("fikir girdilerde yok")
 			}
-			if claimed[r.IdeaID] {
+			if claimed[r.FikirID] {
 				return 0, nil, errors.New("fikir iki çıktıda")
 			}
-			claimed[r.IdeaID] = true
+			claimed[r.FikirID] = true
 			old := ins[i].e
-			ent.HasIdea, ent.Idea = true, old.Idea
-			ent.Idea.Counter = bump(old.Idea.Counter)
+			ent.HasFikir, ent.Fikir = true, old.Fikir
+			ent.Fikir.Counter = bump(old.Fikir.Counter)
 			switch r.Kind {
 			case RecKeep:
 				switch {
@@ -242,11 +242,11 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 					if !zero(r.Wrapped[:]) {
 						return 0, nil, errors.New("KEEP: sahip aynıyken wrapped_key sıfır olmalı")
 					}
-				case old.Idea.Mode == ModePrivate:
+				case old.Fikir.Mode == ModePrivate:
 					if zero(r.Wrapped[:32]) {
 						return 0, nil, errors.New("KEEP: PRIVATE devirde alıcı için wrapped_key zorunlu")
 					}
-					ent.Idea.Wrapped = r.Wrapped
+					ent.Fikir.Wrapped = r.Wrapped
 				default:
 					if !zero(r.Wrapped[:]) {
 						return 0, nil, errors.New("KEEP: PUBLIC devirde wrapped_key sıfır olmalı")
@@ -256,25 +256,25 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 				if o.Owner != old.Owner {
 					return 0, nil, errors.New("UPDATE: sahip değişemez")
 				}
-				if err := s.checkRefs(r, old.Idea.ID); err != nil {
+				if err := s.checkRefs(r, old.Fikir.ID); err != nil {
 					return 0, nil, err
 				}
-				ent.Idea = IdeaInfo{ID: old.Idea.ID, Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id, ContentOut: uint16(idx),
-					ContentHeight: s.Height, Wrapped: r.Wrapped, Counter: bump(old.Idea.Counter)}
+				ent.Fikir = FikirInfo{ID: old.Fikir.ID, Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id, ContentOut: uint16(idx),
+					ContentHeight: s.Height, Wrapped: r.Wrapped, Counter: bump(old.Fikir.Counter)}
 				puts = append(puts, put{ContentKey(id, uint16(idx)), r.Content()})
 			case RecReveal:
-				if o.Owner != old.Owner || old.Idea.Mode != ModePrivate || old.Idea.Revealed {
+				if o.Owner != old.Owner || old.Fikir.Mode != ModePrivate || old.Fikir.Revealed {
 					return 0, nil, errors.New("REVEAL: yalnızca sahibin açıklanmamış PRIVATE fikri")
 				}
-				if err := s.checkReveal(r, &old.Idea); err != nil {
+				if err := s.checkReveal(r, &old.Fikir); err != nil {
 					return 0, nil, err
 				}
-				ent.Idea.Revealed = true
+				ent.Fikir.Revealed = true
 			}
 		}
 		news[idx] = ent
 	}
-	for iid := range ideaIn {
+	for iid := range fikirIn {
 		if !claimed[iid] {
 			return 0, nil, errors.New("fikir yok edilemez: bir çıktıda devam etmeli")
 		}
@@ -306,14 +306,14 @@ func (s *State) checkRefs(r *Record, self Hash) error {
 		if ref == self {
 			return errors.New("fikir kendine başvuramaz")
 		}
-		if _, ok := s.ideas[ref]; !ok {
+		if _, ok := s.fikirler[ref]; !ok {
 			return errors.New("başvurulan fikir zincirde yok")
 		}
 	}
 	return nil
 }
 
-func (s *State) checkReveal(r *Record, cur *IdeaInfo) error {
+func (s *State) checkReveal(r *Record, cur *FikirInfo) error {
 	c := r.Content()
 	var k, salt [32]byte
 	copy(k[:], c[:32])

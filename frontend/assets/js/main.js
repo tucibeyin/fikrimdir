@@ -90,7 +90,7 @@
                 .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
                 .then(function (s) {
                     set('live-height', s.height.toLocaleString('tr-TR'));
-                    set('live-ideas', s.ideas.toLocaleString('tr-TR'));
+                    set('live-fikirler', s.fikirler.toLocaleString('tr-TR'));
                     set('live-peers', String(s.peers));
                     set('live-subsidy', (s.subsidy / 1e8).toLocaleString('tr-TR'));
                 })

@@ -103,7 +103,7 @@ chain:   # spec: 01_architecture.md §6 (v0.2 taslak)
     - {type: rfc3161,        optional: true}
 
 image_policy:                    # cüzdan/site katmanı (konsensüs değil)
-  per: idea
+  per: fikir
   recommended: {format: webp, resolution: 1080p, typical_kb: "100-400"}
   strip_exif: true
 

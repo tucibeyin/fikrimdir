@@ -44,8 +44,8 @@ async function refresh() {
     const rows = $("coins"); rows.replaceChildren();
     for (const c of b.coins) {
       const tr = el("tr"); tr.append(el("td", c.value), el("td", c.mode ? (c.mode + (c.revealed ? " (açıldı)" : "")) : "—"),
-        el("td", c.idea_id || "", "mono"), el("td", c.idea_id ? String(c.counter || 0) : ""), el("td", c.coinbase ? "ödül" : ""));
-      if (c.idea_id) tr.onclick = () => { $("i-id").value = c.idea_id; };
+        el("td", c.fikir_id || "", "mono"), el("td", c.fikir_id ? String(c.counter || 0) : ""), el("td", c.coinbase ? "ödül" : ""));
+      if (c.fikir_id) tr.onclick = () => { $("i-id").value = c.fikir_id; };
       rows.append(tr);
     }
     say("main-msg", "", false);
@@ -78,12 +78,12 @@ $("btn-lock").onclick = async () => { await wasm("close"); location.reload(); };
 $("btn-refresh").onclick = refresh;
 $("btn-mint").onclick = (ev) => run(ev.target, "mint-msg", async () => {
   const r = await wasm("mint", opts(), await imageBytes(), await audioBytes());
-  say("mint-msg", "gönderildi · fikir kimliği: " + r.idea_id + " · işlem: " + r.txid, false); $("i-id").value = r.idea_id; refresh();
+  say("mint-msg", "gönderildi · fikir kimliği: " + r.fikir_id + " · işlem: " + r.txid, false); $("i-id").value = r.fikir_id; refresh();
 });
 $("btn-update").onclick = (ev) => run(ev.target, "mint-msg", async () => {
   const r = await wasm("update", $("i-id").value.trim(), opts(), await imageBytes(), await audioBytes()); say("mint-msg", "güncelleme gönderildi: " + r.txid, false); refresh();
 });
-$("btn-show").onclick = (ev) => run(ev.target, "idea-msg", async () => {
+$("btn-show").onclick = (ev) => run(ev.target, "fikir-msg", async () => {
   const s = await wasm("show", $("i-id").value.trim());
   $("show-refs").textContent = (s.refs && s.refs.length) ? "başvurular: " + s.refs.join(" → ") : "";
   $("show-out").textContent = (s.note ? "[not] " + s.note + "\n" : "") + s.text;
@@ -97,14 +97,14 @@ $("btn-show").onclick = (ev) => run(ev.target, "idea-msg", async () => {
     const bin = Uint8Array.from(atob(s.audio_b64), (c) => c.charCodeAt(0));
     au.src = URL.createObjectURL(new Blob([bin], { type: s.audio_mime || "audio/ogg" })); au.classList.remove("hide");
   }
-  say("idea-msg", s.mode + (s.revealed ? " · açıldı" : ""), false);
+  say("fikir-msg", s.mode + (s.revealed ? " · açıldı" : ""), false);
 });
-$("btn-reveal").onclick = (ev) => run(ev.target, "idea-msg", async () => {
+$("btn-reveal").onclick = (ev) => run(ev.target, "fikir-msg", async () => {
   if (!confirm("Açıkla işlemi geri alınamaz: fikir herkese okunur olur. Devam?")) return;
-  const r = await wasm("reveal", $("i-id").value.trim(), $("i-fee").value); say("idea-msg", "gönderildi: " + r.txid, false); refresh();
+  const r = await wasm("reveal", $("i-id").value.trim(), $("i-fee").value); say("fikir-msg", "gönderildi: " + r.txid, false); refresh();
 });
-$("btn-transfer").onclick = (ev) => run(ev.target, "idea-msg", async () => {
-  const r = await wasm("transfer", $("i-id").value.trim(), $("i-to").value.trim(), $("i-fee").value); say("idea-msg", "gönderildi: " + r.txid, false); refresh();
+$("btn-transfer").onclick = (ev) => run(ev.target, "fikir-msg", async () => {
+  const r = await wasm("transfer", $("i-id").value.trim(), $("i-to").value.trim(), $("i-fee").value); say("fikir-msg", "gönderildi: " + r.txid, false); refresh();
 });
 $("btn-pay").onclick = (ev) => run(ev.target, "pay-msg", async () => {
   const r = await wasm("pay", $("p-to").value.trim(), $("p-amount").value.trim(), $("p-fee").value); say("pay-msg", "gönderildi: " + r.txid, false); refresh();
@@ -122,7 +122,7 @@ const verify = async (json) => { const r = await wasm("verifyBundle", json); $("
 $("btn-proof").onclick = (ev) => run(ev.target, "pr-msg", async () => {
   const id = $("i-id").value.trim(); if (!/^[0-9a-f]{64}$/.test(id)) throw new Error("önce geçerli bir fikir kimliği girin");
   const h = $("pr-height").value.trim();
-  const r = await fetch("/api/v1/ideas/" + id + "/proof" + (h ? "?height=" + encodeURIComponent(h) : ""));
+  const r = await fetch("/api/v1/fikirler/" + id + "/proof" + (h ? "?height=" + encodeURIComponent(h) : ""));
   const body = await r.text(); if (!r.ok) throw new Error((JSON.parse(body).error) || "paket alınamadı");
   $("pr-json").value = body; await verify(body);
   const a = el("a"); a.href = URL.createObjectURL(new Blob([body], { type: "application/json" })); a.download = "fikir-" + id.slice(0, 12) + ".proof.json"; a.click();

@@ -18,20 +18,20 @@ class WalletRpc:
             raise InvalidInputError("geçersiz adres")
         return await self._relay.relay("GET", f"/owner/{key}")
 
-    async def idea(self, idea_id: str) -> tuple[int, bytes]:
-        if not HEX32.match(idea_id):
+    async def fikir(self, fikir_id: str) -> tuple[int, bytes]:
+        if not HEX32.match(fikir_id):
             raise InvalidInputError("geçersiz fikir kimliği")
-        return await self._relay.relay("GET", f"/idea/{idea_id}")
+        return await self._relay.relay("GET", f"/fikir/{fikir_id}")
 
-    async def content(self, idea_id: str) -> tuple[int, bytes]:
-        if not HEX32.match(idea_id):
+    async def content(self, fikir_id: str) -> tuple[int, bytes]:
+        if not HEX32.match(fikir_id):
             raise InvalidInputError("geçersiz fikir kimliği")
-        return await self._relay.relay("GET", f"/content/{idea_id}")
+        return await self._relay.relay("GET", f"/content/{fikir_id}")
 
-    async def media(self, idea_id: str, kind: str) -> tuple[int, bytes]:
-        if not HEX32.match(idea_id) or kind not in ("image", "audio"):
+    async def media(self, fikir_id: str, kind: str) -> tuple[int, bytes]:
+        if not HEX32.match(fikir_id) or kind not in ("image", "audio"):
             raise InvalidInputError("geçersiz medya isteği")
-        return await self._relay.relay("GET", f"/media/{idea_id}/{kind}")
+        return await self._relay.relay("GET", f"/media/{fikir_id}/{kind}")
 
     async def submit(self, raw: bytes) -> tuple[int, bytes]:
         if not raw or len(raw) > self._max_tx:

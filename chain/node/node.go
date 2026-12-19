@@ -94,7 +94,7 @@ func New(cfg Config) (*Node, error) {
 		default:
 		}
 	}
-	n.logf("zincir yüklendi: %d blok diskten, yükseklik %d, fikir %d", count, ch.Height(), ch.IdeaCount())
+	n.logf("zincir yüklendi: %d blok diskten, yükseklik %d, fikir %d", count, ch.Height(), ch.FikirCount())
 	return n, nil
 }
 

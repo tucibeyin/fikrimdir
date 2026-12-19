@@ -104,7 +104,7 @@ func VerifyBundleJSON(raw []byte) (*BundleResult, error) {
 func (r *BundleResult) Summary() string {
 	kinds := map[uint8]string{RecNew: "YENİ fikir", RecUpdate: "GÜNCELLEME", RecKeep: "KORUMA", RecReveal: "AÇIKLAMA"}
 	s := fmt.Sprintf("GEÇERLİ zincir kanıtı\n  fikir:   %s\n  kayıt:   %s\n  işlem:   %s\n  blok:    #%d %s (başlık zamanı %d, madenci beyanı)\n  bağlı:   #%d çıpa bloğuna kadar %d blok, her başlıkta Argon2id PoW doğrulandı\n",
-		r.IdeaID, kinds[r.Kind], r.TxID, r.Height, r.BlockID, r.BlockTime, r.AnchorH, r.Confirms)
+		r.FikirID, kinds[r.Kind], r.TxID, r.Height, r.BlockID, r.BlockTime, r.AnchorH, r.Confirms)
 	switch {
 	case !r.Anchored:
 		s += "  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 144 blokta bir alınır, daha sonra yeniden indirin)\n"

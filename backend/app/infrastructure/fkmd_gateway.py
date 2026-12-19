@@ -5,13 +5,13 @@ from typing import Any
 import httpx
 
 from app.domain.errors import ChainUnavailableError, InvalidInputError, NotFoundError, TransactionRejectedError
-from app.domain.models import Address, Block, ChainStatus, Idea, IdeaInfo, IdeaPayload, Mempool, Output, TxAccepted
+from app.domain.models import Address, Block, ChainStatus, Fikir, FikirInfo, FikirPayload, Mempool, Output, TxAccepted
 
 _MODES = {0: "public", 1: "private"}
 
 
-def _info(d: dict[str, Any]) -> IdeaInfo:
-    return IdeaInfo(
+def _info(d: dict[str, Any]) -> FikirInfo:
+    return FikirInfo(
         id=d["id"], mode=_MODES[d["mode"]], revealed=d["revealed"], counter=d.get("counter", 0),
         content_hash=d["content_hash"], content_tx=d["content_tx"], content_out=d["content_out"],
         content_height=d["content_height"],
@@ -22,7 +22,7 @@ def _info(d: dict[str, Any]) -> IdeaInfo:
 def _output(d: dict[str, Any]) -> Output:
     return Output(
         tx=d["tx"], idx=d["idx"], value=d["value"], born=d["born"], coinbase=d["coinbase"],
-        idea=_info(d["idea"]) if d.get("idea") else None,
+        fikir=_info(d["fikir"]) if d.get("fikir") else None,
     )
 
 
@@ -70,21 +70,21 @@ class FkmdGateway:
                     o["mode"] = _MODES[o["mode"]]
         return Block(**d)
 
-    async def idea(self, idea_id: str) -> Idea:
-        d = await self._request("GET", f"/idea/{idea_id}")
-        return Idea(owner=d["owner"], output=_output(d))
+    async def fikir(self, fikir_id: str) -> Fikir:
+        d = await self._request("GET", f"/fikir/{fikir_id}")
+        return Fikir(owner=d["owner"], output=_output(d))
 
-    async def idea_payload(self, idea_id: str) -> IdeaPayload:
-        d = await self._request("GET", f"/content/{idea_id}")
-        return IdeaPayload(
+    async def fikir_payload(self, fikir_id: str) -> FikirPayload:
+        d = await self._request("GET", f"/content/{fikir_id}")
+        return FikirPayload(
             mode=_MODES[d["mode"]], revealed=d["revealed"], wrapped_key=d["wrapped"], content_hash=d["content_hash"],
             note=bytes.fromhex(d["note"]), content=bytes.fromhex(d["content"]),
             image_bytes=d["image_bytes"], audio_bytes=d["audio_bytes"], refs=d["refs"],
         )
 
-    async def media(self, idea_id: str, kind: str) -> bytes:
+    async def media(self, fikir_id: str, kind: str) -> bytes:
         try:
-            r = await self._c.get(f"/media/{idea_id}/{kind}")
+            r = await self._c.get(f"/media/{fikir_id}/{kind}")
         except httpx.HTTPError as exc:
             raise ChainUnavailableError("zincir düğümüne ulaşılamıyor") from exc
         if r.status_code == 404:

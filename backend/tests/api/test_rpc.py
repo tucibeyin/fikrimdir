@@ -2,16 +2,16 @@ from tests.conftest import ADDR, H
 
 
 async def test_status_ve_okumalar_gecer(client, gateway):
-    for path in ("/status", f"/owner/{ADDR}", f"/owner/{H}", f"/idea/{H}", f"/content/{H}"):
+    for path in ("/status", f"/owner/{ADDR}", f"/owner/{H}", f"/fikir/{H}", f"/content/{H}"):
         r = await client.get("/api/rpc" + path)
         assert r.status_code == 200 and r.json() == {"ok": True}
         assert r.headers["cache-control"] == "no-store"
-    paths = ["/status", f"/owner/{ADDR}", f"/owner/{H}", f"/idea/{H}", f"/content/{H}"]
+    paths = ["/status", f"/owner/{ADDR}", f"/owner/{H}", f"/fikir/{H}", f"/content/{H}"]
     assert [p for _, p, _ in gateway.relayed] == paths
 
 
 async def test_gecersiz_girdi_dugume_gitmez(client, gateway):
-    for path in ("/owner/xyz", "/idea/zz", f"/content/{H[:-2]}", "/owner/..%2Fmempool"):
+    for path in ("/owner/xyz", "/fikir/zz", f"/content/{H[:-2]}", "/owner/..%2Fmempool"):
         r = await client.get("/api/rpc" + path)
         assert r.status_code in (400, 404)
     assert gateway.relayed == []
@@ -56,7 +56,7 @@ async def test_kanit_ucu_yonlendirir(client, gateway, monkeypatch):
         return 200, json.dumps({"format": "fkm-proof-1", "headers": ["00" * 92]}).encode()
 
     monkeypatch.setattr(gateway, "relay", relay)
-    r = await client.get(f"/api/v1/ideas/{H}/proof?height=3")
+    r = await client.get(f"/api/v1/fikirler/{H}/proof?height=3")
     assert r.status_code == 200 and r.json()["format"] == "fkm-bundle-1" and r.json()["anchor"] is None
-    assert (await client.get("/api/v1/ideas/zz/proof")).status_code in (400, 404)
-    assert (await client.get(f"/api/v1/ideas/{H}/proof?height=-1")).status_code == 422
+    assert (await client.get("/api/v1/fikirler/zz/proof")).status_code in (400, 404)
+    assert (await client.get(f"/api/v1/fikirler/{H}/proof?height=-1")).status_code == 422

@@ -11,7 +11,7 @@ func proofFixture(t *testing.T) (*Chain, Hash, *Block) {
 	c, g := newTestChain()
 	A := keyOf(31)
 	m := freeMint(A, recPublic("kanıtlanacak fikir", "not"))
-	id := DeriveIdeaID(m.ID(), 0)
+	id := DeriveFikirID(m.ID(), 0)
 	b1 := mineBlock(t, c, g, []*Tx{m}, 600)
 	if err := c.AddBlock(b1); err != nil {
 		t.Fatal(err)
@@ -33,7 +33,7 @@ func TestProofBuildVerify(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Kind != RecNew || r.IdeaID != id || r.AnchorH != 4 || r.AnchorID != last.Header.ID() || r.Confirms != 3 {
+	if r.Kind != RecNew || r.FikirID != id || r.AnchorH != 4 || r.AnchorID != last.Header.ID() || r.Confirms != 3 {
 		t.Fatalf("sonuç: %+v", r)
 	}
 	// yalnız kendi bloğu (çıpa yok)
@@ -62,7 +62,7 @@ func TestProofRejectsTampering(t *testing.T) {
 	}
 	cases := map[string]func(*ChainProof){
 		"biçim":           func(q *ChainProof) { q.Format = "x" },
-		"başka fikir":     func(q *ChainProof) { q.IdeaID = strings.Repeat("11", 32) },
+		"başka fikir":     func(q *ChainProof) { q.FikirID = strings.Repeat("11", 32) },
 		"işlem bozuk":     func(q *ChainProof) { q.Tx = flip(q.Tx) },
 		"yol bozuk":       func(q *ChainProof) { q.Path[0] = flip(q.Path[0]) },
 		"sıra yanlış":     func(q *ChainProof) { q.Index = 0 },

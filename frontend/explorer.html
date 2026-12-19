@@ -44,7 +44,7 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const idea = (v) => (v / 1e8).toLocaleString("tr-TR", { maximumFractionDigits: 8 });
+const fikir = (v) => (v / 1e8).toLocaleString("tr-TR", { maximumFractionDigits: 8 });
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 async function api(path) {
   const r = await fetch("/api/v1" + path, { headers: { Accept: "application/json" } });
@@ -57,9 +57,9 @@ function card(value, label) { const c = el("div", undefined, "card"); c.append(e
 async function loadStatus() {
   const s = await api("/chain/status");
   const box = $("status"); box.replaceChildren(
-    card(s.height.toLocaleString("tr-TR"), "yükseklik"), card(s.ideas.toLocaleString("tr-TR"), "fikir"),
+    card(s.height.toLocaleString("tr-TR"), "yükseklik"), card(s.fikirler.toLocaleString("tr-TR"), "fikir"),
     card(String(s.mempool), "bekleyen işlem"), card(String(s.peers), "eş"),
-    card(idea(s.subsidy) + " HAYAL", "sonraki blok ödülü"));
+    card(fikir(s.subsidy) + " HAYAL", "sonraki blok ödülü"));
 }
 async function loadBlocks() {
   const list = await api("/blocks?limit=10");
@@ -76,14 +76,14 @@ $("addr-form").addEventListener("submit", async (e) => {
   const out = $("addr-out"); out.replaceChildren();
   try {
     const a = await api("/addresses/" + encodeURIComponent($("addr").value.trim()));
-    out.append(card(idea(a.balance) + " HAYAL", "bakiye"));
+    out.append(card(fikir(a.balance) + " HAYAL", "bakiye"));
     const t = el("table"); t.style.marginTop = "10px";
     const head = el("tr"); ["Çıktı", "Değer", "Fikir"].forEach((h) => head.append(el("th", h))); t.append(head);
     for (const o of a.outputs) {
       const tr = el("tr");
-      tr.append(el("td", o.tx.slice(0, 12) + "…:" + o.idx, "mono"), el("td", idea(o.value)));
+      tr.append(el("td", o.tx.slice(0, 12) + "…:" + o.idx, "mono"), el("td", fikir(o.value)));
       const td = el("td");
-      if (o.idea) { td.append(el("span", o.idea.mode === "private" ? "PRIVATE" : "PUBLIC", "tag"), document.createTextNode(" "), el("span", o.idea.id.slice(0, 16) + "…", "mono")); }
+      if (o.fikir) { td.append(el("span", o.fikir.mode === "private" ? "PRIVATE" : "PUBLIC", "tag"), document.createTextNode(" "), el("span", o.fikir.id.slice(0, 16) + "…", "mono")); }
       tr.append(td); t.append(tr);
     }
     out.append(t);

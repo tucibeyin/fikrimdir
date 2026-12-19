@@ -33,5 +33,5 @@ async def test_submit_passes_binary_through(svc, gateway):
 
 
 async def test_content_view_hides_image_bytes(svc):
-    c = await svc.idea_content(H)
+    c = await svc.fikir_content(H)
     assert c.has_image and c.image_bytes > 0 and c.note == b"not".hex()

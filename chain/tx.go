@@ -18,7 +18,7 @@ type Outpoint struct {
 // Record, bir çıktının taşıdığı isteğe bağlı fikir kaydıdır (spec §6.2).
 type Record struct {
 	Kind        uint8
-	IdeaID      Hash // KEEP/UPDATE/REVEAL'da tel üzerinde; NEW'de türetilir (tel üzerinde yok)
+	FikirID     Hash // KEEP/UPDATE/REVEAL'da tel üzerinde; NEW'de türetilir (tel üzerinde yok)
 	Mode        uint8
 	ContentHash Hash
 	Wrapped     [WrappedKeySize]byte
@@ -104,10 +104,10 @@ func (t *Tx) Body() []byte {
 			}
 			b = append(b, r.Payload...)
 		case RecKeep:
-			b = append(b, r.IdeaID[:]...)
+			b = append(b, r.FikirID[:]...)
 			b = append(b, r.Wrapped[:]...)
 		case RecUpdate:
-			b = append(b, r.IdeaID[:]...)
+			b = append(b, r.FikirID[:]...)
 			b = append(b, r.Mode)
 			b = append(b, r.ContentHash[:]...)
 			b = append(b, r.Wrapped[:]...)
@@ -121,7 +121,7 @@ func (t *Tx) Body() []byte {
 			}
 			b = append(b, r.Payload...)
 		case RecReveal:
-			b = append(b, r.IdeaID[:]...)
+			b = append(b, r.FikirID[:]...)
 			b = be16(b, r.NoteLen)
 			b = be32(b, r.ContentLen)
 			b = append(b, r.Payload...)
@@ -278,10 +278,10 @@ func ParseTx(b []byte) (*Tx, int, error) {
 			r.refs(rec)
 			r.payload(rec)
 		case RecKeep:
-			rec.IdeaID = r.hash()
+			rec.FikirID = r.hash()
 			copy(rec.Wrapped[:], r.take(WrappedKeySize))
 		case RecUpdate:
-			rec.IdeaID = r.hash()
+			rec.FikirID = r.hash()
 			rec.Mode = r.u8()
 			rec.ContentHash = r.hash()
 			copy(rec.Wrapped[:], r.take(WrappedKeySize))
@@ -289,7 +289,7 @@ func ParseTx(b []byte) (*Tx, int, error) {
 			r.refs(rec)
 			r.payload(rec)
 		case RecReveal:
-			rec.IdeaID = r.hash()
+			rec.FikirID = r.hash()
 			rec.NoteLen, rec.ContentLen = r.u16(), r.u32()
 			r.payload(rec)
 		default:
@@ -380,8 +380,8 @@ func (t *Tx) Leaf() Hash {
 	return SHA256(s)
 }
 
-// DeriveIdeaID, RecNew çıktısının kalıcı kimliğidir.
-func DeriveIdeaID(txid Hash, idx uint16) Hash { return H(TagIdea, txid[:], be16(nil, idx)) }
+// DeriveFikirID, RecNew çıktısının kalıcı kimliğidir.
+func DeriveFikirID(txid Hash, idx uint16) Hash { return H(TagFikir, txid[:], be16(nil, idx)) }
 
 func validText(b []byte) bool { return utf8.Valid(b) && !bytes.Contains(b, []byte{0}) }
 

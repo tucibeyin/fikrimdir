@@ -5,7 +5,7 @@ from app.domain.errors import ChainUnavailableError, InvalidInputError, NotFound
 from app.infrastructure.fkmd_gateway import FkmdGateway
 from tests.conftest import H
 
-IDEA = {"id": H, "mode": 1, "revealed": False, "content_hash": H, "content_tx": H, "content_out": 0,
+FIKIR = {"id": H, "mode": 1, "revealed": False, "content_hash": H, "content_tx": H, "content_out": 0,
         "content_height": 2, "wrapped": "00"}
 
 
@@ -17,24 +17,24 @@ async def test_maps_owner_response():
     def h(req):
         assert req.url.path == "/owner/" + H
         return httpx.Response(200, json={"balance": 9, "outputs": [
-            {"tx": H, "idx": 1, "value": 9, "born": 4, "coinbase": False, "idea": IDEA}]})
+            {"tx": H, "idx": 1, "value": 9, "born": 4, "coinbase": False, "fikir": FIKIR}]})
 
     a = await gw(h).address(H)
-    assert a.balance == 9 and a.outputs[0].idea.mode == "private" and a.outputs[0].idea.wrapped_key == "00"
+    assert a.balance == 9 and a.outputs[0].fikir.mode == "private" and a.outputs[0].fikir.wrapped_key == "00"
 
 
-async def test_maps_idea_and_payload():
+async def test_maps_fikir_and_payload():
     def h(req):
-        if req.url.path.startswith("/idea/"):
+        if req.url.path.startswith("/fikir/"):
             return httpx.Response(200, json={"tx": H, "idx": 0, "value": 0, "born": 2, "coinbase": False,
-                                             "idea": IDEA, "owner": H})
+                                             "fikir": FIKIR, "owner": H})
         return httpx.Response(200, json={"mode": 0, "revealed": True, "wrapped": "00", "content_hash": H,
                                          "note": "6e", "content": "6963", "image_bytes": 0,
                                          "audio_bytes": 0, "refs": []})
 
     g = gw(h)
-    assert (await g.idea(H)).owner == H
-    p = await g.idea_payload(H)
+    assert (await g.fikir(H)).owner == H
+    p = await g.fikir_payload(H)
     assert p.mode == "public" and p.content == b"ic" and p.image_bytes == 0 and p.refs == []
 
 
@@ -56,11 +56,11 @@ async def test_connection_error_and_bad_json_are_unavailable():
 
 
 async def test_maps_block_summary():
-    out = {"value": 5, "owner": H, "record": 1, "idea_id": H, "mode": 1}
+    out = {"value": 5, "owner": H, "record": 1, "fikir_id": H, "mode": 1}
     d = {"height": 2, "id": H, "prev": H, "merkle": H, "time": 9, "bits": 1, "size": 99,
          "txs": [{"txid": H, "coinbase": False, "size": 80, "inputs": 1, "outputs": [out]}]}
     b = await gw(lambda r: httpx.Response(200, json=d)).block(2)
-    assert b.txs[0].outputs[0].mode == "private" and b.txs[0].outputs[0].idea_id == H
+    assert b.txs[0].outputs[0].mode == "private" and b.txs[0].outputs[0].fikir_id == H
 
 
 async def test_submit_posts_binary_body():

@@ -59,11 +59,11 @@ func TestThreeNodesSyncPropagateRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := ev.ID()
-	waitFor(t, "olay madenci mempool'una ulaştı veya bloğa girdi", func() bool { return m.Pool.Has(id) || a.Chain.IdeaCount() > 0 })
+	waitFor(t, "olay madenci mempool'una ulaştı veya bloğa girdi", func() bool { return m.Pool.Has(id) || a.Chain.FikirCount() > 0 })
 	waitFor(t, "olay bloğa girdi ve herkes senkron", func() bool {
-		return a.Chain.IdeaCount() == 1 && b.Chain.IdeaCount() == 1 && a.Chain.Height() >= 1 && a.Chain.Height() == b.Chain.Height()
+		return a.Chain.FikirCount() == 1 && b.Chain.FikirCount() == 1 && a.Chain.Height() >= 1 && a.Chain.Height() == b.Chain.Height()
 	})
-	if _, ok := a.Chain.Idea(chain.DeriveIdeaID(id, 0)); !ok {
+	if _, ok := a.Chain.Fikir(chain.DeriveFikirID(id, 0)); !ok {
 		t.Fatal("fikir A'nın durumunda yok")
 	}
 
@@ -71,9 +71,9 @@ func TestThreeNodesSyncPropagateRestart(t *testing.T) {
 	// geç katılan C, geçmişi eşitler
 	c := mk(t, dC, "", seed, false)
 	defer func() {
-		t.Logf("C: h=%d ideas=%d peers=%d | A: h=%d", c.Chain.Height(), c.Chain.IdeaCount(), c.PeerCount(), a.Chain.Height())
+		t.Logf("C: h=%d fikirler=%d peers=%d | A: h=%d", c.Chain.Height(), c.Chain.FikirCount(), c.PeerCount(), a.Chain.Height())
 	}()
-	waitFor(t, "C eşitlendi", func() bool { return c.Chain.Height() >= a.Chain.Height() && c.Chain.IdeaCount() == 1 })
+	waitFor(t, "C eşitlendi", func() bool { return c.Chain.Height() >= a.Chain.Height() && c.Chain.FikirCount() == 1 })
 
 	// yeniden başlatma: B kapanır, diskten yüklenir
 	h := b.Chain.Height()
@@ -84,7 +84,7 @@ func TestThreeNodesSyncPropagateRestart(t *testing.T) {
 	if h2 < h || (h2 == h && tip2 != tip) {
 		t.Fatalf("yeniden başlatma sonrası uç farklı: %d vs %d", h2, h)
 	}
-	if b2.Chain.IdeaCount() != 1 {
+	if b2.Chain.FikirCount() != 1 {
 		t.Fatal("durum diskten yeniden kurulamadı")
 	}
 	for _, n := range []*Node{a, b2, c} {

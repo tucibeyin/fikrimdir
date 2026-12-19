@@ -18,7 +18,7 @@ class _Frozen(BaseModel):
 class ChainStatus(_Frozen):
     height: int
     tip: Hex32
-    ideas: int
+    fikirler: int
     utxos: int
     mempool: int
     peers: int
@@ -26,7 +26,7 @@ class ChainStatus(_Frozen):
     subsidy: int  # sonraki bloğun ödülü, tane (10^-8 HAYAL)
 
 
-class IdeaInfo(_Frozen):
+class FikirInfo(_Frozen):
     id: Hex32
     mode: Literal["public", "private"]
     revealed: bool
@@ -44,7 +44,7 @@ class Output(_Frozen):
     value: int
     born: int
     coinbase: bool
-    idea: IdeaInfo | None = None
+    fikir: FikirInfo | None = None
 
 
 class Address(_Frozen):
@@ -52,12 +52,12 @@ class Address(_Frozen):
     outputs: list[Output]
 
 
-class Idea(_Frozen):
+class Fikir(_Frozen):
     owner: Hex32
     output: Output  # fikri taşıyan güncel çıktı
 
 
-class IdeaContent(_Frozen):
+class FikirContent(_Frozen):
     mode: Literal["public", "private"]
     revealed: bool
     wrapped_key: str  # hex
@@ -75,7 +75,7 @@ class TxOutput(_Frozen):
     value: int
     owner: Hex32
     record: int  # 0 yok, 1 NEW, 2 KEEP, 3 UPDATE, 4 REVEAL
-    idea_id: Hex32 | None = None
+    fikir_id: Hex32 | None = None
     mode: Literal["public", "private"] | None = None
 
 
@@ -117,8 +117,8 @@ class TxAccepted(_Frozen):
     txid: Hex32
 
 
-class IdeaPayload(_Frozen):
-    """Zincirden okunan ham fikir içeriği (servis içi; API görünümü `IdeaContent`)."""
+class FikirPayload(_Frozen):
+    """Zincirden okunan ham fikir içeriği (servis içi; API görünümü `FikirContent`)."""
 
     mode: Literal["public", "private"]
     revealed: bool

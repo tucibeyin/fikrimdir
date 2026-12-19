@@ -176,14 +176,14 @@ func TestUTXOFlowMintUpdateTransferReveal(t *testing.T) {
 	if err != nil || fee1 != MinFee(tx1.Size()) {
 		t.Fatal("mint", err)
 	}
-	iid := DeriveIdeaID(tx1.ID(), 0)
-	idea, ok := st.Idea(iid)
-	if !ok || idea.Idea.Mode != ModePrivate || idea.Owner != pubOf(A) || idea.Value != 0 {
+	iid := DeriveFikirID(tx1.ID(), 0)
+	fikir, ok := st.Fikir(iid)
+	if !ok || fikir.Fikir.Mode != ModePrivate || fikir.Owner != pubOf(A) || fikir.Value != 0 {
 		t.Fatal("fikir kaydı yanlış")
 	}
 	// geri alma: durum başa döner
 	undo1()
-	if st.UTXOCount() != before || st.IdeaCount() != 0 {
+	if st.UTXOCount() != before || st.FikirCount() != 0 {
 		t.Fatal("geri alma durumu bozdu")
 	}
 	if _, _, err := st.ApplyTx(tx1); err != nil {
@@ -195,26 +195,26 @@ func TestUTXOFlowMintUpdateTransferReveal(t *testing.T) {
 	}
 
 	// 2) fikri B'ye devret (KEEP + B için sarılmış anahtar), ücreti A'nın diğer çıktısından
-	idea, _ = st.Idea(iid)
+	fikir, _ = st.Fikir(iid)
 	wk, _ := WrapKey(p.k, pubOf(B))
 	coin2 := st.OwnedBy(pubOf(A))
 	var feeCoin Owned
 	for _, o := range coin2 {
-		if !o.HasIdea {
+		if !o.HasFikir {
 			feeCoin = o
 			break
 		}
 	}
-	tr := spend(t, []Owned{idea, feeCoin}, []ed25519.PrivateKey{A, A},
-		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, IdeaID: iid, Wrapped: wk}}}, pubOf(A))
+	tr := spend(t, []Owned{fikir, feeCoin}, []ed25519.PrivateKey{A, A},
+		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, FikirID: iid, Wrapped: wk}}}, pubOf(A))
 	if _, _, err := st.ApplyTx(tr); err != nil {
 		t.Fatal("devir", err)
 	}
-	idea, _ = st.Idea(iid)
-	if idea.Owner != pubOf(B) {
+	fikir, _ = st.Fikir(iid)
+	if fikir.Owner != pubOf(B) {
 		t.Fatal("sahip B olmalı")
 	}
-	k, err := UnwrapKey(idea.Idea.Wrapped, B)
+	k, err := UnwrapKey(fikir.Fikir.Wrapped, B)
 	if err != nil || k != p.k {
 		t.Fatal("B anahtarı açabilmeli", err)
 	}
@@ -227,23 +227,23 @@ func TestUTXOFlowMintUpdateTransferReveal(t *testing.T) {
 	}
 	var bCoin Owned
 	for _, o := range st.OwnedBy(pubOf(B)) {
-		if !o.HasIdea {
+		if !o.HasFikir {
 			bCoin = o
 		}
 	}
-	idea, _ = st.Idea(iid)
-	up := spend(t, []Owned{idea, bCoin}, []ed25519.PrivateKey{B, B},
+	fikir, _ = st.Fikir(iid)
+	up := spend(t, []Owned{fikir, bCoin}, []ed25519.PrivateKey{B, B},
 		[]Output{{Owner: pubOf(B), Rec: func() Record {
 			r := recPublic("açık yeni sürüm", "v2")
 			r.Kind = RecUpdate
-			r.IdeaID = iid
+			r.FikirID = iid
 			return r
 		}()}}, pubOf(B))
 	if _, _, err := st.ApplyTx(up); err != nil {
 		t.Fatal("update", err)
 	}
-	idea, _ = st.Idea(iid)
-	if idea.Idea.Mode != ModePublic || idea.Idea.ContentTx != up.ID() || idea.Idea.ContentHash != SHA256([]byte("açık yeni sürüm")) {
+	fikir, _ = st.Fikir(iid)
+	if fikir.Fikir.Mode != ModePublic || fikir.Fikir.ContentTx != up.ID() || fikir.Fikir.ContentHash != SHA256([]byte("açık yeni sürüm")) {
 		t.Fatal("update durumu")
 	}
 }
@@ -260,9 +260,9 @@ func TestFreeMintCannotBeReplayed(t *testing.T) {
 		t.Fatal("onaylanmış serbest mint tekrar oynatıldı")
 	}
 	// devirden sonra da tekrar oynatılamaz (sahiplik geri alınamaz)
-	iid := DeriveIdeaID(m.ID(), 0)
-	idea, _ := st.Idea(iid)
-	tr := &Tx{Kind: KindNormal, Inputs: []Input{{idea.Out}}, Outputs: []Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, IdeaID: iid}}}}
+	iid := DeriveFikirID(m.ID(), 0)
+	fikir, _ := st.Fikir(iid)
+	tr := &Tx{Kind: KindNormal, Inputs: []Input{{fikir.Out}}, Outputs: []Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, FikirID: iid}}}}
 	tr.Sigs = make([][64]byte, 1)
 	tr.Mine()
 	tr.SignInput(0, A)
@@ -272,7 +272,7 @@ func TestFreeMintCannotBeReplayed(t *testing.T) {
 	if _, _, err := st.ApplyTx(m); err == nil {
 		t.Fatal("devirden sonra serbest mint tekrar oynatılıp sahiplik geri alındı")
 	}
-	if got, _ := st.Idea(iid); got.Owner != pubOf(B) {
+	if got, _ := st.Fikir(iid); got.Owner != pubOf(B) {
 		t.Fatal("sahip B kalmalı")
 	}
 }
@@ -285,11 +285,11 @@ func TestRevealAndConservationRules(t *testing.T) {
 	if _, _, err := st.ApplyTx(mint); err != nil {
 		t.Fatal(err)
 	}
-	iid := DeriveIdeaID(mint.ID(), 0)
-	idea, _ := st.Idea(iid)
+	iid := DeriveFikirID(mint.ID(), 0)
+	fikir, _ := st.Fikir(iid)
 	coin := func() Owned {
 		for _, o := range st.OwnedBy(pubOf(A)) {
-			if !o.HasIdea {
+			if !o.HasFikir {
 				return o
 			}
 		}
@@ -298,27 +298,27 @@ func TestRevealAndConservationRules(t *testing.T) {
 	}
 
 	// fikri yok eden işlem reddedilir
-	burn := spend(t, []Owned{idea, coin()}, []ed25519.PrivateKey{A, A}, nil, pubOf(A))
+	burn := spend(t, []Owned{fikir, coin()}, []ed25519.PrivateKey{A, A}, nil, pubOf(A))
 	if _, _, err := st.ApplyTx(burn); err == nil {
 		t.Fatal("fikir yok edilebildi")
 	}
 	// yanlış sahip imzası reddedilir
-	wrong := spend(t, []Owned{idea, coin()}, []ed25519.PrivateKey{B, A},
-		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, IdeaID: iid}}}, pubOf(A))
+	wrong := spend(t, []Owned{fikir, coin()}, []ed25519.PrivateKey{B, A},
+		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, FikirID: iid}}}, pubOf(A))
 	if _, _, err := st.ApplyTx(wrong); err == nil {
 		t.Fatal("yanlış imza kabul edildi")
 	}
 	// PRIVATE devirde wrapped_key zorunlu
-	nowrap := spend(t, []Owned{idea, coin()}, []ed25519.PrivateKey{A, A},
-		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, IdeaID: iid}}}, pubOf(A))
+	nowrap := spend(t, []Owned{fikir, coin()}, []ed25519.PrivateKey{A, A},
+		[]Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, FikirID: iid}}}, pubOf(A))
 	if _, _, err := st.ApplyTx(nowrap); err == nil {
 		t.Fatal("anahtarsız PRIVATE devri kabul edildi")
 	}
 	// yanlış anahtarla REVEAL reddedilir
 	bad := append(append(make([]byte, 32), p.salt[:]...), []byte(p.text)...)
 	rv := func(content []byte) *Tx {
-		return spend(t, []Owned{idea, coin()}, []ed25519.PrivateKey{A, A},
-			[]Output{{Owner: pubOf(A), Rec: Record{Kind: RecReveal, IdeaID: iid, ContentLen: uint32(len(content)), Payload: content}}}, pubOf(A))
+		return spend(t, []Owned{fikir, coin()}, []ed25519.PrivateKey{A, A},
+			[]Output{{Owner: pubOf(A), Rec: Record{Kind: RecReveal, FikirID: iid, ContentLen: uint32(len(content)), Payload: content}}}, pubOf(A))
 	}
 	if _, _, err := st.ApplyTx(rv(bad)); err == nil {
 		t.Fatal("yanlış anahtarlı REVEAL kabul edildi")
@@ -327,8 +327,8 @@ func TestRevealAndConservationRules(t *testing.T) {
 	if _, _, err := st.ApplyTx(rv(good)); err != nil {
 		t.Fatal("REVEAL", err)
 	}
-	idea, _ = st.Idea(iid)
-	if !idea.Idea.Revealed {
+	fikir, _ = st.Fikir(iid)
+	if !fikir.Fikir.Revealed {
 		t.Fatal("açıklandı işaretlenmeli")
 	}
 	// ikinci REVEAL reddedilir
@@ -336,8 +336,8 @@ func TestRevealAndConservationRules(t *testing.T) {
 		t.Fatal("ikinci REVEAL kabul edildi")
 	}
 	// ücretsiz + hashcash'siz işlem reddedilir (çıktılar = girdiler)
-	idea, _ = st.Idea(iid)
-	free := &Tx{Kind: KindNormal, Inputs: []Input{{idea.Out}}, Outputs: []Output{{Owner: pubOf(A), Rec: Record{Kind: RecKeep, IdeaID: iid}}}}
+	fikir, _ = st.Fikir(iid)
+	free := &Tx{Kind: KindNormal, Inputs: []Input{{fikir.Out}}, Outputs: []Output{{Owner: pubOf(A), Rec: Record{Kind: RecKeep, FikirID: iid}}}}
 	free.Sigs = make([][64]byte, 1)
 	free.SignInput(0, A)
 	if !free.HasWork() {
@@ -547,13 +547,13 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 	c, g := newTestChain()
 	A := keyOf(30)
 	m := freeMint(A, recPublic("zincirdeki fikir", ""))
-	id := DeriveIdeaID(m.ID(), 0)
+	id := DeriveFikirID(m.ID(), 0)
 
 	a1 := mineBlock(t, c, g, []*Tx{m}, 600)
 	if err := c.AddBlock(a1); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := c.Idea(id); !ok {
+	if _, ok := c.Fikir(id); !ok {
 		t.Fatal("fikir zincirde olmalı")
 	}
 	if len(a1.Txs) != 2 {
@@ -582,7 +582,7 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 	if tip, h := c.Tip(); tip != b2.Header.ID() || h != 2 {
 		t.Fatal("daha ağır dal uç olmalı")
 	}
-	if _, ok := c.Idea(id); ok {
+	if _, ok := c.Fikir(id); ok {
 		t.Fatal("reorg fikri geri almalı")
 	}
 	if err := c.AddBlock(a2); err != nil {
@@ -594,14 +594,14 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 	if tip, h := c.Tip(); tip != a3.Header.ID() || h != 3 {
 		t.Fatal("A dalı tekrar uç olmalı")
 	}
-	if _, ok := c.Idea(id); !ok {
+	if _, ok := c.Fikir(id); !ok {
 		t.Fatal("fikir geri gelmeli")
 	}
 	// geçersiz gövde: aynı fikri iki kez harcayan iki işlem aynı blokta
-	idea, _ := c.Idea(id)
+	fikir, _ := c.Fikir(id)
 	pay := func(to ed25519.PrivateKey) *Tx {
-		tx := &Tx{Kind: KindNormal, Inputs: []Input{{idea.Out}},
-			Outputs: []Output{{Owner: pubOf(to), Rec: Record{Kind: RecKeep, IdeaID: id}}}}
+		tx := &Tx{Kind: KindNormal, Inputs: []Input{{fikir.Out}},
+			Outputs: []Output{{Owner: pubOf(to), Rec: Record{Kind: RecKeep, FikirID: id}}}}
 		tx.Sigs = make([][64]byte, 1)
 		tx.Mine()
 		tx.SignInput(0, A)
@@ -618,7 +618,7 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 	if tip, _ := c.Tip(); tip != a3.Header.ID() {
 		t.Fatal("başarısız geçişte uç korunmalı")
 	}
-	if i, _ := c.Idea(id); i.Owner != pubOf(A) {
+	if i, _ := c.Fikir(id); i.Owner != pubOf(A) {
 		t.Fatal("durum bozulmamalı")
 	}
 	good := mineBlock(t, c, a3.Header.Time, []*Tx{e1, e2}, 600)
@@ -628,7 +628,7 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 	if err := c.AddBlock(good); err != nil {
 		t.Fatal(err)
 	}
-	if i, _ := c.Idea(id); i.Owner != pubOf(keyOf(31)) {
+	if i, _ := c.Fikir(id); i.Owner != pubOf(keyOf(31)) {
 		t.Fatal("sahip değişmeli")
 	}
 }
@@ -703,7 +703,7 @@ func TestVectors(t *testing.T) {
 		"tx_leaf":        e.Leaf().String(),
 		"tx_sig":         hex.EncodeToString(e.Sigs[0][:]),
 		"tx_raw_len":     big.NewInt(int64(len(e.Marshal()))).String(),
-		"idea_id":        DeriveIdeaID(e.ID(), 0).String(),
+		"fikir_id":       DeriveFikirID(e.ID(), 0).String(),
 		"coinbase_id":    cb.ID().String(),
 		"genesis_id":     g.Header.ID().String(),
 		"genesis_merkle": g.Header.MerkleRoot.String(),

@@ -16,7 +16,7 @@ const MaxProofSpan = AnchorInterval
 
 type ChainProof struct {
 	Format  string   `json:"format"`
-	IdeaID  string   `json:"idea_id"`
+	FikirID string   `json:"fikir_id"`
 	Tx      string   `json:"tx"`      // işlemin ham baytları (hex)
 	Height  uint32   `json:"height"`  // işlemin bloğu (Headers[0])
 	Index   int      `json:"index"`   // işlemin bloktaki sırası
@@ -28,7 +28,7 @@ type ChainProof struct {
 // ProofResult, doğrulanmış paketin söylediği şeydir.
 type ProofResult struct {
 	TxID      Hash
-	IdeaID    Hash
+	FikirID   Hash
 	Kind      uint8 // kayıt türü (RecNew, RecUpdate, RecKeep, RecReveal)
 	Height    uint32
 	BlockID   Hash   // işlemin bloğu
@@ -38,8 +38,8 @@ type ProofResult struct {
 	Confirms  int    // işlemin bloğundan çıpaya kadar bağlı blok sayısı
 }
 
-// BuildProof, `ideaID` kaydını `height` bloğunda bulup `to` bloğuna kadar paketler (to ≥ height, to ≤ uç, to-height ≤ MaxProofSpan).
-func (c *Chain) BuildProof(ideaID Hash, height, to uint32) (*ChainProof, error) {
+// BuildProof, `fikirID` kaydını `height` bloğunda bulup `to` bloğuna kadar paketler (to ≥ height, to ≤ uç, to-height ≤ MaxProofSpan).
+func (c *Chain) BuildProof(fikirID Hash, height, to uint32) (*ChainProof, error) {
 	if to < height || to-height > MaxProofSpan {
 		return nil, fmt.Errorf("çıpa aralığı 0..%d olmalı", MaxProofSpan)
 	}
@@ -52,7 +52,7 @@ func (c *Chain) BuildProof(ideaID Hash, height, to uint32) (*ChainProof, error) 
 	}
 	idx := -1
 	for i, t := range b.Txs {
-		if _, ok := recordFor(t, ideaID); ok {
+		if _, ok := recordFor(t, fikirID); ok {
 			if idx < 0 || t.Kind != KindCoinbase { // ilk eşleşme; ödül işlemi yerine normal işlem tercih edilir
 				idx = i
 			}
@@ -62,7 +62,7 @@ func (c *Chain) BuildProof(ideaID Hash, height, to uint32) (*ChainProof, error) 
 		return nil, errors.New("bu blokta bu fikri içeren işlem yok")
 	}
 	leaves := b.Leaves()
-	p := &ChainProof{Format: ProofFormat, IdeaID: ideaID.String(), Tx: hex.EncodeToString(b.Txs[idx].Marshal()),
+	p := &ChainProof{Format: ProofFormat, FikirID: fikirID.String(), Tx: hex.EncodeToString(b.Txs[idx].Marshal()),
 		Height: height, Index: idx, Leaves: len(leaves)}
 	for _, h := range MerkleProof(leaves, idx) {
 		p.Path = append(p.Path, h.String())
@@ -77,18 +77,18 @@ func (c *Chain) BuildProof(ideaID Hash, height, to uint32) (*ChainProof, error) 
 	return p, nil
 }
 
-// recordFor, işlemin `ideaID` için taşıdığı kaydı bulur (NEW: kimlik türetilir; diğerleri: kayıttaki kimlik).
-func recordFor(t *Tx, ideaID Hash) (*Record, bool) {
+// recordFor, işlemin `fikirID` için taşıdığı kaydı bulur (NEW: kimlik türetilir; diğerleri: kayıttaki kimlik).
+func recordFor(t *Tx, fikirID Hash) (*Record, bool) {
 	txid := t.ID()
 	for i := range t.Outputs {
 		r := &t.Outputs[i].Rec
 		switch r.Kind {
 		case RecNew:
-			if DeriveIdeaID(txid, uint16(i)) == ideaID {
+			if DeriveFikirID(txid, uint16(i)) == fikirID {
 				return r, true
 			}
 		case RecKeep, RecUpdate, RecReveal:
-			if r.IdeaID == ideaID {
+			if r.FikirID == fikirID {
 				return r, true
 			}
 		}
@@ -115,7 +115,7 @@ func VerifyProof(p *ChainProof) (*ProofResult, error) {
 	if len(p.Headers) == 0 || len(p.Headers)-1 > MaxProofSpan {
 		return nil, errors.New("başlık sayısı geçersiz")
 	}
-	ideaID, err := parseHex32(p.IdeaID)
+	fikirID, err := parseHex32(p.FikirID)
 	if err != nil {
 		return nil, fmt.Errorf("fikir kimliği: %w", err)
 	}
@@ -127,7 +127,7 @@ func VerifyProof(p *ChainProof) (*ProofResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("işlem: %w", err)
 	}
-	rec, ok := recordFor(tx, ideaID)
+	rec, ok := recordFor(tx, fikirID)
 	if !ok {
 		return nil, errors.New("işlem bu fikri içermiyor")
 	}
@@ -160,6 +160,6 @@ func VerifyProof(p *ChainProof) (*ProofResult, error) {
 		return nil, errors.New("Merkle yolu blok köküne varmıyor")
 	}
 	last := hs[len(hs)-1]
-	return &ProofResult{TxID: tx.ID(), IdeaID: ideaID, Kind: rec.Kind, Height: p.Height, BlockID: hs[0].ID(),
+	return &ProofResult{TxID: tx.ID(), FikirID: fikirID, Kind: rec.Kind, Height: p.Height, BlockID: hs[0].ID(),
 		AnchorH: last.Height, AnchorID: last.ID(), BlockTime: hs[0].Time, Confirms: len(hs) - 1}, nil
 }

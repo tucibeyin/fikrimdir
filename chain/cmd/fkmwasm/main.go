@@ -64,7 +64,7 @@ func bytesArg(v js.Value) []byte {
 	return b
 }
 
-func ideaID(s string) (h chain.Hash, err error) {
+func fikirID(s string) (h chain.Hash, err error) {
 	b, e := hex.DecodeString(strings.TrimSpace(s))
 	if e != nil || len(b) != 32 {
 		return h, errors.New("fikir kimliği 64 hex olmalı")
@@ -85,7 +85,7 @@ type opts struct {
 func (o opts) refs() []chain.Hash {
 	var out []chain.Hash
 	for _, s := range o.Refs {
-		if h, err := ideaID(s); err == nil {
+		if h, err := fikirID(s); err == nil {
 			out = append(out, h)
 		}
 	}
@@ -127,7 +127,7 @@ type coinJSON struct {
 	Key      int    `json:"key"`
 	Address  string `json:"address"`
 	Coinbase bool   `json:"coinbase"`
-	IdeaID   string `json:"idea_id,omitempty"`
+	FikirID  string `json:"fikir_id,omitempty"`
 	Mode     string `json:"mode,omitempty"`
 	Revealed bool   `json:"revealed,omitempty"`
 	Counter  uint64 `json:"counter,omitempty"`
@@ -167,7 +167,7 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"summary": r.Summary(), "idea_id": r.IdeaID.String(), "txid": r.TxID.String(), "height": r.Height,
+			return map[string]any{"summary": r.Summary(), "fikir_id": r.FikirID.String(), "txid": r.TxID.String(), "height": r.Height,
 				"anchored": r.Anchored, "anchor_status": r.AnchorStatus, "anchor_height": r.AnchorH, "anchor_id": r.AnchorID.String()}, nil
 		}),
 		"close": js.FuncOf(func(this js.Value, a []js.Value) any { w = nil; return out(true, nil) }),
@@ -184,9 +184,9 @@ func main() {
 			for _, c := range coins {
 				j := coinJSON{Tx: hex.EncodeToString(c.Out.Tx[:]), Idx: c.Out.Idx, Value: wallet.FormatHayal(c.Value), Key: c.Key,
 					Address: wallet.Address(w.Pub(c.Key)), Coinbase: c.Coinbase}
-				if c.Idea != nil {
-					j.IdeaID, j.Revealed, j.Counter = c.Idea.ID, c.Idea.Revealed, c.Idea.Counter
-					j.Mode = map[uint8]string{chain.ModePublic: "public", chain.ModePrivate: "private"}[c.Idea.Mode]
+				if c.Fikir != nil {
+					j.FikirID, j.Revealed, j.Counter = c.Fikir.ID, c.Fikir.Revealed, c.Fikir.Counter
+					j.Mode = map[uint8]string{chain.ModePublic: "public", chain.ModePrivate: "private"}[c.Fikir.Mode]
 				}
 				list = append(list, j)
 			}
@@ -212,18 +212,18 @@ func main() {
 				if serr != nil {
 					return nil, serr
 				}
-				r.(map[string]any)["idea_id"] = chain.DeriveIdeaID(id, 0).String()
+				r.(map[string]any)["fikir_id"] = chain.DeriveFikirID(id, 0).String()
 				return r, nil
 			}
 			return nil, err
 		}),
-		// update(ideaId, optsJSON, image?)
+		// update(fikirId, optsJSON, image?)
 		"update": call(func(a []js.Value) (any, error) {
 			w, err := need()
 			if err != nil {
 				return nil, err
 			}
-			id, err := ideaID(a[0].String())
+			id, err := fikirID(a[0].String())
 			if err != nil {
 				return nil, err
 			}
@@ -234,19 +234,19 @@ func main() {
 			if err := setFee(o.Fee); err != nil {
 				return nil, err
 			}
-			c, err := w.FindIdea(id)
+			c, err := w.FindFikir(id)
 			if err != nil {
 				return nil, err
 			}
 			return submit(w.Update(c, o.Private, o.Note, o.Text, bytesArg(a[2]), bytesArg(a[3]), o.refs()))
 		}),
-		// transfer(ideaId, address, fee)
+		// transfer(fikirId, address, fee)
 		"transfer": call(func(a []js.Value) (any, error) {
 			w, err := need()
 			if err != nil {
 				return nil, err
 			}
-			id, err := ideaID(a[0].String())
+			id, err := fikirID(a[0].String())
 			if err != nil {
 				return nil, err
 			}
@@ -257,7 +257,7 @@ func main() {
 			if err := setFee(a[2].String()); err != nil {
 				return nil, err
 			}
-			c, err := w.FindIdea(id)
+			c, err := w.FindFikir(id)
 			if err != nil {
 				return nil, err
 			}
@@ -268,14 +268,14 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			id, err := ideaID(a[0].String())
+			id, err := fikirID(a[0].String())
 			if err != nil {
 				return nil, err
 			}
 			if err := setFee(a[1].String()); err != nil {
 				return nil, err
 			}
-			c, err := w.FindIdea(id)
+			c, err := w.FindFikir(id)
 			if err != nil {
 				return nil, err
 			}
@@ -305,7 +305,7 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			id, err := ideaID(a[0].String())
+			id, err := fikirID(a[0].String())
 			if err != nil {
 				return nil, err
 			}
@@ -317,13 +317,13 @@ func main() {
 				"audio_mime": wallet.AudioMIME(s.Audio), "refs": s.Refs, "image_mime": wallet.VisualMIME(s.Image),
 				"mode": s.Mode, "revealed": s.Revealed}, nil
 		}),
-		// takas: swapBid(ideaId, price, key) -> teklif JSON; swapAccept(bidJSON) -> işlem hex; swapFinish(txHex, bidJSON)
+		// takas: swapBid(fikirId, price, key) -> teklif JSON; swapAccept(bidJSON) -> işlem hex; swapFinish(txHex, bidJSON)
 		"swapBid": call(func(a []js.Value) (any, error) {
 			w, err := need()
 			if err != nil {
 				return nil, err
 			}
-			id, err := ideaID(a[0].String())
+			id, err := fikirID(a[0].String())
 			if err != nil {
 				return nil, err
 			}

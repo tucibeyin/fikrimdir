@@ -94,7 +94,7 @@ func TestRPCContentAndMedia(t *testing.T) {
 	if err := m.SubmitTx(tx); err != nil {
 		t.Fatal(err)
 	}
-	id := chain.DeriveIdeaID(tx.ID(), 0).String()
+	id := chain.DeriveFikirID(tx.ID(), 0).String()
 	waitFor(t, "fikir zincirde", func() bool {
 		r, err := http.Get(srv.URL + "/content/" + id)
 		if err != nil {

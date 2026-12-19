@@ -156,15 +156,15 @@ tx:
 kayıt (rec_kind):
   0 yok
   1 NEW    : mode u8 | content_hash 32 | wrapped_key 104 | note_len u16 | content_len u32 | image_len u32 | audio_len u32 | n_refs u8 | refs 32×n | not‖içerik‖görsel‖ses
-  2 KEEP   : idea_id 32 | wrapped_key 104
-  3 UPDATE : idea_id 32 | mode u8 | content_hash 32 | wrapped_key 104 | note_len | content_len | image_len | audio_len | n_refs u8 | refs 32×n | not‖içerik‖görsel‖ses
-  4 REVEAL : idea_id 32 | note_len u16 | content_len u32 | not‖K(32)‖salt(32)‖metin
+  2 KEEP   : fikir_id 32 | wrapped_key 104
+  3 UPDATE : fikir_id 32 | mode u8 | content_hash 32 | wrapped_key 104 | note_len | content_len | image_len | audio_len | n_refs u8 | refs 32×n | not‖içerik‖görsel‖ses
+  4 REVEAL : fikir_id 32 | note_len u16 | content_len u32 | not‖K(32)‖salt(32)‖metin
 
 txid      = H("FKM-TX-1", gövde)                 # gövde: nonce ve imzalar hariç
 work      = H("FKM-POW-1", txid || nonce)        # baştan `bits` bit sıfır (§6.1)
 imza_i    = Ed25519(sahip_priv, H("FKM-SIG-2", ağ_magic || txid || nonce || i))   # ağ kimliği replay'i engeller
 leaf      = H(0x00 || txid || nonce || imzalar)
-idea_id   = H("FKM-IDEA-1", txid || çıktı_idx)   # NEW çıktısında türetilir, fikrin ömrü boyunca sabittir
+fikir_id   = H("FKM-FIKIR-1", txid || çıktı_idx)   # NEW çıktısında türetilir, fikrin ömrü boyunca sabittir
 ```
 
 **Fikir içeriği**
@@ -181,7 +181,7 @@ idea_id   = H("FKM-IDEA-1", txid || çıktı_idx)   # NEW çıktısında türeti
 2. **Değer:** Σçıktı ≤ Σgirdi; fark **ücrettir** (madenciye). Değeri 0 olan çıktı yalnızca fikir taşıyorsa geçerlidir. Her değer ≤ 21 milyon HAYAL.
 3. **Spam:** hashcash yeterli **veya** ücret ≥ `MinFee(boyut)`.
 4. **Fikir korunumu:** girdilerdeki her fikir tam bir çıktıda `KEEP`/`UPDATE`/`REVEAL` ile devam eder; bir fikir yok edilemez ve iki çıktıya bölünemez.
-5. **NEW:** içerik zorunlu; PUBLIC'te `content_hash = SHA256(content)`, UTF-8, `wrapped_key` sıfır; PRIVATE'ta `content_len ≥ 113`, `wrapped_key` sıfır değil. Aynı `idea_id` ikinci kez yaratılamaz (girdisiz işlemin tekrar oynatılmasını engeller).
+5. **NEW:** içerik zorunlu; PUBLIC'te `content_hash = SHA256(content)`, UTF-8, `wrapped_key` sıfır; PRIVATE'ta `content_len ≥ 113`, `wrapped_key` sıfır değil. Aynı `fikir_id` ikinci kez yaratılamaz (girdisiz işlemin tekrar oynatılmasını engeller).
 6. **KEEP:** içerik değişmez. Sahip aynıysa `wrapped_key` sıfır; sahip değişiyorsa PRIVATE'ta alıcı için `wrapped_key` zorunlu, PUBLIC'te sıfır.
 7. **UPDATE:** sahip değişmez; yeni sürüm içeriği (mod değiştirilebilir); görsel yeni sürümle birlikte belirtilir.
 8. **REVEAL:** yalnızca sahibin açıklanmamış PRIVATE fikri; düğüm `H("FKM-COMMIT-1", salt||metin) = content_hash` ve AEAD ile şifreli içeriğin `K` ile açıldığını doğrular. Başarılıysa `revealed` olur.
@@ -192,7 +192,7 @@ idea_id   = H("FKM-IDEA-1", txid || çıktı_idx)   # NEW çıktısında türeti
 
 **Blok kuralı (COINBASE):** bloğun ilk işlemi COINBASE'tir (tek); tek çıktısı madenci adresine `Subsidy(height) + Σücret` değerindedir; `msg` madencinin kalıcı mesajıdır (BTC manşeti gibi). Genesis'te coinbase yoktur.
 
-**Durum (UTXO):** `(txid,idx) → {değer, sahip, doğum yüksekliği, coinbase?, [fikir: id, mod, content_hash, içeriğin işlemi/yüksekliği, güncel wrapped_key, revealed]}` + `idea_id → çıktı` ve `sahip → çıktılar` haritaları (hepsi çıktıdan türetilir). Reorg'da 144 blokluk geri alma günlüğü kullanılır.
+**Durum (UTXO):** `(txid,idx) → {değer, sahip, doğum yüksekliği, coinbase?, [fikir: id, mod, content_hash, içeriğin işlemi/yüksekliği, güncel wrapped_key, revealed]}` + `fikir_id → çıktı` ve `sahip → çıktılar` haritaları (hepsi çıktıdan türetilir). Reorg'da 144 blokluk geri alma günlüğü kullanılır.
 
 ### 6.3 Gövde / hash
 
@@ -241,7 +241,7 @@ Görsel **zincirdedir** (işlemin içinde, kayıt payload'ında); ayrı blob dep
 
 Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimestamps**'e gönderir. Kanıt (`.ots`) önce bekleyen, sonra Bitcoin'e sabitlenmiş olur ve `/anchors/<height>.ots` olarak yayımlanır, cüzdan paketlerine girer. Node'lar isteğe bağlı olarak çıpalı blokları **kontrol noktası** sayabilir: çıpalı bloğu içermeyen daha ağır bir zinciri reddeder (konsensüs değil, node politikasıdır, varsayılan açık). Ek isteğe bağlı bağımsız zaman otoritesi: RFC 3161 TSA.
 
-**Kanıt paketi (`fkm-bundle-1`, ✅):** bir fikir kaydının *kayıtlı sahiplik ve zaman kaydını* düğüme güvenmeden doğrulatan tek JSON dosyasıdır. İçerik: `chain` (`fkm-proof-1`: kaydı taşıyan ham işlem, bloktaki sırası/yaprak sayısı, RFC 6962 Merkle denetim yolu, işlem bloğundan çıpa bloğuna kadar 92 baytlık başlıklar) ve `anchor` (çıpa yüksekliği, blok kimliği, durum, Bitcoin yüksekliği, `.ots` base64; çıpa yoksa `null`). Doğrulama (`fkm verify-proof paket.json` veya tarayıcı cüzdanı `verifyBundle`, ağ gerekmez): (1) işlem fikri gerçekten taşıyor (NEW: kimlik türetilir; UPDATE/KEEP/REVEAL: kayıttaki kimlik), (2) Merkle yolu ilk başlığın köküne varıyor, (3) başlıklar ardışık, `prev` bağlı ve her biri Argon2id PoW'u kendi hedefine göre sağlıyor, (4) `.ots` dosyasının damgaladığı özet çıpa bloğunun kimliğine eşit. Bitcoin onayının kendisi `ots verify` ile (kendi Bitcoin düğümünüz) bağımsız doğrulanır; paket onay beklerken `pending` gelir ve sonra yeniden indirilir. **Sınır:** PoW başlığın beyan ettiği hedefe göre denetlenir; zorluk kurallarına uygunluğu Bitcoin'e bağlanan blok kimliği güvenceye alır. Üretim: RPC `/proof/<fikir>?height=B&to=H` (H−B ≤ 144) ve `GET /api/v1/ideas/{id}/proof[?height=B]` (backend en yakın çıpayı seçer ve çıpa kimliğinin son başlıkla tutarlılığını denetler). `height` verilmezse güncel sürümün bloğu; ilk yazımın (`NEW`) önceliği için o bloğun yüksekliği verilir (cüzdan `list` çıktısı/gezgin).
+**Kanıt paketi (`fkm-bundle-1`, ✅):** bir fikir kaydının *kayıtlı sahiplik ve zaman kaydını* düğüme güvenmeden doğrulatan tek JSON dosyasıdır. İçerik: `chain` (`fkm-proof-1`: kaydı taşıyan ham işlem, bloktaki sırası/yaprak sayısı, RFC 6962 Merkle denetim yolu, işlem bloğundan çıpa bloğuna kadar 92 baytlık başlıklar) ve `anchor` (çıpa yüksekliği, blok kimliği, durum, Bitcoin yüksekliği, `.ots` base64; çıpa yoksa `null`). Doğrulama (`fkm verify-proof paket.json` veya tarayıcı cüzdanı `verifyBundle`, ağ gerekmez): (1) işlem fikri gerçekten taşıyor (NEW: kimlik türetilir; UPDATE/KEEP/REVEAL: kayıttaki kimlik), (2) Merkle yolu ilk başlığın köküne varıyor, (3) başlıklar ardışık, `prev` bağlı ve her biri Argon2id PoW'u kendi hedefine göre sağlıyor, (4) `.ots` dosyasının damgaladığı özet çıpa bloğunun kimliğine eşit. Bitcoin onayının kendisi `ots verify` ile (kendi Bitcoin düğümünüz) bağımsız doğrulanır; paket onay beklerken `pending` gelir ve sonra yeniden indirilir. **Sınır:** PoW başlığın beyan ettiği hedefe göre denetlenir; zorluk kurallarına uygunluğu Bitcoin'e bağlanan blok kimliği güvenceye alır. Üretim: RPC `/proof/<fikir>?height=B&to=H` (H−B ≤ 144) ve `GET /api/v1/fikirler/{id}/proof[?height=B]` (backend en yakın çıpayı seçer ve çıpa kimliğinin son başlıkla tutarlılığını denetler). `height` verilmezse güncel sürümün bloğu; ilk yazımın (`NEW`) önceliği için o bloğun yüksekliği verilir (cüzdan `list` çıktısı/gezgin).
 
 ### 6.10 fikrimdir.com altyapı rolleri
 
@@ -276,7 +276,7 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 | Zayıf PoW (küçük ağ) | Günlük Bitcoin çıpası (§6.9), çıpalı blok kontrol noktası | günde 1 istek |
 
 **Hafiflik (bilinçli tasarım):**
-- **Durum:** UTXO tablosu + `idea_id → çıktı` ve `sahip → çıktılar` indeksleri (bellekte; fikir içeriği ayrı, bbolt'ta). Tek dosyalı gömülü anahtar-değer deposu (bbolt) yeter.
+- **Durum:** UTXO tablosu + `fikir_id → çıktı` ve `sahip → çıktılar` indeksleri (bellekte; fikir içeriği ayrı, bbolt'ta). Tek dosyalı gömülü anahtar-değer deposu (bbolt) yeter.
 - **Geri alma günlüğü:** yalnızca son 144 blok için tutulur, eskileri bırakılır. Reorg tüm zinciri baştan oynatmaz.
 - **İndeks yok:** işlem ve adres indeksi yok, gezgin için gerekirse ayrı ve atılabilir bir önbellek (zincir düğümünün parçası değil).
 - **Hafif istemci:** yalnızca başlıklar (92 bayt, günde ≈ 13 KB) ve Merkle yolu.
@@ -619,9 +619,9 @@ backend/app/
 | `GET /api/v1/blocks?limit=10` | En yeni bloklar (yeniden eskiye, en çok 20): başlık ve işlem özetleri |
 | `GET /api/v1/blocks/{yükseklik}` | Tek blok özeti (işlemler, çıktılar, fikir kimlikleri) |
 | `GET /api/v1/addresses/{adres}` | Bakiye ve harcanmamış çıktılar (`fkm1…` veya 64 hex) |
-| `GET /api/v1/ideas/{id}` | Fikrin sahibi ve güncel çıktısı (64 hex kimlik) |
-| `GET /api/v1/ideas/{id}/content` | Not ve içerik (hex; PRIVATE'ta şifreli), görsel var mı ve boyutu |
-| `GET /api/v1/ideas/{id}/image` | Görsel baytı (yalnızca PUBLIC veya REVEAL edilmiş; PRIVATE'ta 400). Tür dosya imzasından (WebP/PNG/JPEG), `nosniff` |
+| `GET /api/v1/fikirler/{id}` | Fikrin sahibi ve güncel çıktısı (64 hex kimlik) |
+| `GET /api/v1/fikirler/{id}/content` | Not ve içerik (hex; PRIVATE'ta şifreli), görsel var mı ve boyutu |
+| `GET /api/v1/fikirler/{id}/image` | Görsel baytı (yalnızca PUBLIC veya REVEAL edilmiş; PRIVATE'ta 400). Tür dosya imzasından (WebP/PNG/JPEG), `nosniff` |
 | `GET /api/v1/anchors` | Bitcoin'e çıpalanmış bloklar: yükseklik, blok kimliği, `pending`/`confirmed`, Bitcoin yüksekliği |
 | `GET /api/v1/anchors/{yükseklik}/proof` | `.ots` kanıt dosyası (özet = blok kimliği; `ots verify` ile doğrulanır) |
 | `GET /api/v1/mempool` | Bekleyen işlem kimlikleri |
@@ -639,6 +639,6 @@ Hata gövdesi `{"error": "…"}`; 400 geçersiz girdi, 404 yok, 422 işlem redde
 
 **Gezgin (✅):** `frontend/explorer.html` (`/explorer.html`) `/api/v1` uçlarını kullanır: durum, son bloklar, adres sorgusu. Düz HTML/JS, bağımlılık yok, veri `textContent` ile yazılır (XSS yok). Blok özeti `fkmd` RPC'sinin `/block/<yükseklik|kimlik>` ucundan gelir (Go'da ayrıştırılır, Python ham blok biçimini bilmez).
 
-**Tarayıcı cüzdanı (✅, `frontend/wallet.html`):** `chain/cmd/fkmwasm` (Go → WebAssembly, `//go:build js && wasm`) CLI cüzdanıyla **aynı Go kodunu** çalıştırır (BIP-39/SLIP-0010 anahtarları, kanonik serileştirme, imza, PRIVATE şifreleme, hashcash PoW, takas). Sayfa WASM'ı bir Web Worker'da yükler (ağır PoW arayüzü kilitlemez); `fkm` nesnesi Promise döner ve `{"ok":…}` / `{"error":…}` JSON'u verir. Kurtarma ifadesi yalnız bellekte; diskte yalnızca parolayla şifreli keystore (`wallet.Seal`: Argon2id t=3 m=64 MiB + XChaCha20-Poly1305) tarayıcının `localStorage`'ındadır. Sunucu anahtar/ifade/çözülmüş içerik görmez. `wallet.Client` değişmeden çalışsın diye backend, fkmd'nin ham RPC biçimini `/api/rpc/{status,owner/<adr>,idea/<id>,content/<id>}` ve `POST /api/rpc/tx` olarak izin listesiyle ve girdi doğrulamasıyla geçirir (`backend/app/api/rpc.py`; kararlılık sözü verilmez, herkese açık arayüz `/api/v1`'dir). nginx: `/wallet.html` katı CSP (`default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'`), `fkm.wasm` `application/wasm` + gzip, `/api/rpc/tx` için işlem hız sınırı ve 2400k gövde. Derleme: `scripts/build_wasm.sh --apply` (nodeD'de derler, `frontend/assets/wallet/{fkm.wasm,wasm_exec.js,wallet.sha256}` yazar; `wasm_exec.js` derleyen Go sürümünden alınır, sürümler birebir eşleşir). İkili git'e girer (nodeDE'de Go yok); sayfa SHA-256'sını gösterir. Düğüm doğrulaması: node'da (Go'nun `fetch`'i node'da kapalı olduğundan `argv0`'ı node olmayan ad ile) mnemonic, seal/unseal, open ve RPC bakiyesi sınandı.
+**Tarayıcı cüzdanı (✅, `frontend/wallet.html`):** `chain/cmd/fkmwasm` (Go → WebAssembly, `//go:build js && wasm`) CLI cüzdanıyla **aynı Go kodunu** çalıştırır (BIP-39/SLIP-0010 anahtarları, kanonik serileştirme, imza, PRIVATE şifreleme, hashcash PoW, takas). Sayfa WASM'ı bir Web Worker'da yükler (ağır PoW arayüzü kilitlemez); `fkm` nesnesi Promise döner ve `{"ok":…}` / `{"error":…}` JSON'u verir. Kurtarma ifadesi yalnız bellekte; diskte yalnızca parolayla şifreli keystore (`wallet.Seal`: Argon2id t=3 m=64 MiB + XChaCha20-Poly1305) tarayıcının `localStorage`'ındadır. Sunucu anahtar/ifade/çözülmüş içerik görmez. `wallet.Client` değişmeden çalışsın diye backend, fkmd'nin ham RPC biçimini `/api/rpc/{status,owner/<adr>,fikir/<id>,content/<id>}` ve `POST /api/rpc/tx` olarak izin listesiyle ve girdi doğrulamasıyla geçirir (`backend/app/api/rpc.py`; kararlılık sözü verilmez, herkese açık arayüz `/api/v1`'dir). nginx: `/wallet.html` katı CSP (`default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'`), `fkm.wasm` `application/wasm` + gzip, `/api/rpc/tx` için işlem hız sınırı ve 2400k gövde. Derleme: `scripts/build_wasm.sh --apply` (nodeD'de derler, `frontend/assets/wallet/{fkm.wasm,wasm_exec.js,wallet.sha256}` yazar; `wasm_exec.js` derleyen Go sürümünden alınır, sürümler birebir eşleşir). İkili git'e girer (nodeDE'de Go yok); sayfa SHA-256'sını gösterir. Düğüm doğrulaması: node'da (Go'nun `fetch`'i node'da kapalı olduğundan `argv0`'ı node olmayan ad ile) mnemonic, seal/unseal, open ve RPC bakiyesi sınandı.
 
 **Henüz yok (🔲):** işlem kimliğiyle arama (işlem indeksi yok, bilinçli), WebSocket/SSE yenilemesi, hesap/oturum.

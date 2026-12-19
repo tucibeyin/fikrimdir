@@ -12,7 +12,7 @@ const (
 
 	// Çıktı kayıt (fikir) türleri
 	RecNone   = 0
-	RecNew    = 1 // yeni fikir (idea_id = H(tag, txid, idx))
+	RecNew    = 1 // yeni fikir (fikir_id = H(tag, txid, idx))
 	RecKeep   = 2 // fikir aynen devam eder (sahip değişebilir)
 	RecUpdate = 3 // yeni içerik sürümü
 	RecReveal = 4 // PRIVATE fikrin anahtarını ve metnini açıklar
@@ -88,7 +88,7 @@ const (
 	TagTx      = "FKM-TX-1"
 	TagPow     = "FKM-POW-1"
 	TagSig     = "FKM-SIG-2"
-	TagIdea    = "FKM-IDEA-1"
+	TagFikir   = "FKM-FIKIR-1"
 	TagContent = "FKM-CKEY-1"
 	TagCommit  = "FKM-COMMIT-1"
 	TagCT      = "FKM-CT-1"

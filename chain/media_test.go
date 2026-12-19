@@ -103,7 +103,7 @@ func TestRefsBuildASeries(t *testing.T) {
 		if _, _, err := st.ApplyTx(tx); err != nil {
 			t.Fatal(err)
 		}
-		scenes = append(scenes, DeriveIdeaID(tx.ID(), 0))
+		scenes = append(scenes, DeriveFikirID(tx.ID(), 0))
 	}
 	// bunlara başvuran "film" fikri (sahne sırası başvuru sırasıdır)
 	film := spend(t, coins[2:3], []ed25519.PrivateKey{A}, []Output{{Owner: pubOf(A), Rec: recRefs("film", scenes[0], scenes[1])}}, pubOf(A))

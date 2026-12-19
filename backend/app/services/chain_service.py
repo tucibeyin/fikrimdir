@@ -7,9 +7,9 @@ from app.domain.models import (
     Address,
     Block,
     ChainStatus,
-    Idea,
-    IdeaContent,
-    IdeaPayload,
+    Fikir,
+    FikirContent,
+    FikirPayload,
     Mempool,
     TxAccepted,
 )
@@ -42,22 +42,22 @@ class ChainService:
         top = (await self._gw.status()).height
         return [await self._gw.block(h) for h in range(top, max(top - limit, -1), -1)]
 
-    async def idea(self, idea_id: str) -> Idea:
-        return await self._gw.idea(self._idea_id(idea_id))
+    async def fikir(self, fikir_id: str) -> Fikir:
+        return await self._gw.fikir(self._fikir_id(fikir_id))
 
-    async def idea_content(self, idea_id: str) -> IdeaContent:
-        p = await self._gw.idea_payload(self._idea_id(idea_id))
-        return IdeaContent(
+    async def fikir_content(self, fikir_id: str) -> FikirContent:
+        p = await self._gw.fikir_payload(self._fikir_id(fikir_id))
+        return FikirContent(
             mode=p.mode, revealed=p.revealed, wrapped_key=p.wrapped_key, content_hash=p.content_hash,
             note=p.note.hex(), content=p.content.hex(), has_image=p.image_bytes > 0, image_bytes=p.image_bytes,
             has_audio=p.audio_bytes > 0, audio_bytes=p.audio_bytes, refs=p.refs,
         )
 
-    async def idea_payload(self, idea_id: str) -> IdeaPayload:
-        return await self._gw.idea_payload(self._idea_id(idea_id))
+    async def fikir_payload(self, fikir_id: str) -> FikirPayload:
+        return await self._gw.fikir_payload(self._fikir_id(fikir_id))
 
-    async def media(self, idea_id: str, kind: str) -> bytes:
-        return await self._gw.media(self._idea_id(idea_id), kind)
+    async def media(self, fikir_id: str, kind: str) -> bytes:
+        return await self._gw.media(self._fikir_id(fikir_id), kind)
 
     async def submit_tx(self, raw: bytes) -> TxAccepted:
         if not raw or len(raw) > self._max_tx:
@@ -68,7 +68,7 @@ class ChainService:
         return await self._gw.mempool()
 
     @staticmethod
-    def _idea_id(value: str) -> str:
+    def _fikir_id(value: str) -> str:
         if not HEX32.match(value):
             raise InvalidInputError("geçersiz fikir kimliği (64 hex)")
         return value

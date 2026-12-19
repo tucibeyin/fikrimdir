@@ -41,9 +41,9 @@ func (n *Node) RPCHandler() http.Handler {
 	hx := func(b []byte) string { return hex.EncodeToString(b) }
 	ownedJSON := func(o chain.Owned) map[string]any {
 		m := map[string]any{"tx": hx(o.Out.Tx[:]), "idx": o.Out.Idx, "value": o.Value, "born": o.Born, "coinbase": o.Coinbase}
-		if o.HasIdea {
-			i := o.Idea
-			m["idea"] = map[string]any{"id": hx(i.ID[:]), "mode": i.Mode, "revealed": i.Revealed, "content_hash": hx(i.ContentHash[:]),
+		if o.HasFikir {
+			i := o.Fikir
+			m["fikir"] = map[string]any{"id": hx(i.ID[:]), "mode": i.Mode, "revealed": i.Revealed, "content_hash": hx(i.ContentHash[:]),
 				"content_tx": hx(i.ContentTx[:]), "content_out": i.ContentOut, "content_height": i.ContentHeight, "wrapped": hx(i.Wrapped[:]), "counter": i.Counter}
 		}
 		return m
@@ -57,7 +57,7 @@ func (n *Node) RPCHandler() http.Handler {
 	})
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
 		id, h := n.Chain.Tip()
-		js(w, map[string]any{"height": h, "tip": hx(id[:]), "ideas": n.Chain.IdeaCount(), "utxos": n.Chain.UTXOCount(),
+		js(w, map[string]any{"height": h, "tip": hx(id[:]), "fikirler": n.Chain.FikirCount(), "utxos": n.Chain.UTXOCount(),
 			"mempool": n.Pool.Len(), "peers": n.PeerCount(), "mining": n.cfg.Mine, "subsidy": chain.Subsidy(h + 1)})
 	})
 	// /owner/<adres>: bakiye ve harcanmamış çıktılar (para + fikir taşıyanlar)
@@ -73,13 +73,13 @@ func (n *Node) RPCHandler() http.Handler {
 		}
 		js(w, map[string]any{"balance": n.Chain.Balance(pub), "outputs": outs})
 	})
-	mux.HandleFunc("/idea/", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := parseHash(strings.TrimPrefix(r.URL.Path, "/idea/"))
+	mux.HandleFunc("/fikir/", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := parseHash(strings.TrimPrefix(r.URL.Path, "/fikir/"))
 		if !ok {
 			fail(w, 400, "geçersiz kimlik")
 			return
 		}
-		o, ok := n.Chain.Idea(id)
+		o, ok := n.Chain.Fikir(id)
 		if !ok {
 			fail(w, 404, "fikir yok")
 			return
@@ -90,19 +90,19 @@ func (n *Node) RPCHandler() http.Handler {
 	})
 	// contentRec, fikrin güncel içerik kaydını (işlemden) bulur.
 	contentRec := func(w http.ResponseWriter, id chain.Hash) (*chain.Record, chain.Owned, bool) {
-		o, ok := n.Chain.Idea(id)
+		o, ok := n.Chain.Fikir(id)
 		if !ok {
 			fail(w, 404, "fikir yok")
 			return nil, o, false
 		}
-		b, err := n.Chain.BlockAt(o.Idea.ContentHeight)
+		b, err := n.Chain.BlockAt(o.Fikir.ContentHeight)
 		if err != nil {
 			fail(w, 500, err.Error())
 			return nil, o, false
 		}
 		for _, t := range b.Txs {
-			if t.ID() == o.Idea.ContentTx && int(o.Idea.ContentOut) < len(t.Outputs) {
-				return &t.Outputs[o.Idea.ContentOut].Rec, o, true
+			if t.ID() == o.Fikir.ContentTx && int(o.Fikir.ContentOut) < len(t.Outputs) {
+				return &t.Outputs[o.Fikir.ContentOut].Rec, o, true
 			}
 		}
 		fail(w, 500, "içerik işlemi blokta bulunamadı")
@@ -123,8 +123,8 @@ func (n *Node) RPCHandler() http.Handler {
 		for _, ref := range rec.Refs {
 			refs = append(refs, hx(ref[:]))
 		}
-		js(w, map[string]any{"mode": o.Idea.Mode, "revealed": o.Idea.Revealed, "wrapped": hx(o.Idea.Wrapped[:]),
-			"content_hash": hx(o.Idea.ContentHash[:]), "note": hx(rec.Note()), "content": hx(rec.Content()),
+		js(w, map[string]any{"mode": o.Fikir.Mode, "revealed": o.Fikir.Revealed, "wrapped": hx(o.Fikir.Wrapped[:]),
+			"content_hash": hx(o.Fikir.ContentHash[:]), "note": hx(rec.Note()), "content": hx(rec.Content()),
 			"image_bytes": rec.ImageLen, "audio_bytes": rec.AudioLen, "refs": refs})
 	})
 	// /media/<fikir>/image|audio: görsel (veya klip) ve ses, ikili (octet-stream). PRIVATE'ta şifreli bayttır.
@@ -202,11 +202,11 @@ func (n *Node) RPCHandler() http.Handler {
 				m := map[string]any{"value": o.Value, "owner": hx(o.Owner[:]), "record": o.Rec.Kind}
 				switch o.Rec.Kind {
 				case chain.RecNew:
-					iid := chain.DeriveIdeaID(txid, uint16(i))
-					m["idea_id"] = hx(iid[:])
+					iid := chain.DeriveFikirID(txid, uint16(i))
+					m["fikir_id"] = hx(iid[:])
 					m["mode"] = o.Rec.Mode
 				case chain.RecKeep, chain.RecUpdate, chain.RecReveal:
-					m["idea_id"] = hx(o.Rec.IdeaID[:])
+					m["fikir_id"] = hx(o.Rec.FikirID[:])
 				}
 				outs = append(outs, m)
 			}
@@ -224,12 +224,12 @@ func (n *Node) RPCHandler() http.Handler {
 			fail(w, 400, "geçersiz kimlik")
 			return
 		}
-		o, ok := n.Chain.Idea(id)
+		o, ok := n.Chain.Fikir(id)
 		if !ok {
 			fail(w, 404, "fikir yok")
 			return
 		}
-		height := o.Idea.ContentHeight
+		height := o.Fikir.ContentHeight
 		q := r.URL.Query()
 		if s := q.Get("height"); s != "" {
 			v, err := strconv.ParseUint(s, 10, 32)

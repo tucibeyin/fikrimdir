@@ -6,24 +6,24 @@ import (
 )
 
 // Zincir sayacı: fikir her işlemde (KEEP/UPDATE) yer aldığında kendiliğinden +1 olur; NEW'de 0'dır.
-func TestIdeaCounterBumps(t *testing.T) {
+func TestFikirCounterBumps(t *testing.T) {
 	A, B := keyOf(1), keyOf(2)
 	st, coins := fundedState(t, A)
 	m := freeMint(A, recPublic("sayaç denemesi", ""))
 	if _, _, err := st.ApplyTx(m); err != nil {
 		t.Fatal(err)
 	}
-	iid := DeriveIdeaID(m.ID(), 0)
-	if o, _ := st.Idea(iid); o.Idea.Counter != 0 {
-		t.Fatalf("yeni fikir sayacı %d, 0 beklenir", o.Idea.Counter)
+	iid := DeriveFikirID(m.ID(), 0)
+	if o, _ := st.Fikir(iid); o.Fikir.Counter != 0 {
+		t.Fatalf("yeni fikir sayacı %d, 0 beklenir", o.Fikir.Counter)
 	}
 	owner := A
 	for want := uint64(1); want <= 3; want++ {
-		idea, _ := st.Idea(iid)
+		fikir, _ := st.Fikir(iid)
 		fee := st.OwnedBy(pubOf(A))
 		var feeCoin Owned
 		for _, o := range fee {
-			if !o.HasIdea && o.Value > 2*CoinUnit {
+			if !o.HasFikir && o.Value > 2*CoinUnit {
 				feeCoin = o
 				break
 			}
@@ -32,14 +32,14 @@ func TestIdeaCounterBumps(t *testing.T) {
 		if pubOf(owner) == pubOf(B) {
 			next = A
 		}
-		tr := spend(t, []Owned{idea, feeCoin}, []ed25519.PrivateKey{owner, A},
-			[]Output{{Owner: pubOf(next), Rec: Record{Kind: RecKeep, IdeaID: iid}}}, pubOf(A))
+		tr := spend(t, []Owned{fikir, feeCoin}, []ed25519.PrivateKey{owner, A},
+			[]Output{{Owner: pubOf(next), Rec: Record{Kind: RecKeep, FikirID: iid}}}, pubOf(A))
 		if _, _, err := st.ApplyTx(tr); err != nil {
 			t.Fatal("devir", err)
 		}
 		owner = next
-		if o, _ := st.Idea(iid); o.Idea.Counter != want {
-			t.Fatalf("sayaç %d, beklenen %d", o.Idea.Counter, want)
+		if o, _ := st.Fikir(iid); o.Fikir.Counter != want {
+			t.Fatalf("sayaç %d, beklenen %d", o.Fikir.Counter, want)
 		}
 	}
 	_ = coins

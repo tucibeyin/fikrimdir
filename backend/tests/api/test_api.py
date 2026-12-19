@@ -16,31 +16,31 @@ async def test_status_and_address(client):
     assert (await client.get("/api/v1/addresses/nope")).status_code == 400
 
 
-async def test_idea_and_content(client):
-    r = await client.get(f"/api/v1/ideas/{H}")
-    assert r.json()["owner"] == "cd" * 32 and r.json()["output"]["idea"]["mode"] == "public"
-    c = (await client.get(f"/api/v1/ideas/{H}/content")).json()
+async def test_fikir_and_content(client):
+    r = await client.get(f"/api/v1/fikirler/{H}")
+    assert r.json()["owner"] == "cd" * 32 and r.json()["output"]["fikir"]["mode"] == "public"
+    c = (await client.get(f"/api/v1/fikirler/{H}/content")).json()
     assert c["has_image"] and c["content"] == b"icerik".hex()
-    assert (await client.get("/api/v1/ideas/" + "00" * 32)).status_code == 404
-    assert (await client.get("/api/v1/ideas/xyz")).status_code == 400
+    assert (await client.get("/api/v1/fikirler/" + "00" * 32)).status_code == 404
+    assert (await client.get("/api/v1/fikirler/xyz")).status_code == 400
 
 
 async def test_image_served_with_safe_headers(client):
-    r = await client.get(f"/api/v1/ideas/{H}/image")
+    r = await client.get(f"/api/v1/fikirler/{H}/image")
     assert r.status_code == 200 and r.content == WEBP and r.headers["content-type"] == "image/webp"
     assert r.headers["x-content-type-options"] == "nosniff"
 
 
 async def test_private_unrevealed_image_not_served(client, gateway):
     gateway.payload = gateway.payload.model_copy(update={"mode": "private"})
-    assert (await client.get(f"/api/v1/ideas/{H}/image")).status_code == 400
+    assert (await client.get(f"/api/v1/fikirler/{H}/image")).status_code == 400
 
 
 async def test_image_unknown_format_or_missing(client, gateway):
     gateway.image = b"<svg onload=x>"
-    assert (await client.get(f"/api/v1/ideas/{H}/image")).status_code == 404
+    assert (await client.get(f"/api/v1/fikirler/{H}/image")).status_code == 404
     gateway.image = b""
-    assert (await client.get(f"/api/v1/ideas/{H}/image")).status_code == 404
+    assert (await client.get(f"/api/v1/fikirler/{H}/image")).status_code == 404
 
 
 async def test_submit_transaction(client, gateway):
@@ -71,35 +71,35 @@ OPUS = b"OggS" + bytes(24) + b"OpusHead"
 
 async def test_audio_served_with_safe_headers(client, gateway):
     gateway.audio = OPUS
-    r = await client.get(f"/api/v1/ideas/{H}/audio")
+    r = await client.get(f"/api/v1/fikirler/{H}/audio")
     assert r.status_code == 200 and r.content == OPUS and r.headers["content-type"] == "audio/ogg"
     assert r.headers["x-content-type-options"] == "nosniff"
     assert r.headers["content-security-policy"] == "default-src 'none'"
-    c = (await client.get(f"/api/v1/ideas/{H}/content")).json()
+    c = (await client.get(f"/api/v1/fikirler/{H}/content")).json()
     assert c["has_audio"] and c["audio_bytes"] == len(OPUS) and "audio" not in c
 
 
 async def test_audio_wav_private_and_unknown(client, gateway):
     wav = b"RIFF\x04\x00\x00\x00WAVEfmt "
     gateway.audio = wav
-    assert (await client.get(f"/api/v1/ideas/{H}/audio")).headers["content-type"] == "audio/wav"
+    assert (await client.get(f"/api/v1/fikirler/{H}/audio")).headers["content-type"] == "audio/wav"
     gateway.payload = gateway.payload.model_copy(update={"mode": "private"})
-    assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 400
+    assert (await client.get(f"/api/v1/fikirler/{H}/audio")).status_code == 400
     gateway.payload = gateway.payload.model_copy(update={"mode": "public"})
     gateway.audio = b"ID3\x03mp3"
-    assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 404
+    assert (await client.get(f"/api/v1/fikirler/{H}/audio")).status_code == 404
     gateway.audio = b""
-    assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 404
+    assert (await client.get(f"/api/v1/fikirler/{H}/audio")).status_code == 404
 
 
 async def test_video_clip_served_from_visual_field(client, gateway):
     webm = b"\x1a\x45\xdf\xa3" + bytes(20) + b"webm" + bytes(20)
     gateway.image = webm
-    r = await client.get(f"/api/v1/ideas/{H}/image")
+    r = await client.get(f"/api/v1/fikirler/{H}/image")
     assert r.status_code == 200 and r.headers["content-type"] == "video/webm" and r.content == webm
     mkv = b"\x1a\x45\xdf\xa3" + bytes(80)  # Matroska, webm değil
     gateway.image = mkv
-    assert (await client.get(f"/api/v1/ideas/{H}/image")).status_code == 404
+    assert (await client.get(f"/api/v1/fikirler/{H}/image")).status_code == 404
     gif = b"GIF89a" + bytes(10)
     gateway.image = gif
-    assert (await client.get(f"/api/v1/ideas/{H}/image")).headers["content-type"] == "image/gif"
+    assert (await client.get(f"/api/v1/fikirler/{H}/image")).headers["content-type"] == "image/gif"

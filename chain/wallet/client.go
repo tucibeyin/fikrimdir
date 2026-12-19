@@ -36,18 +36,18 @@ func (c *Client) get(path string, v any) error {
 }
 
 type Status struct {
-	Height  uint32 `json:"height"`
-	Ideas   int    `json:"ideas"`
-	UTXOs   int    `json:"utxos"`
-	Mempool int    `json:"mempool"`
-	Peers   int    `json:"peers"`
-	Subsidy uint64 `json:"subsidy"`
+	Height   uint32 `json:"height"`
+	Fikirler int    `json:"fikirler"`
+	UTXOs    int    `json:"utxos"`
+	Mempool  int    `json:"mempool"`
+	Peers    int    `json:"peers"`
+	Subsidy  uint64 `json:"subsidy"`
 }
 
 func (c *Client) Status() (s Status, err error) { err = c.get("/status", &s); return }
 
-// IdeaView, bir çıktıdaki fikir bilgisidir.
-type IdeaView struct {
+// FikirView, bir çıktıdaki fikir bilgisidir.
+type FikirView struct {
 	ID            string `json:"id"`
 	Mode          uint8  `json:"mode"`
 	Revealed      bool   `json:"revealed"`
@@ -61,13 +61,13 @@ type IdeaView struct {
 
 // OutView, RPC'den gelen harcanmamış çıktıdır.
 type OutView struct {
-	Tx       string    `json:"tx"`
-	Idx      uint16    `json:"idx"`
-	Value    uint64    `json:"value"`
-	Born     uint32    `json:"born"`
-	Coinbase bool      `json:"coinbase"`
-	Owner    string    `json:"owner"`
-	Idea     *IdeaView `json:"idea"`
+	Tx       string     `json:"tx"`
+	Idx      uint16     `json:"idx"`
+	Value    uint64     `json:"value"`
+	Born     uint32     `json:"born"`
+	Coinbase bool       `json:"coinbase"`
+	Owner    string     `json:"owner"`
+	Fikir    *FikirView `json:"fikir"`
 }
 
 type OwnerInfo struct {
@@ -80,9 +80,9 @@ func (c *Client) Owner(pub [32]byte) (o OwnerInfo, err error) {
 	return
 }
 
-// Idea, fikrin güncel çıktısıdır (owner: açık anahtar hex).
-func (c *Client) Idea(id chain.Hash) (o OutView, err error) {
-	err = c.get("/idea/"+hex.EncodeToString(id[:]), &o)
+// Fikir, fikrin güncel çıktısıdır (owner: açık anahtar hex).
+func (c *Client) Fikir(id chain.Hash) (o OutView, err error) {
+	err = c.get("/fikir/"+hex.EncodeToString(id[:]), &o)
 	return
 }
 

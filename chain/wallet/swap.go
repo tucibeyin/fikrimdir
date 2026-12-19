@@ -18,7 +18,7 @@ type BidInput struct {
 
 // Bid, alıcının teklifidir (özel anahtar içermez).
 type Bid struct {
-	Idea   string     `json:"idea"`
+	Fikir  string     `json:"fikir"`
 	Price  uint64     `json:"price"`
 	Fee    uint64     `json:"fee"`
 	Buyer  string     `json:"buyer"` // fkm1… adresi (fikir ve para değişimi buraya gelir)
@@ -33,7 +33,7 @@ type Offer struct {
 const swapFee = 2000 // tane; ≈ 2000 baytlık işlemin asgari ücreti (alıcı tarafından Bid'e konur)
 
 // NewBid, key anahtarını alıcı adresi yapar ve fiyat+ücreti karşılayan paraları teklife koyar.
-func (w *Wallet) NewBid(idea chain.Hash, price uint64, key int) (*Bid, error) {
+func (w *Wallet) NewBid(fikir chain.Hash, price uint64, key int) (*Bid, error) {
 	if price == 0 {
 		return nil, errors.New("fiyat 0 olamaz")
 	}
@@ -60,7 +60,7 @@ func (w *Wallet) NewBid(idea chain.Hash, price uint64, key int) (*Bid, error) {
 	if sum < price+fee {
 		return nil, fmt.Errorf("anahtar %d bakiyesi yetersiz: %s HAYAL gerekli", key, FormatHayal(price+fee))
 	}
-	b := &Bid{Idea: hex.EncodeToString(idea[:]), Price: price, Fee: fee, Buyer: Address(w.Pub(key))}
+	b := &Bid{Fikir: hex.EncodeToString(fikir[:]), Price: price, Fee: fee, Buyer: Address(w.Pub(key))}
 	for _, c := range coins {
 		b.Inputs = append(b.Inputs, BidInput{hex.EncodeToString(c.Out.Tx[:]), c.Out.Idx})
 	}
@@ -73,8 +73,8 @@ func (w *Wallet) Accept(b *Bid) (*chain.Tx, error) {
 	if err != nil {
 		return nil, err
 	}
-	id := hexHash(b.Idea)
-	seller, err := w.FindIdea(id)
+	id := hexHash(b.Fikir)
+	seller, err := w.FindFikir(id)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func (w *Wallet) Accept(b *Bid) (*chain.Tx, error) {
 	}
 	have := map[chain.Outpoint]uint64{}
 	for _, o := range bo.Outputs {
-		if o.Idea == nil {
+		if o.Fikir == nil {
 			have[chain.Outpoint{Tx: hexHash(o.Tx), Idx: o.Idx}] = o.Value
 		}
 	}
@@ -103,8 +103,8 @@ func (w *Wallet) Accept(b *Bid) (*chain.Tx, error) {
 	if buyerIn < b.Price+b.Fee {
 		return nil, errors.New("alıcının girdileri fiyat+ücreti karşılamıyor")
 	}
-	rec := chain.Record{Kind: chain.RecKeep, IdeaID: id}
-	if seller.Idea.Mode == chain.ModePrivate {
+	rec := chain.Record{Kind: chain.RecKeep, FikirID: id}
+	if seller.Fikir.Mode == chain.ModePrivate {
 		k, err := w.secretKey(seller)
 		if err != nil {
 			return nil, err
@@ -139,7 +139,7 @@ func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
 	if bk < 0 {
 		return errors.New("teklifteki alıcı adresi bu cüzdanın değil")
 	}
-	id := hexHash(b.Idea)
+	id := hexHash(b.Fikir)
 	if len(tx.Inputs) != len(b.Inputs)+1 || len(tx.Sigs) != len(tx.Inputs) {
 		return errors.New("işlemin girdileri teklife uymuyor")
 	}
@@ -148,7 +148,7 @@ func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
 			return errors.New("işlemde teklifte olmayan girdi var")
 		}
 	}
-	iv, err := w.C.Idea(id)
+	iv, err := w.C.Fikir(id)
 	if err != nil {
 		return err
 	}
@@ -172,18 +172,18 @@ func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
 		inSum += v
 	}
 	var outSum, others uint64
-	gotIdea := false
+	gotFikir := false
 	for _, o := range tx.Outputs {
 		outSum += o.Value
 		if o.Owner != buyer {
 			others += o.Value
 		}
-		if o.Rec.Kind == chain.RecKeep && o.Rec.IdeaID == id && o.Owner == buyer {
-			gotIdea = true
+		if o.Rec.Kind == chain.RecKeep && o.Rec.FikirID == id && o.Owner == buyer {
+			gotFikir = true
 		}
 	}
 	switch {
-	case !gotIdea:
+	case !gotFikir:
 		return errors.New("işlem fikri alıcıya vermiyor")
 	case others > b.Price:
 		return errors.New("işlem alıcı dışına fiyattan fazla ödeme yapıyor")
