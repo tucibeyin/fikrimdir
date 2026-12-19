@@ -9,25 +9,19 @@ ND="${V1}/nodeDE"
 for b in psql redis-server openssl python3; do command -v "$b" >/dev/null || die "$b yok"; done
 [[ -d "$ND" ]] || die "repo yok: $ND (önce git pull)"
 
-if step "dizinler: ${ETC_DIR} (700), ${STATE_DIR}/{ledger,staging,tmp}, webroot sahipliği ${OS_USER}"; then
+if step "dizinler: ${ETC_DIR} (700), ${STATE_DIR}/{staging,tmp,anchors}, webroot sahipliği ${OS_USER}"; then
   install -d -o "$OS_USER" -g "$OS_USER" -m 700 "$ETC_DIR"
-  install -d -o "$OS_USER" -g "$OS_USER" -m 750 "$STATE_DIR" "$STATE_DIR/ledger" "$STATE_DIR/staging" "$STATE_DIR/tmp"
+  install -d -o "$OS_USER" -g "$OS_USER" -m 750 "$STATE_DIR" "$STATE_DIR/staging" "$STATE_DIR/tmp" "$STATE_DIR/anchors"
   chown -R "$OS_USER:2gai" "$REPO_DIR"; chmod -R g+rwX "$REPO_DIR"   # 2gai grup erişimini korur
 fi
 
-if step "secret'lar (yoksa üretilir): db.pass, redis.pass, secret_key, blob_token, ledger_ed25519, fikrimdir.env"; then
+if step "secret'lar (yoksa üretilir): db.pass, redis.pass, secret_key, fikrimdir.env"; then
   mk() { [[ -f "$ETC_DIR/$1" ]] || gen_secret | install -m 600 -o "$OS_USER" -g "$OS_USER" /dev/stdin "$ETC_DIR/$1"; }
-  mk db.pass; mk redis.pass; mk secret_key; mk blob_token
-  if [[ ! -f "$ETC_DIR/ledger_ed25519" ]]; then
-    openssl genpkey -algorithm ed25519 -out "$ETC_DIR/ledger_ed25519"
-    openssl pkey -in "$ETC_DIR/ledger_ed25519" -pubout -out "$ETC_DIR/ledger_ed25519.pub"
-    chown "$OS_USER:$OS_USER" "$ETC_DIR"/ledger_ed25519*; chmod 600 "$ETC_DIR/ledger_ed25519"; chmod 644 "$ETC_DIR/ledger_ed25519.pub"
-  fi
+  mk db.pass; mk redis.pass; mk secret_key
   if [[ ! -f "$ETC_DIR/fikrimdir.env" ]]; then
     sed -e "s|__DB_PASSWORD__|$(cat "$ETC_DIR/db.pass")|g" \
         -e "s|__REDIS_PASSWORD__|$(cat "$ETC_DIR/redis.pass")|g" \
         -e "s|__SECRET_KEY__|$(cat "$ETC_DIR/secret_key")|g" \
-        -e "s|__BLOB_TOKEN__|$(cat "$ETC_DIR/blob_token")|g" \
         "$ND/resources/fikrimdir.env.template" | install -m 600 -o "$OS_USER" -g "$OS_USER" /dev/stdin "$ETC_DIR/fikrimdir.env"
   fi
 fi
@@ -63,6 +57,6 @@ if step "systemd unit'leri kurulur (yalnızca redis-fikrimdir başlatılır)"; t
   sleep 1
   sudo -u "$OS_USER" env REDISCLI_AUTH="$(cat "$ETC_DIR/redis.pass")" \
     redis-cli -s /run/redis-fikrimdir/redis.sock --user fikrimdir ping
-  log "fikrimdir-api/worker/ledger kuruldu ama ENABLE EDİLMEDİ (uygulama kodu hazır olunca)."
+  log "fikrimdir-api ve çıpa timer'ı scripts/setup_api_nodeDE.sh ile etkinleştirilir."
 fi
 log "Bitti. ${APPLY} (1=uygulandı, 0=dry-run)."

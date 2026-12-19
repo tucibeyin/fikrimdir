@@ -11,12 +11,8 @@ get() { grep -E "^$1=" "$LOCAL" | head -1 | cut -d= -f2-; }
 # anahtar | host | uzak dosya | mod | uzak mod
 MAP=(
  "nodede_db_password|nodeDE|db.pass|raw|600" "nodede_redis_password|nodeDE|redis.pass|raw|600"
- "nodede_secret_key|nodeDE|secret_key|raw|600" "nodede_blob_token|nodeDE|blob_token|raw|600"
+ "nodede_secret_key|nodeDE|secret_key|raw|600"
  "nodede_offsite_rest_password|nodeDE|offsite-rest.pass|raw|600" "nodede_offsite_restic_password|nodeDE|offsite-restic.pass|raw|600"
- "nodede_ledger_key_b64|nodeDE|ledger_ed25519|b64|600" "nodede_ledger_pub|nodeDE|ledger_ed25519.pub|b64|644"
- "nodede_blob_token|node102|blob_token|raw|600" "nodede_offsite_rest_password|node102|offsite-rest.pass|raw|600"
- "nodede_offsite_restic_password|node102|offsite-restic.pass|raw|600"
- "node102_witness_key_b64|node102|witness_ed25519|b64|600" "node102_witness_pub|node102|witness_ed25519.pub|b64|644"
 )
 for row in "${MAP[@]}"; do
   IFS='|' read -r key host file mode rmode <<<"$row"

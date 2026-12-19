@@ -25,7 +25,7 @@ nodes:
     state_dir: /var/lib/fikrimdir
     services:
       api:     {unit: fikrimdir-api,    listen: "127.0.0.1:8210", workers: 1, memory_max: 300M, code: backend/, upstream: "fkmd rpc 127.0.0.1:7718"}
-      fkmd:    {unit: fkmd, p2p_listen: "0.0.0.0:7717", rpc_listen: "127.0.0.1:7718", role: seed1, memory_max: 300M, status: planned}
+      fkmd:    {unit: fkmd, p2p_listen: "0.0.0.0:7717", rpc_listen: "127.0.0.1:7718", role: seed1, memory_max: 300M, status: live}
       redis:   {unit: redis-fikrimdir,  socket: /run/redis-fikrimdir/redis.sock, acl_user: fikrimdir, memory_max: 128M}
       postgres: {db: fikrimdir, role: fikrimdir, host: 127.0.0.1, port: 5432}
       nginx:   {site: /etc/nginx/sites-available/fikrimdir.com, deploy_script: /usr/local/sbin/fikrimdir-restart}
@@ -33,10 +33,8 @@ nodes:
     role: data-seed2-tier1
     wg_ip: 10.10.0.102
     public_ip: 195.206.234.5
-    media_dir: /mnt/data/media/fikrimdir
-    chain_dir: /mnt/data/fikrimdir-chain
     services:
-      fkmd:    {unit: fkmd, p2p_listen: "0.0.0.0:7717", rpc_listen: "127.0.0.1:7718", role: "seed2+miner", status: planned}
+      fkmd:    {unit: fkmd, p2p_listen: "0.0.0.0:7717", rpc_listen: "127.0.0.1:7718", role: seed2, status: live, mining: false}
     tier1_backup:   # mevcut, nodeDE-backup.timer (projects.conf)
       repo: /mnt/data/projects/fikrimdir
       rest_server: "127.0.0.1:8000 (append-only, SSH tüneli: noded-tunnel)"
@@ -48,7 +46,7 @@ nodes:
     storage: /project/2g/backups/fikrimdir-restic   # RAID-1, mod 700
     services:
       rest:  {unit: fikrimdir-offsite-rest, listen: "10.10.0.2:8200 (B', WG IP)", append_only: true, user: fikrimdir}
-      maint: {unit: fikrimdir-offsite-maint, schedule: "Sun 05:15 UTC", prune_tags: [pg, config], never_prune: [chain, media]}
+      maint: {unit: fikrimdir-offsite-maint, schedule: "Sun 05:15 UTC", prune_tags: [config], never_prune: [anchors]}
     clients: [nodeDE, node102]   # WG üzerinden, ufw insert: yalnız 8200/tcp
   nodeD:
     role: miner-compute          # yalnızca madencilik; node102/nodeDE'de madencilik kapalı
@@ -103,92 +101,17 @@ chain:   # spec: 01_architecture.md §6 (v0.2 taslak)
   anchors:
     - {type: opentimestamps, every_blocks: 144}
     - {type: rfc3161,        optional: true}
-  superseded: [fikrimdir-ledger, fikrimdir-witness, ledger_ed25519, witness_ed25519]
 
 image_policy:                    # cüzdan/site katmanı (konsensüs değil)
   per: idea
   recommended: {format: webp, resolution: 1080p, typical_kb: "100-400"}
   strip_exif: true
 
-backup:   # mevcut, nodeDE-backup.timer (projects.conf)
-      repo: /mnt/data/projects/fikrimdir
-      rest_server: "127.0.0.1:8000 (append-only, SSH tüneli: noded-tunnel)"
-  node2:
-    role: tier2-offsite   # TÜM PROJELERİN offsite yedek node'u + köprü; teqlif PROD node'u — yalnızca eklemeli değişiklik
-    wg_ip: 10.10.0.2
-    public_ip: 135.125.223.43
-    ssh_port: 2222
-    storage: /project/2g/backups/fikrimdir-restic   # RAID-1, mod 700
-    services:
-      rest:  {unit: fikrimdir-offsite-rest, listen: "10.10.0.2:8200 (B', WG IP)", append_only: true, user: fikrimdir}
-      maint: {unit: fikrimdir-offsite-maint, schedule: "Sun 05:15 UTC", prune_tags: [pg, config], never_prune: [chain, media]}
-    clients: [nodeDE, node102]   # WG üzerinden, ufw insert: yalnız 8200/tcp
-  nodeD:
-    role: miner-compute          # yalnızca madencilik; node102/nodeDE'de madencilik kapalı
-    status: wg-ready             # 3 vCPU / 4 GB + 2 GB swap / 60 GB; fkmd mainnet'e kadar yok
-    wg_ip: 10.10.0.104
-    public_ip: 5.181.177.32
-    ssh: {alias: nodeD, user: tucibeyin, key: "~/.ssh/nodeD"}
-    layout: /project/fikrimdir/{data,config,logs}   # node1/node2 düzeni
-    services:
-      fkmd: {unit: fkmd, mining: true, p2p_listen: null, connects_to: ["10.10.0.21:7717", "10.10.0.102:7717"], rpc_listen: "127.0.0.1:7718"}
-  nodeMonitor:
-    role: monitoring-and-2gai-bridge   # 2gAI servisi tüm node'lara WG üzerinden erişir
-    wg_ip: 10.10.0.99
-    public_ip: 94.16.105.135
-    accepts_from_all: ["3100/tcp Loki", "19100/tcp gossip", "9090/9093/9094 izleme"]
-
-wireguard:
-  # Tek wg0, tek 10.10.0.0/24. Peer matrisi gruplara bölünür (KARAR: A, 01_architecture.md §18).
-  groups:
-    teqlif: [node1, node2, node3, node4, node5, node6, nodeData, node101]   # teqlif'e dokunulmaz
-    projects: [nodeDE, node102, node103, nodeEU, nodeUSA, nodeAMS]          # kendi içinde tam mesh
-  bridges: [nodeMonitor, node2]   # her gruba ve birbirine eşli; WG görünürlüğü ufw erişimi demek DEĞİLDİR
-  invariants:
-    - "nodeMonitor (10.10.0.99) erişimi (2gAI SSH, Prometheus, Loki 3100, gossip 19100) hiçbir değişiklikle kesilmez"
-    - "peer eklenirken AllowedIPs yalnızca /32; mevcut peer ve ufw kuralları değiştirilmez/silinmez"
-    - "her değişiklikte 10.10.0.99:3100 probu; başarısızsa otomatik geri alma"
-    - "hiçbir node'a blanket 'allow in on wg0' kuralı eklenmez; node2'de yeni peer için ufw insert (allow özel port, sonra deny)"
-  new_peers:        # ilk artış
-    - {a: nodeDE,  b: node102, script: scripts/wg_mesh_sync.sh}
-    - {a: nodeDE,  b: node2,   script: scripts/wg_mesh_sync.sh}
-    - {a: node102, b: node2,   script: scripts/wg_mesh_sync.sh}
-  ufw:
-    nodeDE:  ["8211/tcp on wg0 from 10.10.0.102"]
-    node2:   ["8200/tcp on wg0 from 10.10.0.21 ve 10.10.0.102 (ufw insert 1), ardından deny in on wg0 from aynı peer'ler"]
-
-chain:   # spec: 01_architecture.md §6 (v0.2 taslak)
-  model: permissionless-pow-utxo-idea-coin
-  language: go
-  hash: sha256
-  signature: ed25519
-  block_pow: {alg: argon2id, t: 1, m_mib: 16, p: 1}
-  block_interval_s: 600
-  retarget_blocks: 144
-  max_text_bytes: 10240          # düz metin; PRIVATE'ta şifreli içerik +72 bayt
-  max_note_bytes: 512            # açık not (başlık/özet)
-  default_mode: private          # private | public (sürüm başına seçilir); reveal ile kalıcı açılır
-  max_image_bytes: 1048576       # görsel işlemin içinde
-  max_block_body_bytes: 2097152
-  coin: {name: IDEA, unit: 100000000, subsidy: 50, halving_blocks: 210000, max_supply: 21000000, maturity: 100, premine: 0}
-  p2p_port: 7717
-  on_chain: encrypted_or_public_text_and_image   # görsel de işlemin içinde
-  anchors:
-    - {type: opentimestamps, every_blocks: 144}
-    - {type: rfc3161,        optional: true}
-  superseded: [fikrimdir-ledger, fikrimdir-witness, ledger_ed25519, witness_ed25519]
-
-image_policy:                    # uygulama katmanı (konsensüs değil); dönüştürme istemcide
-  per: idea                      # fikir başına 1 görsel
-  accept_input: [jpeg, png, webp]
-  stored: {format: webp, max_bytes: 1048576, max_pixels: 2500000, max_longest_side: 2400, quality: 80}
-  strip_exif: true
-  identity: sha256 of exact file bytes (image_sha256 on chain)
-
 backup:
-  tier1: {target: node102, via: "SSH tüneli (mevcut) + saatlik fikrimdir işi 🔲", rpo: "≤1h"}
-  tier2: {target: node2,   via: "append-only rest-server, WG doğrudan (B')", schedule: "nodeDE 03:20, node102 03:50 UTC"}
-  retention: {pg: "14d/8w/12m/5y", config: "14d/8w/12m/5y", chain: forever, media: forever}
+  tier1: {target: node102, via: "nodeDE-backup.timer (ortak altyapı, projects.conf)", note: "fikrimdir satırı güncellenecek 🔲"}
+  tier2: {target: node2, via: "append-only rest-server, WG doğrudan (B')", schedule: "nodeDE 03:20 UTC (fikrimdir-backup-tier2.timer)", tags: [anchors, config]}
+  chain_data: "yedeklenmez: ağın her düğümünde kopyası var, kayıpta ağdan senkronlanır (spec §8)"
+  retention: {config: "14d/8w/12m/5y", anchors: forever}
 
 edge:
   provider: cloudflare

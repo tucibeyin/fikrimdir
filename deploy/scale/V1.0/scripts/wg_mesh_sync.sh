@@ -16,7 +16,7 @@ NODES=(
 )
 PAIRS=("nodeDE node102" "nodeDE node2" "node102 node2" "nodeDE nodeD" "node102 nodeD")   # nodeD yalnız seed'lere bağlanır (node2 ile eşleşmez)
 # svc: "<host> <peer>" -> TCP portu (host'un peer'den kabul edeceği). 0 = yok
-declare -A SVC=( ["nodeDE node102"]="$LEDGER_EXPORT_PORT" ["node102 nodeDE"]="$BLOB_PORT"
+declare -A SVC=( ["nodeDE node102"]="$FKM_P2P_PORT" ["node102 nodeDE"]="$FKM_P2P_PORT"
                  ["node2 nodeDE"]="$NODE2_REST_PORT" ["node2 node102"]="$NODE2_REST_PORT"
                  ["nodeDE nodeD"]="$FKM_P2P_PORT" ["node102 nodeD"]="$FKM_P2P_PORT" )
 

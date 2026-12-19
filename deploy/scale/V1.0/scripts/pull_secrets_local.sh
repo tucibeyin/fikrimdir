@@ -14,13 +14,8 @@ MAP=(
   "nodede_db_password|nodeDE|/etc/fikrimdir/db.pass|raw"
   "nodede_redis_password|nodeDE|/etc/fikrimdir/redis.pass|raw"
   "nodede_secret_key|nodeDE|/etc/fikrimdir/secret_key|raw"
-  "nodede_blob_token|nodeDE|/etc/fikrimdir/blob_token|raw"
   "nodede_offsite_rest_password|nodeDE|/etc/fikrimdir/offsite-rest.pass|raw"
   "nodede_offsite_restic_password|nodeDE|/etc/fikrimdir/offsite-restic.pass|raw"
-  "nodede_ledger_key_b64|nodeDE|/etc/fikrimdir/ledger_ed25519|b64"
-  "nodede_ledger_pub|nodeDE|/etc/fikrimdir/ledger_ed25519.pub|b64"
-  "node102_witness_key_b64|node102|/etc/fikrimdir/witness_ed25519|b64"
-  "node102_witness_pub|node102|/etc/fikrimdir/witness_ed25519.pub|b64"
 )
 TMP="$(mktemp)"; trap 'rm -f "${TMP:?}"' EXIT; chmod 600 "$TMP"
 for row in "${MAP[@]}"; do

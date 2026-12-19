@@ -18,7 +18,6 @@ deploy/scale/V1.0/
 ├── CLAUDE.md            ← bu kılavuz
 ├── cluster.yaml         ← topoloji (SSOT)
 ├── nodeDE/              ← systemd unit'leri, env/redis şablonları, tier-2 yedek scripti
-├── node102/             ← tier-2 yedek unit'leri (blob ve witness kullanılmaz)
 ├── node2/               ← offsite rest-server ve bakım unit'leri
 ├── (repo kökü) backend/ ← FastAPI (clean architecture, `01_architecture.md` §19; testler `pytest`, `ruff`)
 ├── (repo kökü) frontend/ ← statik web (nginx kökü)
@@ -125,7 +124,7 @@ Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_a
 5. **Tek yazıcı yoktur.** Herkes node ve madenci olabilir. fikrimdir.com ağın sahibi değil, seed node'u ve ilk madencisidir. **Madenci ödülü vardır:** IDEA coin (birim 10⁸ tane, ödül 50 IDEA, 210.000 blokta yarılanır, azami 21 M, premine yok). Değeri piyasa belirler; protokol USD kullanmaz.
 6. **Kanonik serileştirme ve parametreler sabittir** (spec §6.1, §6.2; kod `chain/params.go`). Değişiklik `version` alanı ve yeni spec sürümüyle yapılır. Test vektörleri olmadan konsensüs koduna dokunulmaz.
 7. **Bitcoin çıpası** (OpenTimestamps, 144 blokta bir; `backend/app/anchor.py`, saatlik timer) güvenlik katmanıdır, silinmez. Çıpa kanıtları saklanır ve cüzdan paketine girer.
-8. **Anahtar dosyaları ve kurtarma ifadeleri repoda ve sunucuda yoktur.** (`ledger_ed25519` ve `witness_ed25519` eski tasarımdandır, kullanılmaz.)
+8. **Anahtar dosyaları ve kurtarma ifadeleri repoda ve sunucuda yoktur.** (Eski `ledger`/`witness` anahtarları kaldırıldı.)
 9. Dil kuralı: sistem **kayıtlı sahiplik ve zaman kaydı** üretir. Yasal patent tescili, telif veya mülkiyet devri gibi sunulmaz ("zincirde kayıtlı sahip" denir).
 
 ---

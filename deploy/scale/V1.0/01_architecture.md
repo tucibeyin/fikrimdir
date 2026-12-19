@@ -52,8 +52,7 @@ Kullanıcı ──HTTPS──▶ Cloudflare ──▶ nodeDE :443 (nginx)
                                       └── çıpa işi (OpenTimestamps, 144 blokta bir)
                                                │ 🔲 WG: 10.10.0.21 ⇄ 10.10.0.102 (yeni doğrudan peer, karar verildi); her ikisi de WG ile node2'ye
                                                ▼
-                                      node102  /mnt/data/media/fikrimdir/   (görseller, sha256 adıyla)
-                                               fkmd seed2 + madenci, zincir arşivi (§6.10)
+                                      node102  fkmd seed2 (WG IP'sinde), zincirin tam kopyası (§6.10)
                                                tier-1 restic (append-only, mevcut)
                                                │ günlük restic (WG, rest-server 10.10.0.2:8200, append-only)
                                                ▼
@@ -248,7 +247,7 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | node2 | Zincir veri dizininin restic yedeği (mevcut B' kanalı) |
 | **nodeD** (3 vCPU, 4 GB RAM + 2 GB swap, 59 GB NVMe) | **Tek madenci (compute slave).** `fkmd -mine -miner <fkm1… ödül adresi>` (özel anahtar nodeD'de değildir, ödül adresi ayrı bir cüzdandadır). 7717'yi dinlemez, seed'lere WG üzerinden (`10.10.0.21:7717`, `10.10.0.102:7717`) giden bağlantı kurar. Anahtar, cüzdan ve secret tutmaz. Düşerse blok üretilmez, durma kuralı zorluğu kolaylaştırır ve seed'lerden biri geçici olarak madenciliğe alınabilir. |
 
-`fikrimdir-ledger`, `fikrimdir-witness` ve ledger/witness anahtarları bu tasarımda **kullanılmaz** (tek yazıcı ve tanık kalktı, §13'te işaretli).
+Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kaldırıldı** (repodan silindi; canlıda kalan `/etc/fikrimdir/{ledger,witness}_ed25519`, `blob_token` ve ufw 8211/8300 kuralları kullanılmaz, elle temizlenebilir).
 
 ### 6.12 Güvenlik önlemleri ve hafiflik ilkesi
 
@@ -321,23 +320,25 @@ Görsel işlemin içindedir (§6.8), ayrı depo yoktur. Politika cüzdan/site ka
 - **Tier-1 (node102):** `nodeDE-backup.timer` günde 4 kez (6 saatte bir) çalışır. Proje başına ayrı append-only restic repo'su, `/etc/nodeDE-backup/projects.conf` manifestinden okunur. Kanal: `noded-tunnel` kullanıcısıyla (kısıtlı) SSH tüneli → node102 `127.0.0.1:8000` rest-server. Bakım: node102'de her Pazar 04:30 UTC `forget --prune` (48s / 14 gün / 8 hafta / 6 ay) ve `check --read-data-subset=10%`. fikrimdir repo'su var ama **sadece statik dosyaları** içerir (`db_type=none`).
 - **Tier-2 (node2):** thevetaris `/project/2g/backups/thevetaris-restic` altına restic over SFTP ile (port 2222) yedeklenir. **Kalıp:** `/project/2g/backups/<proje>-restic`.
 
-### Yeni plan (🔲)
+### Tier-2 yedek (✅ canlıda, 2026-12-19)
 
-| Veri | Tier-1 node102 | Tier-2 node2 | RPO |
-|---|---|---|---|
-| PG (`pg_dump -Fc fikrimdir`) | saatlik 🔲 (mevcut 6 saatlik `projects.conf` işi ilk adım) | günlük, nodeDE'den (03:20 UTC) | ≤1 saat |
-| Zincir dosyaları (`fkmd` veri dizini) | node102 seed2 anlık kopyası + saatlik restic | günlük | ≤10 dakika |
-| Görseller | PUT anında node102'ye yazılır | günlük, node102'den (`fikrimdir-backup-tier2` timer'ı, 03:50 UTC) | anında (tek kopya node102 + tier-2'ye kadar ≤24 saat) |
-| Yapılandırma (`.env`, nginx, systemd, imza anahtarı) | saatlik | günlük | ≤1 saat |
+| Veri | Tier-2 node2 | Not |
+|---|---|---|
+| Bitcoin çıpa kanıtları (`/var/lib/fikrimdir/anchors`, etiket `anchors`) | günlük, nodeDE'den (`fikrimdir-backup-tier2.timer`, 03:20 UTC) | başka yerden üretilemez, **asla silinmez** |
+| Yapılandırma ve secret'lar (`/etc/fikrimdir`, etiket `config`) | günlük, aynı iş | restic şifreler; 14g/8h/12a/5y saklama |
+| Zincir verisi (`fkmd` veri dizini) | **yedeklenmez** | ağın her düğümünde (nodeDE, node102, nodeD ve herkes) tam kopyası var; canlı bbolt kopyası tutarsız olabilir; kayıpta ağdan senkronlanır |
+| PostgreSQL | şimdilik yok | API PG kullanmıyor; kullanılmaya başlayınca `pg_dump` adımı `fikrimdir-backup-tier2.sh`'ye eklenir |
 
-`projects.conf`'ta fikrimdir satırı `pg` / `fikrimdir` olarak güncellenir.
+**node2 notu:** `restic-rest-server` 0.13 `apr1` htpasswd özetini kabul etmez ("Invalid htpasswd entry"), `{SHA}` kullanılır.
+
+Doğrulandı: ilk yedek alındı, geri yükleme tatbikatı (`restore latest` → `fikrimdir.env` özdeş) geçti, nodeDE'den `restic forget` reddedildi (append-only), node2 bakımı (`check`) hatasız. `projects.conf`'taki ortak tier-1 (node102) satırı `fikrimdir` için güncellenecek 🔲 (ortak altyapı, ayrı onayla).
 
 **node2 kanalı: B' seçildi ✅ (karar verildi).** WG peer'leri kurulunca (§18) node2'de `restic-rest-server` **WG IP'sinde** dinler: `10.10.0.2:8200`, `--append-only`, htpasswd kullanıcısı `fikrimdir`, repo `/project/2g/backups/fikrimdir-restic` (mod 700, `tucibeyin` sahipli). Yeni SSH anahtarı ve tünel yoktur, teqlif prod'unun `tucibeyin` hesabına dokunulmaz. WG kaynağı doğrular ve şifreler. nodeDE ve node102 aynı repoya kendi `--host` ve etiketleriyle yazar.
 - **node2 ufw:** blanket kural `[2] Anywhere on wg0 ALLOW 10.10.0.0/24` nedeniyle her yeni peer için sırayla `ufw insert 1 allow in on wg0 from <peer> to any port 8200 proto tcp` ve `ufw insert 2 deny in on wg0 from <peer>` eklenir (peer yalnızca 8200'e erişir, diğer servislere ulaşamaz). Bu kurallar `wg_mesh_sync.sh` içindedir.
 - **Bakım:** prune ve check node2'de `tucibeyin` timer'ıyla yerelde yapılır, nodeDE ve node102'nin silme yetkisi yoktur. **Ödünleşim:** prune için restic parolasının bir kopyası node2'de (`/etc/fikrimdir-offsite/restic.pass`) durur, yani node2 yedeklerin içeriğini okuyabilir. node2 yönetici hesabınızın kontrolündedir. Hassasiyet arttığında ayrı bakım anahtarı (`restic key add`) kullanılabilir.
 - **rest-server herkese açık değildir ama** teqlif peer'leri blanket kural nedeniyle 8200'e ulaşabilir. htpasswd kimlik doğrulaması ve append-only bunu telafi eder.
 
-**Saklama:** `pg` ve `config` etiketleri 14 gün günlük / 8 hafta / 12 ay / 5 yıl. `ledger` ve görseller **asla silinmez**.
+**Saklama:** `config` etiketi 14 gün günlük / 8 hafta / 12 ay / 5 yıl. `anchors` (Bitcoin çıpa kanıtları) **asla silinmez**.
 
 **Felaket senaryoları:**
 
@@ -417,14 +418,14 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 | 1 | Repo şablonları, unit'ler, scriptler | bu dizin | ✅ hazır ve commit'li |
 | 1b | **nodeDE nginx** (ÖNCE, `git pull`'dan önce): `nginx-fikrimdir.conf` canlıya uygulanır, `nginx -t` ve reload | `nginx-fikrimdir.conf` | ✅ canlıda uygulandı (2026-12-18); canlı dosyaya yalnızca son `location /` bloğu değiştirilerek yama yapıldı, `/api/` henüz yok |
 | 2 | nodeDE: dizinler, secret'lar, PG rolü ve db, `redis-fikrimdir`, unit kurulumu | `scripts/bootstrap_nodeDE.sh` | ✅ canlıda (2026-12-18): PG rol/db, `redis-fikrimdir` (ACL doğrulandı), unit'ler kurulu ama enable değil |
-| 3 | WG peer'leri nodeDE ↔ node102, nodeDE ↔ node2, node102 ↔ node2 (+ufw 8211, 8300, node2 `insert` 8200) | `scripts/wg_mesh_sync.sh` | ✅ canlıda (2026-12-18): 3 çift eşleşti, nodeMonitor `.99:3100` probu geçti, node2 `deny` kuralları `insert` ile önde |
-| 4 | node102: dizinler ve arşiv dizini (tanık kaldırıldı, bkz. §6.10). **Ön koşul** repo klonu ✅ | `scripts/bootstrap_node102.sh` | 🔲 witness bölümü yeniden düzenlenecek |
-| 5 | Secret aktarımı (boru) | `scripts/push_secrets_local.sh` (yerel `secrets.env` kaynak) | 🔲 kısmen: nodeDE ve node102 `/etc/fikrimdir` dosyaları yazıldı; node2 `restic.pass` (bakım) `sync_secrets.sh` ile bekliyor |
+| 3 | WG peer'leri nodeDE ↔ node102, nodeDE ↔ node2, node102 ↔ node2 (+ufw P2P 7717, node2 `insert` 8200; eski 8211/8300 kuralları artık kullanılmaz) | `scripts/wg_mesh_sync.sh` | ✅ canlıda (2026-12-18): 3 çift eşleşti, nodeMonitor `.99:3100` probu geçti, node2 `deny` kuralları `insert` ile önde |
+| 4 | node102: yalnızca `fkmd` seed'i (`deploy_fkmd.sh`); bootstrap scripti ve witness/blob/media bileşenleri kaldırıldı | `scripts/deploy_fkmd.sh` | ✅ canlıda |
+| 5 | Secret aktarımı (boru) | `scripts/push_secrets_local.sh`, `sync_secrets.sh` | ✅ node2 `restic.pass` (bakım) aktarıldı |
 | 6 | node2: WG IP'sinde append-only rest-server, htpasswd, unit'ler (SSH anahtarı yok) | `scripts/setup_node2_offsite.sh` | ✅ canlıda (2026-12-18): rest-server `10.10.0.2:8200`, kimliksiz 401 (nodeDE ve node102); bakım timer'ı ilk yedekten sonra |
 | 7 | Go zincir kütüphanesi ve node (`chain/`, `fkmd`, `fkm`) | `chain/` | ✅ mainnet canlı (2026-12-19) |
 | 7b | FastAPI `/api/v1` (zincir okuma ve işlem aktarımı) + nginx `/api/` bloğu + `frontend/` kökü | `backend/`, `frontend/`, `nginx-fikrimdir.conf` | ✅ bkz. §19 |
 | 8 | Çıpa işi (OpenTimestamps, 144 blokta bir) | `backend/app/anchor.py`, `nodeDE/systemd/fikrimdir-anchor.*` | ✅ kod ve timer (ilk çıpa blok 144'te); tarayıcıda doğrulama 🔲 |
-| 9 | Yedek: `projects.conf` güncelleme, tier-2 timer'ları, node2 bakım timer'ı, nodeMonitor metrikleri, restore tatbikatı | `nodeDE/systemd`, `node102/systemd`, `node2/systemd` | 🔲 |
+| 9 | Yedek: tier-2 timer (nodeDE → node2), node2 bakım timer'ı, restore tatbikatı | `nodeDE/systemd/fikrimdir-backup-tier2.*`, `node2/systemd` | ✅ canlıda (2026-12-19); `projects.conf` tier-1 satırı 🔲 |
 
 **Çalıştırma sırası:** 2 → 3 → 5 → 6 (3, node2'nin WG ve ufw'sini hazırlar; 6 öncesi 5 htpasswd için gerekli).
 
@@ -433,8 +434,7 @@ nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https:
 **node2'de repo klonu yoktur** (prod node, deploy key yok). Bu yüzden `node2/systemd/*` unit'leri `setup_node2_offsite.sh` tarafından, **commit edilmiş halleriyle** ssh stdin'inden kurulur (script commit edilmemiş değişiklik varsa durur). Bu, "scp yasak" kuralının tek ve bilinçli istisnasıdır.
 
 **Ön koşullar:**
-- node102'de `/var/www/fikrimdir.com` klonu (deploy key ile) gerekir. Tanık/blob kodu yoktur.
-- node102'de `/mnt/data/media/fikrimdir` sahipliği `tucibeyin:2gai` (setgid) yapılır. 2gai erişimini korur.
+- node102'de `/var/www/fikrimdir.com` klonu vardır (`git pull`); fkmd için gerekmez, script ve doküman için tutulur.
 - `restic-rest-server` node2'de kurulu değilse `apt` ile kurulur (teqlif prod'a eklemeli paket).
 
 Canlı sunuculara dokunan her adım ayrı onayla yapılır.
@@ -490,7 +490,7 @@ Secret'lar `scp` ile taşınmaz ve dosya olarak diske inmez: `scripts/sync_secre
 5. Yerel değişiklik varsa script durur. Yalnızca `--force` ile sıfırlar (takip edilmeyen dosyalar dahil temizlenmez, bilinçli).
 6. Statik (frontend/) değişiklikler aynı akıştadır; nginx yapılandırması değiştiyse `nginx-fikrimdir.conf` ayrıca canlıya yansıtılır (yedek, `nginx -t`, reload).
 
-**Zincir verisi geri alınmaz.** Deploy veya rollback, ledger dosyalarına ve PG'deki blok tablolarına dokunmaz.
+**Zincir verisi geri alınmaz.** Deploy veya rollback, zincir veri dizinine (`/project/fikrimdir/data/chain`) ve çıpa kanıtlarına dokunmaz.
 
 ---
 
