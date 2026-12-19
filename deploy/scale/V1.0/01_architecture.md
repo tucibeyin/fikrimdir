@@ -295,7 +295,7 @@ Her **144 blokta** bir (≈ günlük) çıpalama işi `block_id`'yi **OpenTimest
 | 4 | Site: gezgin, kanıt paketi indirme, FastAPI ile `fkmd` RPC entegrasyonu |
 | 5 | Mainnet genesis (lansman günü), OTS çıpa işi, seed node'lar |
 
-**Durum (2026-12):** UTXO/IDEA zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeD'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). **Mainnet 2026-12-19'da başladı** (genesis `chain/mainnet.go`, tip `b5c2d4b65e54…`; seed'ler nodeDE ve node102, madenci nodeD). nodeD madencisi `CPUQuota=210%` (3 vCPU'nun ≈ %70'i, bir çekirdek boş) ve `Nice=10` ile çalışır. Tarayıcı (WASM) cüzdanı ve OTS çıpa işi yok.
+**Durum (2026-12):** UTXO/IDEA zinciri (v0.2) çekirdek, düğüm (`chain/node`: bbolt, mempool, P2P, çok çekirdekli madenci, RPC `127.0.0.1:7718`), `fkmd` ve `fkm` (BIP-39, bech32m, mint/update/transfer/reveal/pay/swap) yazıldı. nodeD'de testler geçti (çekirdek, 3 düğümlü `-race`, cüzdan) ve uçtan uca CLI senaryosu doğrulandı (özel mint, görsel gidiş-dönüş, ödeme, atomik takas). **Mainnet 2026-12-19'da başladı** (genesis `chain/mainnet.go`, tip `b5c2d4b65e54…`; seed'ler nodeDE ve node102, madenci nodeD). nodeD madencisi `CPUQuota=150%` (3 vCPU'nun %50'si, sağlayıcı kullanım eşiklerinin altında) ve `Nice=10` ile çalışır. Tarayıcı (WASM) cüzdanı ve OTS çıpa işi yok.
 
 **Boyut (kaba):** işlem ≈ 100–200 B çerçeve + not + içerik + görsel; ortalama 2 KB metin + 300 KB görselle 10.000 fikir ≈ 3 GB. Büyümeyi hashcash/ücret ve 2 MiB blok sınırı kısıtlar.
 
