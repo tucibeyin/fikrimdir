@@ -86,3 +86,12 @@ class FkmdGateway:
 
     async def mempool(self) -> Mempool:
         return Mempool(**await self._request("GET", "/mempool"))
+
+    async def relay(self, method: str, path: str, body: bytes | None = None) -> tuple[int, bytes]:
+        """Yanıtı olduğu gibi (durum + gövde) döndürür; cüzdan istemcisi ham RPC biçimini bekler."""
+        try:
+            headers = {"Content-Type": "text/plain"} if body else None
+            r = await self._c.request(method, path, content=body, headers=headers)
+        except httpx.HTTPError as exc:
+            raise ChainUnavailableError("zincir düğümüne ulaşılamıyor") from exc
+        return (r.status_code if r.status_code < 500 else 503), r.content

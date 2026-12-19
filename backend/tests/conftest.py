@@ -35,6 +35,7 @@ class FakeGateway:
         self.payload = IdeaPayload(mode="public", revealed=False, wrapped_key="00", content_hash=H,
                                    note=b"not", content=b"icerik", image=WEBP)
         self.submitted: list[str] = []
+        self.relayed: list[tuple[str, str, bytes | None]] = []
 
     async def status(self) -> ChainStatus:
         from app.domain.errors import ChainUnavailableError
@@ -70,6 +71,12 @@ class FakeGateway:
 
     async def mempool(self) -> Mempool:
         return Mempool(count=1, txs=[H])
+
+    async def relay(self, method: str, path: str, body: bytes | None = None) -> tuple[int, bytes]:
+        self.relayed.append((method, path, body))
+        if path == "/tx" and body == b"dead":
+            return 422, b'{"error":"girdi harcanmis"}'
+        return 200, b'{"ok":true}'
 
 
 @pytest.fixture

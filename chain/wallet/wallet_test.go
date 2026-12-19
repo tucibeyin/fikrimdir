@@ -38,3 +38,22 @@ func TestKeystore(t *testing.T) {
 		t.Fatal("yanlış parola kabul edildi")
 	}
 }
+
+func TestSealUnseal(t *testing.T) {
+	b, err := Seal("kelimeler", "parola")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, err := Unseal(b, "parola"); err != nil || m != "kelimeler" {
+		t.Fatal("açma", err)
+	}
+	if _, err := Unseal(b, "yanlış"); err == nil {
+		t.Fatal("yanlış parola kabul edildi")
+	}
+	if _, err := Unseal([]byte("{"), "p"); err == nil {
+		t.Fatal("bozuk veri kabul edildi")
+	}
+	if _, err := Seal("x", ""); err == nil {
+		t.Fatal("boş parola kabul edildi")
+	}
+}

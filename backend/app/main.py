@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import health, rpc
 from app.api.errors import register_error_handlers
 from app.api.ratelimit import TokenBuckets
 from app.api.v1 import routes
@@ -44,6 +44,7 @@ def create_app(settings: Settings | None = None, gateway: ChainGateway | None = 
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(routes.router)
+    app.include_router(rpc.router)
     return app
 
 

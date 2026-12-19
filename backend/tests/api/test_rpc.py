@@ -1,0 +1,39 @@
+from tests.conftest import ADDR, H
+
+
+async def test_status_ve_okumalar_gecer(client, gateway):
+    for path in ("/status", f"/owner/{ADDR}", f"/owner/{H}", f"/idea/{H}", f"/content/{H}"):
+        r = await client.get("/api/rpc" + path)
+        assert r.status_code == 200 and r.json() == {"ok": True}
+        assert r.headers["cache-control"] == "no-store"
+    paths = ["/status", f"/owner/{ADDR}", f"/owner/{H}", f"/idea/{H}", f"/content/{H}"]
+    assert [p for _, p, _ in gateway.relayed] == paths
+
+
+async def test_gecersiz_girdi_dugume_gitmez(client, gateway):
+    for path in ("/owner/xyz", "/idea/zz", f"/content/{H[:-2]}", "/owner/..%2Fmempool"):
+        r = await client.get("/api/rpc" + path)
+        assert r.status_code in (400, 404)
+    assert gateway.relayed == []
+
+
+async def test_izin_disi_uc_yok(client):
+    for path in ("/blocks", "/mempool", "/block/1", "/proof/x"):
+        assert (await client.get("/api/rpc" + path)).status_code == 404
+
+
+async def test_tx_gonder(client, gateway):
+    r = await client.post("/api/rpc/tx", content="  ABCD01\n")
+    assert r.status_code == 200
+    assert gateway.relayed[-1] == ("POST", "/tx", b"abcd01")
+
+
+async def test_tx_gecersiz_hex(client, gateway):
+    for body in ("", "zz", "abc"):
+        assert (await client.post("/api/rpc/tx", content=body)).status_code == 400
+    assert gateway.relayed == []
+
+
+async def test_tx_reddi_aynen_iletilir(client):
+    r = await client.post("/api/rpc/tx", content="dead")
+    assert r.status_code == 422 and r.json()["error"] == "girdi harcanmis"

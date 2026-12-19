@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fikrimdir — tarayıcı cüzdanı</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/wallet/wallet.css">
+</head>
+<body>
+<main>
+  <h1>IDEA cüzdanı</h1>
+  <div class="mut">Anahtarlar bu tarayıcıdan çıkmaz: imza ve şifreleme sayfada çalışan WebAssembly'dedir, sunucu yalnız imzalı işlemi iletir.
+    · <a href="/">ana sayfa</a> · <a href="explorer.html">gezgin</a></div>
+
+  <section id="start">
+    <div id="new-box" class="hide">
+      <h2>Yeni cüzdan veya geri yükleme</h2>
+      <label class="mut">Bu tarayıcı için parola (en az 8 karakter)</label>
+      <input id="pass-new" type="password" autocomplete="new-password">
+      <button id="btn-new">Yeni cüzdan oluştur</button>
+      <div class="mut" style="margin-top:12px">Var olan cüzdanı geri yükle (24 kelime):</div>
+      <textarea id="mn-in" spellcheck="false" autocomplete="off"></textarea>
+      <button id="btn-restore" class="alt">Geri yükle</button>
+      <div id="mn-box" class="hide warn" style="padding:10px;border-radius:8px;margin-top:10px">
+        <b>Kurtarma ifadeniz — kâğıda yazın, kimseyle paylaşmayın:</b>
+        <div id="mn-show" class="mono" style="margin:8px 0"></div>
+        <div class="mut">Bu 24 kelime cüzdanın tek yedeğidir; kaybolursa fikirlere erişim geri getirilemez.</div>
+        <button id="btn-continue">Yazdım, devam</button>
+      </div>
+    </div>
+    <div id="unlock-box" class="hide">
+      <h2>Cüzdanı aç</h2>
+      <input id="pass-unlock" type="password" autocomplete="current-password" placeholder="parola">
+      <button id="btn-unlock">Aç</button>
+      <button id="btn-forget" class="alt">Bu tarayıcıdan sil</button>
+    </div>
+    <div id="start-msg"></div>
+  </section>
+
+  <div id="main" class="hide">
+    <section>
+      <h2>Bakiye</h2>
+      <div style="font-size:22px" id="balance">…</div>
+      <div class="mut">Adres: <span class="mono" id="addr"></span></div>
+      <details><summary class="mut">Diğer adresler</summary><pre class="mono" id="addr-list"></pre></details>
+      <table><thead><tr><th>Değer</th><th>Mod</th><th>Fikir kimliği</th><th></th></tr></thead><tbody id="coins"></tbody></table>
+      <button id="btn-refresh" class="alt">Yenile</button><button id="btn-lock" class="alt">Kilitle</button>
+      <div id="main-msg"></div>
+    </section>
+
+    <section>
+      <h2>Yeni fikir yaz / güncelle</h2>
+      <label class="mut">Açık not (isteğe bağlı, ≤512 bayt, herkese görünür)</label>
+      <input id="m-note" maxlength="512">
+      <label class="mut">Fikir metni (≤10 KiB)</label>
+      <textarea id="m-text"></textarea>
+      <label class="mut">Görsel (isteğe bağlı, ≤1 MiB; 1080p WebP önerilir)</label>
+      <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp">
+      <label><input id="m-private" type="checkbox" checked> Özel (şifreli; yalnız siz açabilirsiniz)</label><br>
+      <label class="mut">Ücret (IDEA, boşsa hashcash PoW ile ücretsiz — birkaç saniye sürebilir)</label>
+      <input id="m-fee" placeholder="0.0001">
+      <button id="btn-mint">Yeni fikir olarak yaz</button>
+      <button id="btn-update" class="alt">Seçili fikri güncelle</button>
+      <div id="mint-msg"></div>
+    </section>
+
+    <section>
+      <h2>Fikir işlemleri</h2>
+      <label class="mut">Fikir kimliği (listeden satıra tıklayın)</label>
+      <input id="i-id" class="mono" spellcheck="false">
+      <button id="btn-show">Göster (çöz)</button>
+      <button id="btn-reveal" class="alt">Herkese aç</button>
+      <input id="i-to" placeholder="devir için alıcı adresi (fkm1…)">
+      <input id="i-fee" placeholder="ücret (isteğe bağlı)">
+      <button id="btn-transfer" class="alt">Devret</button>
+      <div id="idea-msg"></div>
+      <pre id="show-out" class="mono" style="white-space:pre-wrap"></pre>
+      <img id="show-img" class="preview hide" alt="">
+    </section>
+
+    <section>
+      <h2>IDEA gönder</h2>
+      <input id="p-to" placeholder="alıcı adresi (fkm1…)">
+      <input id="p-amount" placeholder="miktar">
+      <input id="p-fee" placeholder="ücret (isteğe bağlı)">
+      <button id="btn-pay">Gönder</button>
+      <div id="pay-msg"></div>
+    </section>
+
+    <section>
+      <h2>Fikir takası (atomik)</h2>
+      <div class="mut">Alıcı: fikir kimliği + fiyatla teklif üretir → satıcı "Kabul et" ile işlemi imzalar → alıcı teklif + işlemle "Tamamla".</div>
+      <input id="s-id" class="mono" placeholder="fikir kimliği">
+      <input id="s-price" placeholder="fiyat (IDEA)">
+      <button id="btn-bid">1) Teklif üret (alıcı)</button>
+      <textarea id="s-in" placeholder="gelen teklif veya işlem"></textarea>
+      <textarea id="s-bid" placeholder="tamamlama için kendi teklifiniz"></textarea>
+      <button id="btn-accept" class="alt">2) Kabul et (satıcı)</button>
+      <button id="btn-finish" class="alt">3) Tamamla ve gönder (alıcı)</button>
+      <textarea id="s-out" placeholder="çıktı"></textarea>
+      <div id="swap-msg"></div>
+    </section>
+  </div>
+
+  <div class="mut">WASM SHA-256: <span class="mono" id="wasm-hash"></span><br>
+    Kaynak: <span class="mono">chain/cmd/fkmwasm</span> · derleme: <span class="mono">scripts/build_wasm.sh</span></div>
+</main>
+<script src="assets/wallet/wallet.js"></script>
+</body>
+</html>

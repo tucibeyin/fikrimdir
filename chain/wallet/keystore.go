@@ -4,8 +4,6 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/chacha20poly1305"
@@ -22,38 +20,32 @@ func ksKey(pass string, salt []byte) []byte {
 	return argon2.IDKey([]byte(pass), salt, 3, 64<<10, 1, 32)
 }
 
-// Save, kurtarma ifadesini parolayla (Argon2id + XChaCha20-Poly1305) şifreleyip yazar.
-func Save(path, mnemonic, pass string) error {
+// Seal, kurtarma ifadesini parolayla (Argon2id + XChaCha20-Poly1305) şifreleyip keystore JSON'u döner.
+func Seal(mnemonic, pass string) ([]byte, error) {
 	if pass == "" {
-		return errors.New("parola boş olamaz")
+		return nil, errors.New("parola boş olamaz")
 	}
 	salt := make([]byte, 16)
-	rand.Read(salt)
+	if _, err := rand.Read(salt); err != nil {
+		return nil, err
+	}
 	aead, err := chacha20poly1305.NewX(ksKey(pass, salt))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	non := make([]byte, aead.NonceSize())
-	rand.Read(non)
+	if _, err := rand.Read(non); err != nil {
+		return nil, err
+	}
 	f := keystoreFile{V: 1, Salt: salt, Non: non, CT: aead.Seal(nil, non, []byte(mnemonic), []byte("FKM-KS-1"))}
-	b, _ := json.Marshal(f)
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	if _, err := os.Stat(path); err == nil {
-		return errors.New("cüzdan dosyası zaten var: " + path)
-	}
-	return os.WriteFile(path, b, 0o600)
+	return json.Marshal(f)
 }
 
-func Load(path, pass string) (string, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
+// Unseal, Seal çıktısından kurtarma ifadesini açar.
+func Unseal(data []byte, pass string) (string, error) {
 	var f keystoreFile
-	if err := json.Unmarshal(b, &f); err != nil || f.V != 1 {
-		return "", errors.New("cüzdan dosyası bozuk")
+	if err := json.Unmarshal(data, &f); err != nil || f.V != 1 {
+		return "", errors.New("cüzdan verisi bozuk")
 	}
 	aead, err := chacha20poly1305.NewX(ksKey(pass, f.Salt))
 	if err != nil {
