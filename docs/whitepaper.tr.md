@@ -209,7 +209,7 @@ Bu bir başlangıçtır: IDEA'daki bitler, bir insanın bir fikri ifade ediş bi
 
 ## Ek B. Genesis
 
-Genesis bloğu **19 Aralık 2026**'da sabitlenmiştir. Bloğun mesajı, 169 baytlık bir cümledir (zincirin kendisinde okunur); Bitcoin referansı olarak **980792. blok** ve hash'i (`000000000000000000011c4c1e23474d4f5304081bb5efa04206c7daa6201339`) içerilir. Bitcoin blok hash'i önceden bilinemeyeceği için, zincirin bu tarihten önce kurulamayacağının kanıtıdır. Genesis'te coin yoktur. Genesis blok kimliği: `eb194e395501b6db655fda2ac2ff77b63eae23fb7f3ec3aa5835046b542d18f0`.
+Genesis bloğu **19 Aralık 2026**'da sabitlenmiştir. Bloğun mesajı, 170 baytlık bir cümledir (zincirin kendisinde okunur); Bitcoin referansı olarak **980800. blok** ve hash'i (`0000000000000000000081946f9e07170e4be595c861e9ebcff4dd60c4690fde`) içerilir. Bitcoin blok hash'i önceden bilinemeyeceği için, zincirin bu tarihten önce kurulamayacağının kanıtıdır. Genesis'te yalnızca kurucu payı vardır (arzın %5'i, dört dilimde kilitli). Genesis blok kimliği: `69b4282eaead7c1a852c877b1d4f368e78a18fb1eb78baadcc16e63877c5238e`.
 
 ## Kaynaklar
 

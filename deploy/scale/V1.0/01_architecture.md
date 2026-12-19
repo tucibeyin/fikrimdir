@@ -211,7 +211,7 @@ merkle   = RFC 6962/9162: yaprak = Tx.Leaf (0x00 önekli), düğüm H(0x01||sol|
 
 ### 6.5 Genesis
 
-`version, height=0, prev_id=0, time, bits` + **mesaj** (UTF-8 ≤ 256 bayt) + **Bitcoin referansı** (yükseklik ve blok hash'i). `merkle_root = H("FKM-GEN-1", mesaj || btc_hash)`. Olay içermez, PoW aranmaz. Mesaj ve Bitcoin referansı lansman günü belirlenir: 🔲 ✅ belirlendi (2026-12-19): zaman 1797683088, Bitcoin 980792 (`…011c4c1e23474d4f5304081bb5efa04206c7daa6201339`), mesaj `chain/mainnet.go`'dadır. Bitcoin hash'i önceden bilinemeyeceği için zincirin o tarihten önce kurulmadığının kanıtıdır. (2026-12-19: işlem sürümü 4 / ses alanı eklenirken, kimse kullanmadan genesis yenilendi; eski zincir 10 coinbase bloğundan ibaretti.)
+`version, height=0, prev_id=0, time, bits` + **mesaj** (UTF-8 ≤ 256 bayt) + **Bitcoin referansı** (yükseklik ve blok hash'i). `merkle_root = H("FKM-GEN-1", mesaj || btc_yüksekliği || btc_hash || kurucu_adresi)`; kurucu adresi, kurucu payının (1,05 milyar HAYAL) sahibidir ve genesis durumunda dört kilitli çıktı yaratır. Olay içermez, PoW aranmaz. Mesaj ve Bitcoin referansı lansman günü belirlenir: 🔲 ✅ belirlendi (2026-12-19, v2): zaman 1797686716, Bitcoin 980800 (`…81946f9e07170e4be595c861e9ebcff4dd60c4690fde`), genesis kimliği `69b4282e…238e`, mesaj `chain/mainnet.go`'dadır. Bitcoin hash'i önceden bilinemeyeceği için zincirin o tarihten önce kurulmadığının kanıtıdır. (2026-12-19: ses alanı (sürüm 4) ve ardından v2 için, kimse kullanmadan genesis iki kez yenilendi; eski zincirler yalnız coinbase bloklarından ibaretti.)
 
 ### 6.6 Ağ (P2P)
 
