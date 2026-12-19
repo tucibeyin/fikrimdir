@@ -51,11 +51,12 @@ func main() {
 	public := fs.Bool("public", false, "PUBLIC mod (varsayılan PRIVATE)")
 	note := fs.String("note", "", "açık not (≤512 bayt)")
 	text := fs.String("text", "", "fikir metni (boşsa stdin)")
-	image := fs.String("image", "", "görsel dosyası (≤1 MiB; WebP/JPEG/PNG/GIF ya da ≈15 sn WebM klip)")
-	audio := fs.String("audio", "", "ses dosyası (≤256 KiB; Ogg/Opus önerilir, WAV de olur)")
+	image := fs.String("image", "", "görsel dosyası (≤12 MiB; WebP/JPEG/PNG/GIF ya da ≈1 dk WebM/AV1 klip; 64 KiB üstü işlem -fee ister)")
+	refsFlag := fs.String("ref", "", "başvurulan fikir kimlikleri, virgülle (film/dizi/derleme/atıf; en çok 16)")
+	audio := fs.String("audio", "", "ses dosyası (≤1 MiB, ≈1 dk; Ogg/Opus önerilir, WAV de olur)")
 	out := fs.String("out", "", "görsel blob çıktı dosyası")
 	key := fs.Int("key", 0, "anahtar dizini")
-	fee := fs.String("fee", "0", "madenci ücreti (IDEA, örn. 0.001)")
+	fee := fs.String("fee", "0", "madenci ücreti (HAYAL, örn. 0.001)")
 	if len(os.Args) < 2 {
 		fmt.Println("kullanım: fkm <new|restore|addr|status|balance|pay|mint|list|show|update|transfer|reveal|swap-bid|swap-accept|swap-finish|verify-proof> [bayraklar] [argümanlar]")
 		os.Exit(2)
@@ -71,7 +72,7 @@ func main() {
 			die("%v", err)
 		}
 		w := wallet.Open(m, client)
-		f, err := wallet.ParseIDEA(*fee)
+		f, err := wallet.ParseHayal(*fee)
 		if err != nil {
 			die("%v", err)
 		}
@@ -94,6 +95,15 @@ func main() {
 			die("%v", err)
 		}
 		return b
+	}
+	refs := func() []chain.Hash {
+		var out []chain.Hash
+		for _, s := range strings.Split(*refsFlag, ",") {
+			if s = strings.TrimSpace(s); s != "" {
+				out = append(out, parseID(s))
+			}
+		}
+		return out
 	}
 	audData := func() []byte {
 		if *audio == "" {
@@ -179,19 +189,19 @@ func main() {
 		}
 		for _, c := range coins {
 			if c.Idea == nil {
-				fmt.Printf("anahtar %d  %s IDEA  (%x:%d)\n", c.Key, wallet.FormatIDEA(c.Value), c.Out.Tx[:4], c.Out.Idx)
+				fmt.Printf("anahtar %d  %s HAYAL  (%x:%d)\n", c.Key, wallet.FormatHayal(c.Value), c.Out.Tx[:4], c.Out.Idx)
 			}
 		}
-		fmt.Println("toplam:", wallet.FormatIDEA(total), "IDEA")
+		fmt.Println("toplam:", wallet.FormatHayal(total), "HAYAL")
 	case "pay":
 		if len(args) != 2 {
-			die("kullanım: fkm pay [-fee X] <fkm1… adres> <tutar IDEA>")
+			die("kullanım: fkm pay [-fee X] <fkm1… adres> <tutar HAYAL>")
 		}
 		to, err := wallet.ParseAddress(args[0])
 		if err != nil {
 			die("%v", err)
 		}
-		amt, err := wallet.ParseIDEA(args[1])
+		amt, err := wallet.ParseHayal(args[1])
 		if err != nil {
 			die("%v", err)
 		}
@@ -201,7 +211,7 @@ func main() {
 		}
 		submit(t)
 	case "mint":
-		t, err := open().Mint(*key, !*public, *note, body(), imgData(), audData())
+		t, err := open().Mint(*key, !*public, *note, body(), imgData(), audData(), refs())
 		if err != nil {
 			die("%v", err)
 		}
@@ -218,7 +228,7 @@ func main() {
 			} else if c.Idea.Revealed {
 				mode = "PRIVATE(açıklandı)"
 			}
-			fmt.Printf("%s  %s  değer %s IDEA\n", c.Idea.ID, mode, wallet.FormatIDEA(c.Value))
+			fmt.Printf("%s  %s  değer %s HAYAL\n", c.Idea.ID, mode, wallet.FormatHayal(c.Value))
 		}
 	case "show":
 		if len(args) != 1 {
@@ -230,6 +240,9 @@ func main() {
 		}
 		if s.Note != "" {
 			fmt.Println("not:", s.Note)
+		}
+		for _, r := range s.Refs {
+			fmt.Println("başvuru:", r)
 		}
 		fmt.Println(s.Text)
 		if len(s.Image) > 0 {
@@ -261,7 +274,7 @@ func main() {
 		var t *chain.Tx
 		switch cmd {
 		case "update":
-			t, err = w.Update(c, !*public, *note, body(), imgData(), audData())
+			t, err = w.Update(c, !*public, *note, body(), imgData(), audData(), refs())
 		case "transfer":
 			if len(args) != 2 {
 				die("kullanım: fkm transfer <fikir-kimliği> <fkm1… adres>")
@@ -280,9 +293,9 @@ func main() {
 		submit(t)
 	case "swap-bid": // alıcı: teklif üretir (stdout JSON)
 		if len(args) != 2 {
-			die("kullanım: fkm swap-bid [-key N] <fikir-kimliği> <fiyat IDEA>")
+			die("kullanım: fkm swap-bid [-key N] <fikir-kimliği> <fiyat HAYAL>")
 		}
-		price, err := wallet.ParseIDEA(args[1])
+		price, err := wallet.ParseHayal(args[1])
 		if err != nil {
 			die("%v", err)
 		}

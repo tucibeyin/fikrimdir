@@ -10,7 +10,7 @@
 </head>
 <body>
 <main>
-  <h1>IDEA cüzdanı</h1>
+  <h1>HAYAL cüzdanı</h1>
   <div class="mut">Anahtarlar bu tarayıcıdan çıkmaz: imza ve şifreleme sayfada çalışan WebAssembly'dedir, sunucu yalnız imzalı işlemi iletir.
     · <a href="/">ana sayfa</a> · <a href="explorer.html">gezgin</a></div>
 
@@ -56,12 +56,14 @@
       <input id="m-note" maxlength="512">
       <label class="mut">Fikir metni (≤10 KiB)</label>
       <textarea id="m-text"></textarea>
-      <label class="mut">Görsel veya kısa klip (isteğe bağlı, ≤1 MiB): WebP/JPEG/PNG/GIF ya da ≈15 sn WebM (VP9/AV1+Opus, 480p ≈ 450 kbps)</label>
+      <label class="mut">Görsel veya klip (isteğe bağlı, ≤12 MiB): WebP/JPEG/PNG/GIF ya da ≈1 dk WebM (AV1+Opus, 1080p ≈ 1,5 Mbps ≈ 11 MB)</label>
       <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/webm">
-      <label class="mut">Ses (isteğe bağlı, ≤256 KiB; Ogg/Opus önerilir, WAV de olur — ≈16 kbps mono ile ~2 dk)</label>
+      <label class="mut">Ses (isteğe bağlı, ≤1 MiB; Ogg/Opus önerilir, WAV de olur — ≈64 kbps ile ~2 dk, 128 kbps ile ~1 dk)</label>
       <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
+      <label class="mut">Başvurulan fikirler (isteğe bağlı; film, dizi, derleme ya da atıf için: kimlikleri boşluk/virgülle, en çok 16, sıra korunur)</label>
+      <input id="m-refs" class="mono" spellcheck="false">
       <label><input id="m-private" type="checkbox" checked> Özel (şifreli; yalnız siz açabilirsiniz)</label><br>
-      <label class="mut">Ücret (IDEA, boşsa hashcash PoW ile ücretsiz — birkaç saniye sürebilir)</label>
+      <label class="mut">Ücret (HAYAL). Boşsa küçük işlem (≤64 KiB: metin + küçük görsel) hashcash ile ücretsiz yazılır; daha büyük ortam (klip, uzun ses) için ücret ZORUNLUdur: ≥ 1 tane/bayt (12 MB ≈ 0,12 HAYAL)</label>
       <input id="m-fee" placeholder="0.0001">
       <button id="btn-mint">Yeni fikir olarak yaz</button>
       <button id="btn-update" class="alt">Seçili fikri güncelle</button>
@@ -78,6 +80,7 @@
       <input id="i-fee" placeholder="ücret (isteğe bağlı)">
       <button id="btn-transfer" class="alt">Devret</button>
       <div id="idea-msg"></div>
+      <div id="show-refs" class="mono mut"></div>
       <pre id="show-out" class="mono" style="white-space:pre-wrap"></pre>
       <img id="show-img" class="preview hide" alt="">
       <video id="show-video" class="preview hide" controls preload="none" playsinline></video>
@@ -97,7 +100,7 @@
     </section>
 
     <section>
-      <h2>IDEA gönder</h2>
+      <h2>HAYAL gönder</h2>
       <input id="p-to" placeholder="alıcı adresi (fkm1…)">
       <input id="p-amount" placeholder="miktar">
       <input id="p-fee" placeholder="ücret (isteğe bağlı)">
@@ -109,7 +112,7 @@
       <h2>Fikir takası (atomik)</h2>
       <div class="mut">Alıcı: fikir kimliği + fiyatla teklif üretir → satıcı "Kabul et" ile işlemi imzalar → alıcı teklif + işlemle "Tamamla".</div>
       <input id="s-id" class="mono" placeholder="fikir kimliği">
-      <input id="s-price" placeholder="fiyat (IDEA)">
+      <input id="s-price" placeholder="fiyat (HAYAL)">
       <button id="btn-bid">1) Teklif üret (alıcı)</button>
       <textarea id="s-in" placeholder="gelen teklif veya işlem"></textarea>
       <textarea id="s-bid" placeholder="tamamlama için kendi teklifiniz"></textarea>

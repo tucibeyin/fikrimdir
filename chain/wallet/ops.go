@@ -17,7 +17,7 @@ const KeyCount = 20 // taranan türetilmiş anahtar sayısı
 type Wallet struct {
 	privs []ed25519.PrivateKey
 	C     *Client
-	Fee   uint64 // sonraki işlemlere konan madenci ücreti (IDEA tanesi); 0 = hashcash ile ücretsiz
+	Fee   uint64 // sonraki işlemlere konan madenci ücreti (HAYAL tanesi); 0 = hashcash ile ücretsiz
 }
 
 func Open(mnemonic string, c *Client) *Wallet {
@@ -132,7 +132,7 @@ func (w *Wallet) selectCoins(need uint64) ([]Coin, error) {
 		sum += c.Value
 	}
 	if sum < need {
-		return nil, fmt.Errorf("bakiye yetersiz: %s IDEA gerekli, harcanabilir %s", FormatIDEA(need), FormatIDEA(sum))
+		return nil, fmt.Errorf("bakiye yetersiz: %s HAYAL gerekli, harcanabilir %s", FormatHayal(need), FormatHayal(sum))
 	}
 	return sel, nil
 }
@@ -163,7 +163,7 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 		}
 	}
 	if in < out+fee {
-		return nil, fmt.Errorf("ücret için bakiye yetersiz (gerekli: %s IDEA)", FormatIDEA(out+fee))
+		return nil, fmt.Errorf("ücret için bakiye yetersiz (gerekli: %s HAYAL)", FormatHayal(out+fee))
 	}
 	change := in - out - fee
 	if change == 0 {
@@ -188,14 +188,14 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 }
 
 // newRecord, yeni içerik kaydını (NEW veya UPDATE) kurar; PRIVATE'ta içeriği ve görseli sahibin anahtarıyla şifreler.
-func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note, text string, image, audio []byte) (chain.Record, error) {
+func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note, text string, image, audio []byte, refs []chain.Hash) (chain.Record, error) {
 	if len(note) > chain.MaxNoteBytes {
 		return chain.Record{}, errors.New("not 512 bayttan uzun")
 	}
 	if len(text) == 0 || len(text) > chain.MaxTextBytes {
 		return chain.Record{}, fmt.Errorf("metin 1..%d bayt olmalı (≈ bir A4)", chain.MaxTextBytes)
 	}
-	r := chain.Record{Kind: kind, IdeaID: ideaID, NoteLen: uint16(len(note))}
+	r := chain.Record{Kind: kind, IdeaID: ideaID, NoteLen: uint16(len(note)), Refs: refs}
 	if err := CheckAudio(audio); err != nil {
 		return chain.Record{}, err
 	}
@@ -240,17 +240,21 @@ func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note
 	return r, nil
 }
 
-// Mint, yeni fikir yazar. Ücret verilmediyse (Fee=0) girdisiz işlem + hashcash kullanılır (IDEA gerekmez).
-func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []byte) (*chain.Tx, error) {
+// Mint, yeni fikir yazar. Ücret verilmediyse (Fee=0) girdisiz işlem + hashcash kullanılır (HAYAL gerekmez).
+func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []byte, refs []chain.Hash) (*chain.Tx, error) {
 	if key < 0 || key >= len(w.privs) {
 		return nil, errors.New("anahtar dizini sınır dışı")
 	}
-	rec, err := newRecord(chain.RecNew, chain.Hash{}, w.Pub(key), private, note, text, image, audio)
+	rec, err := newRecord(chain.RecNew, chain.Hash{}, w.Pub(key), private, note, text, image, audio, refs)
 	if err != nil {
 		return nil, err
 	}
 	out := chain.Output{Owner: w.Pub(key), Rec: rec}
 	if w.Fee == 0 {
+		if sz := (&chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{out}}).Size() + 8 + 64; sz > chain.HashcashMaxSize {
+			return nil, fmt.Errorf("işlem %d KiB: %d KiB üstü işlemde ücretsiz (hashcash) yazılamaz, -fee ile HAYAL ücreti verin (≥ %s HAYAL)",
+				sz/1024, chain.HashcashMaxSize/1024, FormatHayal(chain.MinFee(sz)))
+		}
 		tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{out}}
 		tx.Sigs = make([][64]byte, 1)
 		tx.Mine()
@@ -279,9 +283,9 @@ func (w *Wallet) ideaTx(c Coin, out chain.Output) (*chain.Tx, error) {
 }
 
 // Update, yeni sürüm içeriği yazar (mod seçilebilir).
-func (w *Wallet) Update(c Coin, private bool, note, text string, image, audio []byte) (*chain.Tx, error) {
+func (w *Wallet) Update(c Coin, private bool, note, text string, image, audio []byte, refs []chain.Hash) (*chain.Tx, error) {
 	id := hexHash(c.Idea.ID)
-	rec, err := newRecord(chain.RecUpdate, id, w.Pub(c.Key), private, note, text, image, audio)
+	rec, err := newRecord(chain.RecUpdate, id, w.Pub(c.Key), private, note, text, image, audio, refs)
 	if err != nil {
 		return nil, err
 	}
@@ -338,7 +342,7 @@ func (w *Wallet) Reveal(c Coin) (*chain.Tx, error) {
 	return w.ideaTx(c, chain.Output{Owner: w.Pub(c.Key), Rec: rec})
 }
 
-// Pay, amount tane IDEA'yı to adresine gönderir.
+// Pay, amount tane HAYAL'yı to adresine gönderir.
 func (w *Wallet) Pay(to [32]byte, amount uint64) (*chain.Tx, error) {
 	if amount == 0 {
 		return nil, errors.New("tutar 0 olamaz")
@@ -355,6 +359,7 @@ type Shown struct {
 	Note, Text string
 	Image      []byte
 	Audio      []byte
+	Refs       []string
 	Mode       uint8
 	Revealed   bool
 }
@@ -367,9 +372,18 @@ func (w *Wallet) Show(id chain.Hash) (*Shown, error) {
 	}
 	note, _ := hex.DecodeString(cv.Note)
 	content, _ := hex.DecodeString(cv.Content)
-	img, _ := hex.DecodeString(cv.Image)
-	aud, _ := hex.DecodeString(cv.Audio)
-	s := &Shown{Note: string(note), Mode: cv.Mode, Revealed: cv.Revealed}
+	var img, aud []byte
+	if cv.ImageBytes > 0 {
+		if img, err = w.C.Image(id); err != nil {
+			return nil, err
+		}
+	}
+	if cv.AudioBytes > 0 {
+		if aud, err = w.C.Audio(id); err != nil {
+			return nil, err
+		}
+	}
+	s := &Shown{Note: string(note), Mode: cv.Mode, Revealed: cv.Revealed, Refs: cv.Refs}
 	if cv.Mode == chain.ModePublic {
 		s.Text, s.Image, s.Audio = string(content), img, aud
 		return s, nil
@@ -400,13 +414,13 @@ func (w *Wallet) Show(id chain.Hash) (*Shown, error) {
 	return s, nil
 }
 
-// FormatIDEA, tane cinsinden tutarı "12.50000000" biçiminde yazar.
-func FormatIDEA(n uint64) string {
+// FormatHayal, tane cinsinden tutarı "12.50000000" biçiminde yazar.
+func FormatHayal(n uint64) string {
 	return fmt.Sprintf("%d.%08d", n/chain.CoinUnit, n%chain.CoinUnit)
 }
 
-// ParseIDEA, "12.5" gibi ondalık yazımı tane'ye çevirir (en çok 8 ondalık).
-func ParseIDEA(s string) (uint64, error) {
+// ParseHayal, "12.5" gibi ondalık yazımı tane'ye çevirir (en çok 8 ondalık).
+func ParseHayal(s string) (uint64, error) {
 	whole, frac, _ := strings.Cut(strings.TrimSpace(s), ".")
 	if whole == "" && frac == "" || len(frac) > 8 {
 		return 0, errors.New("geçersiz tutar")

@@ -14,4 +14,6 @@ const (
 	// Bitcoin blok yüksekliği ve hash'i (blockstream.info ve mempool.space aynı; görüntü sırası, bayt olarak olduğu gibi).
 	mainnetBTCHeight uint32 = 980792
 	mainnetBTCHash          = "000000000000000000011c4c1e23474d4f5304081bb5efa04206c7daa6201339"
+	// Kurucu payının (1,05 milyar HAYAL, 4 dilimde kilitli) sahibi: Fully'nin cüzdan açık anahtarı (hex). Adres: fkm1dfz2ltcd95k8f7ee0qwhznt9cnqycrmaqkjp48dts8xu5x6973zq5sh6ua
+	mainnetFounder = "6a44afaf0d2d2c74fb39781d714d65c4c04c0f7d05a41a9dab81cdca1b45f444"
 )

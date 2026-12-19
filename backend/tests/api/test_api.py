@@ -37,23 +37,22 @@ async def test_private_unrevealed_image_not_served(client, gateway):
 
 
 async def test_image_unknown_format_or_missing(client, gateway):
-    gateway.payload = gateway.payload.model_copy(update={"image": b"<svg onload=x>"})
+    gateway.image = b"<svg onload=x>"
     assert (await client.get(f"/api/v1/ideas/{H}/image")).status_code == 404
-    gateway.payload = gateway.payload.model_copy(update={"image": b""})
+    gateway.image = b""
     assert (await client.get(f"/api/v1/ideas/{H}/image")).status_code == 404
 
 
 async def test_submit_transaction(client, gateway):
-    r = await client.post("/api/v1/transactions", json={"raw_hex": "abcd"})
-    assert r.status_code == 202 and r.json() == {"txid": H} and gateway.submitted == ["abcd"]
-    assert (await client.post("/api/v1/transactions", json={"raw_hex": "dead"})).status_code == 422
-    assert (await client.post("/api/v1/transactions", json={"raw_hex": "zz"})).status_code == 400
-    assert (await client.post("/api/v1/transactions", json={})).status_code == 422
+    r = await client.post("/api/v1/transactions", content=b"\x04abcd")
+    assert r.status_code == 202 and r.json() == {"txid": H} and gateway.submitted == [b"\x04abcd"]
+    assert (await client.post("/api/v1/transactions", content=b"dead")).status_code == 422
+    assert (await client.post("/api/v1/transactions", content=b"")).status_code == 400
 
 
 async def test_write_rate_limit(make_client):
     c = make_client(rate_write_burst=2, rate_write_per_s=0.001)
-    codes = [(await c.post("/api/v1/transactions", json={"raw_hex": "abcd"})).status_code for _ in range(3)]
+    codes = [(await c.post("/api/v1/transactions", content=b"abcd")).status_code for _ in range(3)]
     assert codes == [202, 202, 429]
 
 
@@ -71,7 +70,7 @@ OPUS = b"OggS" + bytes(24) + b"OpusHead"
 
 
 async def test_audio_served_with_safe_headers(client, gateway):
-    gateway.payload = gateway.payload.model_copy(update={"audio": OPUS})
+    gateway.audio = OPUS
     r = await client.get(f"/api/v1/ideas/{H}/audio")
     assert r.status_code == 200 and r.content == OPUS and r.headers["content-type"] == "audio/ogg"
     assert r.headers["x-content-type-options"] == "nosniff"
@@ -82,24 +81,25 @@ async def test_audio_served_with_safe_headers(client, gateway):
 
 async def test_audio_wav_private_and_unknown(client, gateway):
     wav = b"RIFF\x04\x00\x00\x00WAVEfmt "
-    gateway.payload = gateway.payload.model_copy(update={"audio": wav})
+    gateway.audio = wav
     assert (await client.get(f"/api/v1/ideas/{H}/audio")).headers["content-type"] == "audio/wav"
     gateway.payload = gateway.payload.model_copy(update={"mode": "private"})
     assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 400
-    gateway.payload = gateway.payload.model_copy(update={"mode": "public", "audio": b"ID3\x03mp3"})
+    gateway.payload = gateway.payload.model_copy(update={"mode": "public"})
+    gateway.audio = b"ID3\x03mp3"
     assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 404
-    gateway.payload = gateway.payload.model_copy(update={"audio": b""})
+    gateway.audio = b""
     assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 404
 
 
 async def test_video_clip_served_from_visual_field(client, gateway):
     webm = b"\x1a\x45\xdf\xa3" + bytes(20) + b"webm" + bytes(20)
-    gateway.payload = gateway.payload.model_copy(update={"image": webm})
+    gateway.image = webm
     r = await client.get(f"/api/v1/ideas/{H}/image")
     assert r.status_code == 200 and r.headers["content-type"] == "video/webm" and r.content == webm
     mkv = b"\x1a\x45\xdf\xa3" + bytes(80)  # Matroska, webm değil
-    gateway.payload = gateway.payload.model_copy(update={"image": mkv})
+    gateway.image = mkv
     assert (await client.get(f"/api/v1/ideas/{H}/image")).status_code == 404
     gif = b"GIF89a" + bytes(10)
-    gateway.payload = gateway.payload.model_copy(update={"image": gif})
+    gateway.image = gif
     assert (await client.get(f"/api/v1/ideas/{H}/image")).headers["content-type"] == "image/gif"

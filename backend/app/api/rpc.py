@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/rpc")
 
 
 def get_wallet_rpc(request: Request, settings: Settings = Depends(get_settings)) -> WalletRpc:
-    return WalletRpc(request.app.state.gateway, settings.max_tx_hex_chars)
+    return WalletRpc(request.app.state.gateway, settings.max_tx_bytes)
 
 
 def _json(res: tuple[int, bytes]) -> Response:
@@ -36,6 +36,16 @@ async def idea(idea_id: str = Path(max_length=64), rpc: WalletRpc = Depends(get_
 @router.get("/content/{idea_id}", dependencies=[Depends(read_limiter)])
 async def content(idea_id: str = Path(max_length=64), rpc: WalletRpc = Depends(get_wallet_rpc)) -> Response:
     return _json(await rpc.content(idea_id))
+
+
+@router.get("/media/{idea_id}/{kind}", dependencies=[Depends(read_limiter)])
+async def media(
+    idea_id: str = Path(max_length=64), kind: str = Path(max_length=8), rpc: WalletRpc = Depends(get_wallet_rpc)
+) -> Response:
+    """Ham ortam baytları (PRIVATE'ta şifreli); cüzdan kendi anahtarıyla çözer."""
+    status, body = await rpc.media(idea_id, kind)
+    return Response(body, status_code=status, media_type="application/octet-stream",
+                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.post("/tx", dependencies=[Depends(write_limiter)])

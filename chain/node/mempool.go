@@ -10,7 +10,7 @@ import (
 
 const (
 	poolMaxTxs   = 5000
-	poolMaxBytes = 32 << 20
+	poolMaxBytes = 128 << 20
 )
 
 type poolEntry struct {

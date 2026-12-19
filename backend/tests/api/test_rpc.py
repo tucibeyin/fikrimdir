@@ -23,19 +23,28 @@ async def test_izin_disi_uc_yok(client):
 
 
 async def test_tx_gonder(client, gateway):
-    r = await client.post("/api/rpc/tx", content="  ABCD01\n")
+    r = await client.post("/api/rpc/tx", content=b"\x04\x02raw")
     assert r.status_code == 200
-    assert gateway.relayed[-1] == ("POST", "/tx", b"abcd01")
+    assert gateway.relayed[-1] == ("POST", "/tx", b"\x04\x02raw")
 
 
-async def test_tx_gecersiz_hex(client, gateway):
-    for body in ("", "zz", "abc"):
-        assert (await client.post("/api/rpc/tx", content=body)).status_code == 400
+async def test_tx_bos_ve_buyuk_reddedilir(client, gateway, make_client):
+    assert (await client.post("/api/rpc/tx", content=b"")).status_code == 400
+    small = make_client(max_tx_bytes=10)
+    assert (await small.post("/api/rpc/tx", content=b"x" * 11)).status_code == 400
     assert gateway.relayed == []
 
 
+async def test_medya_ikili_gecer(client, gateway):
+    r = await client.get(f"/api/rpc/media/{H}/image")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/octet-stream"
+    assert gateway.relayed[-1] == ("GET", f"/media/{H}/image", None)
+    assert (await client.get(f"/api/rpc/media/{H}/video")).status_code == 400
+    assert (await client.get("/api/rpc/media/zz/image")).status_code == 400
+
+
 async def test_tx_reddi_aynen_iletilir(client):
-    r = await client.post("/api/rpc/tx", content="dead")
+    r = await client.post("/api/rpc/tx", content=b"dead")
     assert r.status_code == 422 and r.json()["error"] == "girdi harcanmis"
 
 

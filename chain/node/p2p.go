@@ -28,7 +28,7 @@ const (
 	handshakeWait = 10 * time.Second
 	idleTimeout   = 5 * time.Minute
 	pingEvery     = 2 * time.Minute
-	byteBudget    = 2 << 20 // peer başına saniyede ortalama bayt hakkı (üst sınır 8 MiB burst)
+	byteBudget    = 8 << 20 // peer başına saniyede ortalama bayt hakkı (üst sınır 32 MiB burst: 16 MiB blok sığar)
 )
 
 const (

@@ -12,7 +12,7 @@ def get_anchor_reader(settings: Settings = Depends(get_settings)) -> AnchorReade
 
 
 def get_chain_service(request: Request, settings: Settings = Depends(get_settings)) -> ChainService:
-    return ChainService(request.app.state.gateway, settings.max_tx_hex_chars)
+    return ChainService(request.app.state.gateway, settings.max_tx_bytes)
 
 
 def get_proof_service(

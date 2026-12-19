@@ -128,7 +128,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | Blok süresi / zorluk | 600 sn; 144 blokta bir, ×4/÷4 sınırlı; durma kuralı (12×600 sn → hedef 2× kolay) |
 | Başlangıç zorluğu | ≈ **63.000 hash/blok** (nodeD 3 vCPU ≈ 105 H/s); genesis'te sabitlenir, yeniden ayarlanır |
 | Blok gövdesi | **2 MiB** |
-| IDEA | birim 10⁸ tane; blok ödülü **50 IDEA**, her **210.000** blokta yarılanma; üst sınır **21 milyon**; ön madencilik yok (genesis'te coin yok) |
+| HAYAL | birim 10⁸ tane; blok ödülü **47.500 HAYAL**, her **210.000** blokta yarılanma (blok ödülüyle çıkan 19,95 milyar); **kurucu payı 1,05 milyar (%5)** genesis'te dört kilitli çıktı (her biri 262,5 milyon; 52.500, 105.000, 157.500 ve 210.000. blokta harcanabilir; adres genesis özetine girer); üst sınır **21 milyar HAYAL** |
 | COINBASE olgunlaşma | **100 blok** |
 | Metin | **≤ 10 KiB** düz UTF-8 (tam dolu A4, 8 pt monospace); PRIVATE'ta +72 bayt. Açık not ≤ 512 bayt |
 | Görsel | **≤ 1 MiB ham bayt** (PRIVATE'ta şifreli +40 dahil); zincir görselin ne olduğuna bakmaz, çözmez. 1080p WebP/JPEG önerisi cüzdan/site katmanındadır. Cüzdan düzeyinde bu alan bir **görüntü** (WebP/JPEG/PNG/GIF) veya ≈15 sn'lik bir **WebM klip** (VP9/AV1 + Opus) taşır |

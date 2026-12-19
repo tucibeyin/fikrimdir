@@ -44,7 +44,7 @@ func (n *Node) RPCHandler() http.Handler {
 		if o.HasIdea {
 			i := o.Idea
 			m["idea"] = map[string]any{"id": hx(i.ID[:]), "mode": i.Mode, "revealed": i.Revealed, "content_hash": hx(i.ContentHash[:]),
-				"content_tx": hx(i.ContentTx[:]), "content_out": i.ContentOut, "content_height": i.ContentHeight, "wrapped": hx(i.Wrapped[:])}
+				"content_tx": hx(i.ContentTx[:]), "content_out": i.ContentOut, "content_height": i.ContentHeight, "wrapped": hx(i.Wrapped[:]), "counter": i.Counter}
 		}
 		return m
 	}
@@ -81,33 +81,69 @@ func (n *Node) RPCHandler() http.Handler {
 		m["owner"] = hx(o.Owner[:])
 		js(w, m)
 	})
-	// /content/<fikir>: içeriği yazan işlemdeki not, içerik ve görsel (ham)
+	// contentRec, fikrin güncel içerik kaydını (işlemden) bulur.
+	contentRec := func(w http.ResponseWriter, id chain.Hash) (*chain.Record, chain.Owned, bool) {
+		o, ok := n.Chain.Idea(id)
+		if !ok {
+			fail(w, 404, "fikir yok")
+			return nil, o, false
+		}
+		b, err := n.Chain.BlockAt(o.Idea.ContentHeight)
+		if err != nil {
+			fail(w, 500, err.Error())
+			return nil, o, false
+		}
+		for _, t := range b.Txs {
+			if t.ID() == o.Idea.ContentTx && int(o.Idea.ContentOut) < len(t.Outputs) {
+				return &t.Outputs[o.Idea.ContentOut].Rec, o, true
+			}
+		}
+		fail(w, 500, "içerik işlemi blokta bulunamadı")
+		return nil, o, false
+	}
+	// /content/<fikir>: not, içerik (küçük, hex) ve ortam boyutları/başvurular. Büyük ortam /media/ ile ikili iner.
 	mux.HandleFunc("/content/", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := parseHash(strings.TrimPrefix(r.URL.Path, "/content/"))
 		if !ok {
 			fail(w, 400, "geçersiz kimlik")
 			return
 		}
-		o, ok := n.Chain.Idea(id)
+		rec, o, ok := contentRec(w, id)
 		if !ok {
-			fail(w, 404, "fikir yok")
 			return
 		}
-		b, err := n.Chain.BlockAt(o.Idea.ContentHeight)
-		if err != nil {
-			fail(w, 500, err.Error())
+		refs := []string{}
+		for _, ref := range rec.Refs {
+			refs = append(refs, hx(ref[:]))
+		}
+		js(w, map[string]any{"mode": o.Idea.Mode, "revealed": o.Idea.Revealed, "wrapped": hx(o.Idea.Wrapped[:]),
+			"content_hash": hx(o.Idea.ContentHash[:]), "note": hx(rec.Note()), "content": hx(rec.Content()),
+			"image_bytes": rec.ImageLen, "audio_bytes": rec.AudioLen, "refs": refs})
+	})
+	// /media/<fikir>/image|audio: görsel (veya klip) ve ses, ikili (octet-stream). PRIVATE'ta şifreli bayttır.
+	mux.HandleFunc("/media/", func(w http.ResponseWriter, r *http.Request) {
+		idHex, kind, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/media/"), "/")
+		id, okID := parseHash(idHex)
+		if !ok || !okID || (kind != "image" && kind != "audio") {
+			fail(w, 400, "kullanım: /media/<fikir>/image|audio")
 			return
 		}
-		for _, t := range b.Txs {
-			if t.ID() != o.Idea.ContentTx || int(o.Idea.ContentOut) >= len(t.Outputs) {
-				continue
-			}
-			rec := &t.Outputs[o.Idea.ContentOut].Rec
-			js(w, map[string]any{"mode": o.Idea.Mode, "revealed": o.Idea.Revealed, "wrapped": hx(o.Idea.Wrapped[:]),
-				"content_hash": hx(o.Idea.ContentHash[:]), "note": hx(rec.Note()), "content": hx(rec.Content()), "image": hx(rec.Image()), "audio": hx(rec.Audio())})
+		rec, _, ok := contentRec(w, id)
+		if !ok {
 			return
 		}
-		fail(w, 500, "içerik işlemi blokta bulunamadı")
+		data := rec.Image()
+		if kind == "audio" {
+			data = rec.Audio()
+		}
+		if len(data) == 0 {
+			fail(w, 404, "bu fikirde "+kind+" yok")
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Length", itoa(len(data)))
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		_, _ = w.Write(data)
 	})
 	// /blocks?from=H&n=K: ham bloklar (hex) — bağımsız doğrulama ve arşiv için
 	mux.HandleFunc("/blocks", func(w http.ResponseWriter, r *http.Request) {

@@ -29,12 +29,13 @@ async def test_maps_idea_and_payload():
             return httpx.Response(200, json={"tx": H, "idx": 0, "value": 0, "born": 2, "coinbase": False,
                                              "idea": IDEA, "owner": H})
         return httpx.Response(200, json={"mode": 0, "revealed": True, "wrapped": "00", "content_hash": H,
-                                         "note": "6e", "content": "6963", "image": ""})
+                                         "note": "6e", "content": "6963", "image_bytes": 0,
+                                         "audio_bytes": 0, "refs": []})
 
     g = gw(h)
     assert (await g.idea(H)).owner == H
     p = await g.idea_payload(H)
-    assert p.mode == "public" and p.content == b"ic" and p.image == b""
+    assert p.mode == "public" and p.content == b"ic" and p.image_bytes == 0 and p.refs == []
 
 
 @pytest.mark.parametrize("code,exc", [(404, NotFoundError), (400, InvalidInputError),
@@ -62,9 +63,10 @@ async def test_maps_block_summary():
     assert b.txs[0].outputs[0].mode == "private" and b.txs[0].outputs[0].idea_id == H
 
 
-async def test_submit_posts_hex_body():
+async def test_submit_posts_binary_body():
     def h(req):
-        assert req.method == "POST" and req.content == b"abcd"
+        assert req.method == "POST" and req.content == b"\x04abcd"
+        assert req.headers["content-type"] == "application/octet-stream"
         return httpx.Response(200, json={"txid": H})
 
-    assert (await gw(h).submit_tx("abcd")).txid == H
+    assert (await gw(h).submit_tx(b"\x04abcd")).txid == H

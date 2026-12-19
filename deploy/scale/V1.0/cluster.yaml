@@ -95,7 +95,7 @@ chain:   # spec: 01_architecture.md §6 (v0.2 taslak)
   default_mode: private          # private | public (sürüm başına seçilir); reveal ile kalıcı açılır
   max_image_bytes: 1048576       # görsel işlemin içinde
   max_block_body_bytes: 2097152
-  coin: {name: IDEA, unit: 100000000, subsidy: 50, halving_blocks: 210000, max_supply: 21000000, maturity: 100, premine: 0}
+  coin: {name: HAYAL, unit: 100000000, subsidy: 47500, halving_blocks: 210000, max_supply: 21000000000, maturity: 100, premine: 1050000000, premine_lock: "4 dilim, 52500 blokta bir"}
   p2p_port: 7717
   on_chain: encrypted_or_public_text_and_image   # görsel de işlemin içinde
   anchors:

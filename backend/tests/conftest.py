@@ -33,8 +33,9 @@ class FakeGateway:
     def __init__(self) -> None:
         self.available = True
         self.payload = IdeaPayload(mode="public", revealed=False, wrapped_key="00", content_hash=H,
-                                   note=b"not", content=b"icerik", image=WEBP)
-        self.submitted: list[str] = []
+                                   note=b"not", content=b"icerik")
+        self.image, self.audio = WEBP, b""
+        self.submitted: list[bytes] = []
         self.relayed: list[tuple[str, str, bytes | None]] = []
 
     async def status(self) -> ChainStatus:
@@ -61,12 +62,17 @@ class FakeGateway:
     async def idea_payload(self, idea_id: str) -> IdeaPayload:
         if idea_id != H:
             raise NotFoundError("fikir yok")
-        return self.payload
+        return self.payload.model_copy(update={"image_bytes": len(self.image), "audio_bytes": len(self.audio)})
 
-    async def submit_tx(self, raw_hex: str) -> TxAccepted:
-        if raw_hex == "dead":
+    async def media(self, idea_id: str, kind: str) -> bytes:
+        if idea_id != H:
+            raise NotFoundError("fikir yok")
+        return self.image if kind == "image" else self.audio
+
+    async def submit_tx(self, raw: bytes) -> TxAccepted:
+        if raw == b"dead":
             raise TransactionRejectedError("girdi harcanmış")
-        self.submitted.append(raw_hex)
+        self.submitted.append(raw)
         return TxAccepted(txid=H)
 
     async def mempool(self) -> Mempool:

@@ -74,11 +74,22 @@ func ideaID(s string) (h chain.Hash, err error) {
 }
 
 type opts struct {
-	Key     int    `json:"key"`
-	Private bool   `json:"private"`
-	Note    string `json:"note"`
-	Text    string `json:"text"`
-	Fee     string `json:"fee"`
+	Key     int      `json:"key"`
+	Private bool     `json:"private"`
+	Note    string   `json:"note"`
+	Text    string   `json:"text"`
+	Fee     string   `json:"fee"`
+	Refs    []string `json:"refs"`
+}
+
+func (o opts) refs() []chain.Hash {
+	var out []chain.Hash
+	for _, s := range o.Refs {
+		if h, err := ideaID(s); err == nil {
+			out = append(out, h)
+		}
+	}
+	return out
 }
 
 func parseOpts(s string) (o opts, err error) {
@@ -104,7 +115,7 @@ func setFee(s string) error {
 		w.Fee = 0
 		return nil
 	}
-	f, err := wallet.ParseIDEA(s)
+	f, err := wallet.ParseHayal(s)
 	w.Fee = f
 	return err
 }
@@ -170,7 +181,7 @@ func main() {
 			}
 			list := []coinJSON{}
 			for _, c := range coins {
-				j := coinJSON{Tx: hex.EncodeToString(c.Out.Tx[:]), Idx: c.Out.Idx, Value: wallet.FormatIDEA(c.Value), Key: c.Key,
+				j := coinJSON{Tx: hex.EncodeToString(c.Out.Tx[:]), Idx: c.Out.Idx, Value: wallet.FormatHayal(c.Value), Key: c.Key,
 					Address: wallet.Address(w.Pub(c.Key)), Coinbase: c.Coinbase}
 				if c.Idea != nil {
 					j.IdeaID, j.Revealed = c.Idea.ID, c.Idea.Revealed
@@ -178,7 +189,7 @@ func main() {
 				}
 				list = append(list, j)
 			}
-			return map[string]any{"balance": wallet.FormatIDEA(total), "coins": list}, nil
+			return map[string]any{"balance": wallet.FormatHayal(total), "coins": list}, nil
 		}),
 		// mint(optsJSON, image?): yeni fikir
 		"mint": call(func(a []js.Value) (any, error) {
@@ -193,7 +204,7 @@ func main() {
 			if err := setFee(o.Fee); err != nil {
 				return nil, err
 			}
-			t, err := w.Mint(o.Key, o.Private, o.Note, o.Text, bytesArg(a[1]), bytesArg(a[2]))
+			t, err := w.Mint(o.Key, o.Private, o.Note, o.Text, bytesArg(a[1]), bytesArg(a[2]), o.refs())
 			if err == nil {
 				id := t.ID()
 				r, serr := submit(t, nil)
@@ -226,7 +237,7 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			return submit(w.Update(c, o.Private, o.Note, o.Text, bytesArg(a[2]), bytesArg(a[3])))
+			return submit(w.Update(c, o.Private, o.Note, o.Text, bytesArg(a[2]), bytesArg(a[3]), o.refs()))
 		}),
 		// transfer(ideaId, address, fee)
 		"transfer": call(func(a []js.Value) (any, error) {
@@ -279,7 +290,7 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			amt, err := wallet.ParseIDEA(a[1].String())
+			amt, err := wallet.ParseHayal(a[1].String())
 			if err != nil {
 				return nil, err
 			}
@@ -302,7 +313,7 @@ func main() {
 				return nil, err
 			}
 			return map[string]any{"note": s.Note, "text": s.Text, "image_b64": base64.StdEncoding.EncodeToString(s.Image), "audio_b64": base64.StdEncoding.EncodeToString(s.Audio),
-				"audio_mime": wallet.AudioMIME(s.Audio), "image_mime": wallet.VisualMIME(s.Image),
+				"audio_mime": wallet.AudioMIME(s.Audio), "refs": s.Refs, "image_mime": wallet.VisualMIME(s.Image),
 				"mode": s.Mode, "revealed": s.Revealed}, nil
 		}),
 		// takas: swapBid(ideaId, price, key) -> teklif JSON; swapAccept(bidJSON) -> işlem hex; swapFinish(txHex, bidJSON)
@@ -315,7 +326,7 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			price, err := wallet.ParseIDEA(a[1].String())
+			price, err := wallet.ParseHayal(a[1].String())
 			if err != nil {
 				return nil, err
 			}

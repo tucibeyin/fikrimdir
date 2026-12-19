@@ -2,6 +2,7 @@ package chain
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"testing"
 )
 
@@ -81,5 +82,86 @@ func TestSealAudioAndImageUseSeparateKeys(t *testing.T) {
 	}
 	if AudioKey(k) == ImageKey(k) {
 		t.Fatal("anahtarlar aynı")
+	}
+}
+
+// ---- v2: başvurular (film/dizi/derleme) ve büyük işlem ücret kuralı ----
+
+func recRefs(text string, refs ...Hash) Record {
+	r := recPublic(text, "")
+	r.Refs = refs
+	return r
+}
+
+func TestRefsBuildASeries(t *testing.T) {
+	A := keyOf(50)
+	st, coins := fundedState(t, A)
+	// iki "sahne" fikri yaz
+	var scenes []Hash
+	for i, c := range coins[:2] {
+		tx := spend(t, []Owned{c}, []ed25519.PrivateKey{A}, []Output{{Owner: pubOf(A), Rec: recPublic("sahne "+string(rune('1'+i)), "")}}, pubOf(A))
+		if _, _, err := st.ApplyTx(tx); err != nil {
+			t.Fatal(err)
+		}
+		scenes = append(scenes, DeriveIdeaID(tx.ID(), 0))
+	}
+	// bunlara başvuran "film" fikri (sahne sırası başvuru sırasıdır)
+	film := spend(t, coins[2:3], []ed25519.PrivateKey{A}, []Output{{Owner: pubOf(A), Rec: recRefs("film", scenes[0], scenes[1])}}, pubOf(A))
+	if _, _, err := st.ApplyTx(film); err != nil {
+		t.Fatal("başvurulu fikir reddedildi:", err)
+	}
+	back, err := UnmarshalTx(film.Marshal())
+	if err != nil || len(back.Outputs[0].Rec.Refs) != 2 || back.Outputs[0].Rec.Refs[1] != scenes[1] || back.ID() != film.ID() {
+		t.Fatal("başvurular gidiş-dönüşte bozuldu", err)
+	}
+}
+
+func TestRefsRejected(t *testing.T) {
+	A := keyOf(51)
+	st, coins := fundedState(t, A)
+	mk := func(c Owned, refs ...Hash) *Tx {
+		return spend(t, []Owned{c}, []ed25519.PrivateKey{A}, []Output{{Owner: pubOf(A), Rec: recRefs("x", refs...)}}, pubOf(A))
+	}
+	if _, _, err := st.ApplyTx(mk(coins[0], Hash{9})); err == nil {
+		t.Error("zincirde olmayan fikre başvuru kabul edildi")
+	}
+	if err := mk(coins[0], Hash{1}, Hash{1}).CheckStateless(); err == nil {
+		t.Error("yinelenen başvuru kabul edildi")
+	}
+	if err := mk(coins[0], Hash{}).CheckStateless(); err == nil {
+		t.Error("boş başvuru kabul edildi")
+	}
+	many := make([]Hash, MaxRefs+1)
+	for i := range many {
+		many[i] = Hash{byte(i + 1)}
+	}
+	if _, err := UnmarshalTx(mk(coins[0], many...).Marshal()); err == nil {
+		t.Error("sınırı aşan başvuru sayısı çözüldü")
+	}
+}
+
+func TestLargeTxNeedsFeeNotHashcash(t *testing.T) {
+	A := keyOf(52)
+	big := recMedia("büyük", bytes.Repeat([]byte{1}, 100*1024), nil)
+	tx := freeMint(A, big) // hashcash'li, ücretsiz
+	if tx.Size() <= HashcashMaxSize {
+		t.Fatal("test işlemi yeterince büyük değil")
+	}
+	if tx.HasWork() {
+		t.Fatal("büyük işlemde hashcash yeterli sayıldı")
+	}
+	st, _ := fundedState(t, A)
+	if _, _, err := st.ApplyTx(tx); err == nil {
+		t.Fatal("büyük ve ücretsiz işlem kabul edildi")
+	}
+	small := freeMint(A, recPublic("küçük", ""))
+	if !small.HasWork() {
+		t.Fatal("küçük işlemde hashcash çalışmıyor")
+	}
+}
+
+func TestInitialSubsidyAndSupply(t *testing.T) {
+	if InitialSubsidy != 47500*CoinUnit || MaxMoney != 21_000_000_000*CoinUnit {
+		t.Fatalf("arz parametreleri: %d %d", InitialSubsidy, MaxMoney)
 	}
 }

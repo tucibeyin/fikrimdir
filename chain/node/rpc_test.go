@@ -1,11 +1,16 @@
 package node
 
 import (
+	"bytes"
+	"crypto/ed25519"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/tucibeyin/fikrimdir/chain"
 )
 
 func TestRPCBlockSummary(t *testing.T) {
@@ -62,5 +67,67 @@ func TestRPCProofErrors(t *testing.T) {
 		if r.StatusCode != want {
 			t.Errorf("%s: %d, beklenen %d", path, r.StatusCode, want)
 		}
+	}
+}
+
+func TestRPCContentAndMedia(t *testing.T) {
+	m := mk(t, t.TempDir(), "", nil, true)
+	defer m.Stop()
+	waitFor(t, "ilk blok", func() bool { return m.Chain.Height() >= 1 })
+	srv := httptest.NewServer(m.RPCHandler())
+	defer srv.Close()
+
+	_, priv, _ := ed25519.GenerateKey(nil)
+	var owner [32]byte
+	copy(owner[:], priv.Public().(ed25519.PublicKey))
+	img, aud := bytes.Repeat([]byte{7}, 3000), bytes.Repeat([]byte{8}, 500)
+	text := []byte("medya testi")
+	rec := chain.Record{Kind: chain.RecNew, Mode: chain.ModePublic, ContentHash: chain.SHA256(text), NoteLen: 2,
+		ContentLen: uint32(len(text)), ImageLen: uint32(len(img)), AudioLen: uint32(len(aud)),
+		Payload: append(append(append([]byte("no"), text...), img...), aud...)}
+	tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{{Owner: owner, Rec: rec}}}
+	tx.Sigs = make([][64]byte, 1)
+	tx.Mine()
+	tx.SignInput(0, priv)
+	if err := m.SubmitTx(tx); err != nil {
+		t.Fatal(err)
+	}
+	id := chain.DeriveIdeaID(tx.ID(), 0).String()
+	waitFor(t, "fikir zincirde", func() bool {
+		r, err := http.Get(srv.URL + "/content/" + id)
+		if err != nil {
+			return false
+		}
+		r.Body.Close()
+		return r.StatusCode == 200
+	})
+	get := func(path string) (int, []byte, string) {
+		r, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		b, _ := io.ReadAll(r.Body)
+		return r.StatusCode, b, r.Header.Get("Content-Type")
+	}
+	code, body, _ := get("/content/" + id)
+	var meta map[string]any
+	if code != 200 || json.Unmarshal(body, &meta) != nil || meta["image_bytes"].(float64) != 3000 || meta["audio_bytes"].(float64) != 500 {
+		t.Fatalf("içerik özeti: %d %s", code, body)
+	}
+	if _, ok := meta["image"]; ok {
+		t.Fatal("içerik özeti ortam baytı taşımamalı")
+	}
+	if code, b, ct := get("/media/" + id + "/image"); code != 200 || !bytes.Equal(b, img) || ct != "application/octet-stream" {
+		t.Fatalf("görsel: %d %d bayt %s", code, len(b), ct)
+	}
+	if code, b, _ := get("/media/" + id + "/audio"); code != 200 || !bytes.Equal(b, aud) {
+		t.Fatalf("ses: %d", code)
+	}
+	if code, _, _ := get("/media/" + id + "/video"); code != 400 {
+		t.Fatalf("geçersiz tür 400 olmalı: %d", code)
+	}
+	if code, _, _ := get("/media/zz/image"); code != 400 {
+		t.Fatalf("geçersiz kimlik 400 olmalı: %d", code)
 	}
 }

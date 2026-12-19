@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     anchor_depth: int = Field(default=6, ge=0)
     ots_calendars: str = "https://alice.btc.calendar.opentimestamps.org,https://bob.btc.calendar.opentimestamps.org"
     ots_timeout_s: float = Field(default=20.0, gt=0)
-    max_tx_hex_chars: int = 2 * (1 << 20) + 2 * 96 * 1024 + 2 * 128 * 64 + 8192  # zincir MaxTxSize + imzalar, hex
+    max_tx_bytes: int = (12 << 20) + (1 << 20) + 96 * 1024 + 128 * 64 + 8192  # zincir MaxTxSize + imzalar (ikili)
 
 
 @lru_cache

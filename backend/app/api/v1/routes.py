@@ -1,7 +1,6 @@
 """/api/v1 uç noktaları. İnce katman: doğrulama ve iş mantığı `ChainService`'tedir."""
 
-from fastapi import APIRouter, Depends, Path, Query, Response
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
 from app.api.deps import get_anchor_reader, get_chain_service, get_proof_service
 from app.api.ratelimit import read_limiter, write_limiter
@@ -35,10 +34,6 @@ def _image_type(data: bytes) -> str | None:
     if data[:4] == b"\x1a\x45\xdf\xa3" and b"webm" in data[:64]:
         return "video/webm"
     return next((mime for magic, mime in _IMAGE_TYPES if data.startswith(magic)), None)
-
-
-class SubmitTx(BaseModel):
-    raw_hex: str
 
 
 @router.get("/chain/status", response_model=ChainStatus, dependencies=reads)
@@ -79,15 +74,16 @@ async def idea_content(
 async def idea_image(idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
     """Yalnızca açık (PUBLIC veya REVEAL edilmiş) fikrin görseli. PRIVATE şifreli bayt sunulmaz."""
     p = await svc.idea_payload(idea_id)
-    if not p.image:
+    if not p.image_bytes:
         raise NotFoundError("fikirde görsel yok")
     if p.mode == "private" and not p.revealed:
         raise InvalidInputError("görsel şifreli; cüzdanla çözülür")
-    mime = _image_type(p.image)
+    data = await svc.media(idea_id, "image")
+    mime = _image_type(data)
     if mime is None:
         raise NotFoundError("görsel biçimi tanınmıyor")
     return Response(
-        p.image, media_type=mime,
+        data, media_type=mime,
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
                  "Content-Security-Policy": "default-src 'none'"},
     )
@@ -97,15 +93,16 @@ async def idea_image(idea_id: str = Path(max_length=64), svc: ChainService = Dep
 async def idea_audio(idea_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
     """Yalnızca açık (PUBLIC veya REVEAL edilmiş) fikrin sesi. PRIVATE şifreli bayt sunulmaz."""
     p = await svc.idea_payload(idea_id)
-    if not p.audio:
+    if not p.audio_bytes:
         raise NotFoundError("fikirde ses yok")
     if p.mode == "private" and not p.revealed:
         raise InvalidInputError("ses şifreli; cüzdanla çözülür")
-    mime = _audio_type(p.audio)
+    data = await svc.media(idea_id, "audio")
+    mime = _audio_type(data)
     if mime is None:
         raise NotFoundError("ses biçimi tanınmıyor")
     return Response(
-        p.audio, media_type=mime,
+        data, media_type=mime,
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
                  "Content-Security-Policy": "default-src 'none'"},
     )
@@ -148,6 +145,6 @@ async def mempool(svc: ChainService = Depends(get_chain_service)) -> Mempool:
 
 
 @router.post("/transactions", response_model=TxAccepted, status_code=202, dependencies=[Depends(write_limiter)])
-async def submit_transaction(body: SubmitTx, svc: ChainService = Depends(get_chain_service)) -> TxAccepted:
-    """Cüzdanın imzaladığı ham işlemi düğüme iletir. Sunucu imza üretmez ve anahtar tutmaz."""
-    return await svc.submit_tx(body.raw_hex)
+async def submit_transaction(request: Request, svc: ChainService = Depends(get_chain_service)) -> TxAccepted:
+    """Cüzdanın imzaladığı ham işlemi (ikili gövde) düğüme iletir. Sunucu imza üretmez, anahtar tutmaz."""
+    return await svc.submit_tx(await request.body())

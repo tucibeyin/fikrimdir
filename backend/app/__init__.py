@@ -1,1 +1,1 @@
-"""fikrimdir backend: IDEA zinciri düğümü (fkmd) için FastAPI katmanı."""
+"""fikrimdir backend: fikrimdir zinciri düğümü (fkmd) için FastAPI katmanı."""

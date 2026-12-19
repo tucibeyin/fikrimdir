@@ -8,7 +8,7 @@ import (
 	"github.com/tucibeyin/fikrimdir/chain"
 )
 
-// Atomik alışveriş (fikir ⇄ IDEA): tek işlemde hem fikir devri hem ödeme; ya ikisi olur ya hiçbiri.
+// Atomik alışveriş (fikir ⇄ HAYAL): tek işlemde hem fikir devri hem ödeme; ya ikisi olur ya hiçbiri.
 // Akış: alıcı Bid verir → satıcı Accept ile kısmen imzalı işlemi kurar → alıcı Finish ile kendi girdilerini imzalar ve yayar.
 
 type BidInput struct {
@@ -58,7 +58,7 @@ func (w *Wallet) NewBid(idea chain.Hash, price uint64, key int) (*Bid, error) {
 		}
 	}
 	if sum < price+fee {
-		return nil, fmt.Errorf("anahtar %d bakiyesi yetersiz: %s IDEA gerekli", key, FormatIDEA(price+fee))
+		return nil, fmt.Errorf("anahtar %d bakiyesi yetersiz: %s HAYAL gerekli", key, FormatHayal(price+fee))
 	}
 	b := &Bid{Idea: hex.EncodeToString(idea[:]), Price: price, Fee: fee, Buyer: Address(w.Pub(key))}
 	for _, c := range coins {

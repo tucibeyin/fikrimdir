@@ -51,8 +51,10 @@ type Chain struct {
 func New(p *Params) *Chain {
 	g := p.Genesis()
 	gn := &cnode{h: g.Header, b: g, id: g.Header.ID(), height: 0, work: big.NewInt(0)}
+	st := NewState()
+	st.applyGenesis(p)
 	return &Chain{P: p, Now: time.Now, nodes: map[Hash]*cnode{gn.id: gn}, main: []*cnode{gn}, tip: gn,
-		state: NewState(), Content: memContent{}}
+		state: st, Content: memContent{}}
 }
 
 func (c *Chain) Tip() (Hash, uint32) { c.mu.Lock(); defer c.mu.Unlock(); return c.tip.id, c.tip.height }

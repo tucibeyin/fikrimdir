@@ -23,13 +23,14 @@ class ChainStatus(_Frozen):
     mempool: int
     peers: int
     mining: bool
-    subsidy: int  # sonraki bloğun ödülü, tane (10^-8 IDEA)
+    subsidy: int  # sonraki bloğun ödülü, tane (10^-8 HAYAL)
 
 
 class IdeaInfo(_Frozen):
     id: Hex32
     mode: Literal["public", "private"]
     revealed: bool
+    counter: int = 0  # zincir sayacı: fikir her işlemde yer aldığında +1
     content_hash: Hex32
     content_tx: Hex32
     content_out: int
@@ -67,6 +68,7 @@ class IdeaContent(_Frozen):
     image_bytes: int
     has_audio: bool = False
     audio_bytes: int = 0
+    refs: list[str] = []  # başvurulan fikir kimlikleri (film/dizi/derleme/atıf)
 
 
 class TxOutput(_Frozen):
@@ -124,8 +126,9 @@ class IdeaPayload(_Frozen):
     content_hash: Hex32
     note: bytes
     content: bytes
-    image: bytes
-    audio: bytes = b""
+    image_bytes: int = 0
+    audio_bytes: int = 0
+    refs: list[str] = []
 
 
 class ProofAnchor(_Frozen):

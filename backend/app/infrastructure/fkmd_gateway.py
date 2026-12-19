@@ -12,8 +12,9 @@ _MODES = {0: "public", 1: "private"}
 
 def _info(d: dict[str, Any]) -> IdeaInfo:
     return IdeaInfo(
-        id=d["id"], mode=_MODES[d["mode"]], revealed=d["revealed"], content_hash=d["content_hash"],
-        content_tx=d["content_tx"], content_out=d["content_out"], content_height=d["content_height"],
+        id=d["id"], mode=_MODES[d["mode"]], revealed=d["revealed"], counter=d.get("counter", 0),
+        content_hash=d["content_hash"], content_tx=d["content_tx"], content_out=d["content_out"],
+        content_height=d["content_height"],
         wrapped_key=d["wrapped"],
     )
 
@@ -77,12 +78,23 @@ class FkmdGateway:
         d = await self._request("GET", f"/content/{idea_id}")
         return IdeaPayload(
             mode=_MODES[d["mode"]], revealed=d["revealed"], wrapped_key=d["wrapped"], content_hash=d["content_hash"],
-            note=bytes.fromhex(d["note"]), content=bytes.fromhex(d["content"]), image=bytes.fromhex(d["image"]),
-            audio=bytes.fromhex(d.get("audio", "")),
+            note=bytes.fromhex(d["note"]), content=bytes.fromhex(d["content"]),
+            image_bytes=d["image_bytes"], audio_bytes=d["audio_bytes"], refs=d["refs"],
         )
 
-    async def submit_tx(self, raw_hex: str) -> TxAccepted:
-        d = await self._request("POST", "/tx", content=raw_hex, headers={"Content-Type": "text/plain"})
+    async def media(self, idea_id: str, kind: str) -> bytes:
+        try:
+            r = await self._c.get(f"/media/{idea_id}/{kind}")
+        except httpx.HTTPError as exc:
+            raise ChainUnavailableError("zincir düğümüne ulaşılamıyor") from exc
+        if r.status_code == 404:
+            raise NotFoundError(self._message(r))
+        if r.status_code != 200:
+            raise ChainUnavailableError(f"düğüm hatası ({r.status_code})")
+        return r.content
+
+    async def submit_tx(self, raw: bytes) -> TxAccepted:
+        d = await self._request("POST", "/tx", content=raw, headers={"Content-Type": "application/octet-stream"})
         return TxAccepted(txid=d["txid"])
 
     async def mempool(self) -> Mempool:
@@ -91,7 +103,7 @@ class FkmdGateway:
     async def relay(self, method: str, path: str, body: bytes | None = None) -> tuple[int, bytes]:
         """Yanıtı olduğu gibi (durum + gövde) döndürür; cüzdan istemcisi ham RPC biçimini bekler."""
         try:
-            headers = {"Content-Type": "text/plain"} if body else None
+            headers = {"Content-Type": "application/octet-stream"} if body else None
             r = await self._c.request(method, path, content=body, headers=headers)
         except httpx.HTTPError as exc:
             raise ChainUnavailableError("zincir düğümüne ulaşılamıyor") from exc

@@ -51,6 +51,7 @@ type IdeaView struct {
 	ID            string `json:"id"`
 	Mode          uint8  `json:"mode"`
 	Revealed      bool   `json:"revealed"`
+	Counter       uint64 `json:"counter"`
 	ContentHash   string `json:"content_hash"`
 	ContentTx     string `json:"content_tx"`
 	ContentOut    uint16 `json:"content_out"`
@@ -86,14 +87,36 @@ func (c *Client) Idea(id chain.Hash) (o OutView, err error) {
 }
 
 type ContentView struct {
-	Mode        uint8  `json:"mode"`
-	Revealed    bool   `json:"revealed"`
-	Wrapped     string `json:"wrapped"`
-	ContentHash string `json:"content_hash"`
-	Note        string `json:"note"`
-	Content     string `json:"content"`
-	Image       string `json:"image"`
-	Audio       string `json:"audio"`
+	Mode        uint8    `json:"mode"`
+	Revealed    bool     `json:"revealed"`
+	Wrapped     string   `json:"wrapped"`
+	ContentHash string   `json:"content_hash"`
+	Note        string   `json:"note"`
+	Content     string   `json:"content"`
+	ImageBytes  int      `json:"image_bytes"`
+	AudioBytes  int      `json:"audio_bytes"`
+	Refs        []string `json:"refs"`
+}
+
+// Image / Audio, büyük ortamı ikili olarak indirir (hex/JSON şişmesi yok).
+func (c *Client) Image(id chain.Hash) ([]byte, error) {
+	return c.getBytes("/media/" + hex.EncodeToString(id[:]) + "/image")
+}
+func (c *Client) Audio(id chain.Hash) ([]byte, error) {
+	return c.getBytes("/media/" + hex.EncodeToString(id[:]) + "/audio")
+}
+
+func (c *Client) getBytes(path string) ([]byte, error) {
+	r, err := c.HTTP.Get(c.Base + path)
+	if err != nil {
+		return nil, err
+	}
+	defer r.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(r.Body, chain.MaxImageBytes+1024))
+	if r.StatusCode != 200 {
+		return nil, fmt.Errorf("rpc %s: %s", path, bytes.TrimSpace(b))
+	}
+	return b, nil
 }
 
 func (c *Client) Content(id chain.Hash) (v ContentView, err error) {
@@ -102,7 +125,7 @@ func (c *Client) Content(id chain.Hash) (v ContentView, err error) {
 }
 
 func (c *Client) Submit(t *chain.Tx) error {
-	r, err := c.HTTP.Post(c.Base+"/tx", "text/plain", bytes.NewReader([]byte(hex.EncodeToString(t.Marshal()))))
+	r, err := c.HTTP.Post(c.Base+"/tx", "application/octet-stream", bytes.NewReader(t.Marshal()))
 	if err != nil {
 		return err
 	}

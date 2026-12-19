@@ -198,7 +198,7 @@ Bu bir başlangıçtır: IDEA'daki bitler, bir insanın bir fikri ifade ediş bi
 | Blok iş kanıtı | Argon2id, t=1, m=16 MiB, p=1 |
 | Blok süresi | hedef 600 sn; zorluk 144 blokta bir (en çok ×4 / ÷4); durma kuralı 12×600 sn |
 | Blok gövdesi | ≤ 2 MiB |
-| Madenci ödülü | 50 IDEA, her 210.000 blokta yarılanır; üst sınır 21.000.000 IDEA; ön madencilik yok |
+| Madenci ödülü | 47.500 HAYAL, her 210.000 blokta yarılanır; üst sınır 21 milyar HAYAL; %5 kurucu payı genesis'te kilitli (dört dilim, yaklaşık yılda bir açılır) |
 | Coinbase olgunlaşma | 100 blok |
 | Fikir metni | ≤ 10 KiB UTF-8; açık not ≤ 512 bayt; görüntü ≤ 1 MiB; ses ≤ 256 KiB |
 | İşlem | ≤ 1 MiB + 256 KiB + 96 KiB; ≤ 128 girdi; ≤ 64 çıktı |

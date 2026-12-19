@@ -46,14 +46,14 @@ func TestNewRecordAudio(t *testing.T) {
 	var owner [32]byte
 	copy(owner[:], kp)
 	aud := opusDemo(5000)
-	pub, err := newRecord(chain.RecNew, chain.Hash{}, owner, false, "n", "söz", jpegDemo, aud)
+	pub, err := newRecord(chain.RecNew, chain.Hash{}, owner, false, "n", "söz", jpegDemo, aud, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(pub.Audio(), aud) || !bytes.Equal(pub.Image(), jpegDemo) || string(pub.Content()) != "söz" {
 		t.Fatal("PUBLIC dilimleri")
 	}
-	prv, err := newRecord(chain.RecNew, chain.Hash{}, owner, true, "", "gizli söz", nil, aud)
+	prv, err := newRecord(chain.RecNew, chain.Hash{}, owner, true, "", "gizli söz", nil, aud, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,13 +68,13 @@ func TestNewRecordAudio(t *testing.T) {
 		t.Fatal("PRIVATE ses kaydı çözülemedi:", err)
 	}
 	// sınırlar
-	if _, err := newRecord(chain.RecNew, chain.Hash{}, owner, false, "", "x", nil, opusDemo(chain.MaxAudioBytes+1)); err == nil {
+	if _, err := newRecord(chain.RecNew, chain.Hash{}, owner, false, "", "x", nil, opusDemo(chain.MaxAudioBytes+1), nil); err == nil {
 		t.Fatal("büyük ses kabul edildi")
 	}
-	if _, err := newRecord(chain.RecNew, chain.Hash{}, owner, true, "", "x", nil, opusDemo(chain.MaxAudioBytes-10)); err == nil {
+	if _, err := newRecord(chain.RecNew, chain.Hash{}, owner, true, "", "x", nil, opusDemo(chain.MaxAudioBytes-10), nil); err == nil {
 		t.Fatal("şifreli hali sınırı aşan ses kabul edildi")
 	}
-	if _, err := newRecord(chain.RecNew, chain.Hash{}, owner, false, "", "x", nil, []byte("mp3 gibi bir şey ........................................")); err == nil {
+	if _, err := newRecord(chain.RecNew, chain.Hash{}, owner, false, "", "x", nil, []byte("mp3 gibi bir şey ........................................"), nil); err == nil {
 		t.Fatal("tanınmayan ses biçimi kabul edildi")
 	}
 }

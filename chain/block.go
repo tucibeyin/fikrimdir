@@ -209,6 +209,7 @@ type Params struct {
 	GenesisMessage   string // ≤ 256 bayt
 	GenesisBTCHeight uint32
 	GenesisBTCHash   Hash
+	Founder          [32]byte // kurucu payının sahibi (sıfır: pay yok); genesis özetine girer
 }
 
 // TestParams, hızlı testler için en kolay hedefli ağdır.
@@ -223,7 +224,7 @@ func (p *Params) Genesis() *Block {
 	h := Header{Version: 1, Height: 0, Time: p.GenesisTime, Bits: p.GenesisBits}
 	var hb [4]byte
 	binary.BigEndian.PutUint32(hb[:], p.GenesisBTCHeight)
-	h.MerkleRoot = H(TagGen, []byte(p.GenesisMessage), hb[:], p.GenesisBTCHash[:])
+	h.MerkleRoot = H(TagGen, []byte(p.GenesisMessage), hb[:], p.GenesisBTCHash[:], p.Founder[:])
 	return &Block{Header: h}
 }
 
@@ -292,5 +293,10 @@ func MainnetParams() (*Params, bool) {
 		}
 		copy(p.GenesisBTCHash[:], b)
 	}
+	b, err := hex.DecodeString(mainnetFounder)
+	if err != nil || len(b) != 32 {
+		return p, false
+	}
+	copy(p.Founder[:], b)
 	return p, mainnetGenesisTime != 0 && mainnetBTCHash != "" && mainnetGenesisMessage != ""
 }

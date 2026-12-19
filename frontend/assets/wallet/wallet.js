@@ -19,13 +19,15 @@ async function run(btn, msgId, f) {
   btn.disabled = true; say(msgId, "çalışıyor…", false);
   try { await f(); } catch (e) { say(msgId, e.message, true); } finally { btn.disabled = false; }
 }
-const opts = (extra) => JSON.stringify(Object.assign({ key: 0, private: $("m-private").checked, note: $("m-note").value, text: $("m-text").value, fee: $("m-fee").value }, extra));
+const opts = (extra) => JSON.stringify(Object.assign({ key: 0, private: $("m-private").checked, note: $("m-note").value, text: $("m-text").value, fee: $("m-fee").value, refs: ($("m-refs").value.match(/[0-9a-f]{64}/g) || []) }, extra));
 async function imageBytes() {
-  const f = $("m-image").files[0]; return f ? new Uint8Array(await f.arrayBuffer()) : undefined;
+  const f = $("m-image").files[0];
+  if (f && f.size > 12 * 1024 * 1024 - 64) throw new Error("görsel/klip 12 MiB'den büyük");
+  return f ? new Uint8Array(await f.arrayBuffer()) : undefined;
 }
 async function audioBytes() {
   const f = $("m-audio").files[0]; if (!f) return undefined;
-  if (f.size > 256 * 1024) throw new Error("ses 256 KiB'den büyük (şifreli hali dahil biraz daha küçük olmalı)");
+  if (f.size > 1024 * 1024 - 64) throw new Error("ses 1 MiB'den büyük (şifreli hali dahil biraz daha küçük olmalı)");
   return new Uint8Array(await f.arrayBuffer());
 }
 const rpcBase = () => location.origin + "/api/rpc";
@@ -38,7 +40,7 @@ function showMain(addrs) {
 async function refresh() {
   try {
     const b = await wasm("balance");
-    $("balance").textContent = b.balance + " IDEA";
+    $("balance").textContent = b.balance + " HAYAL";
     const rows = $("coins"); rows.replaceChildren();
     for (const c of b.coins) {
       const tr = el("tr"); tr.append(el("td", c.value), el("td", c.mode ? (c.mode + (c.revealed ? " (açıldı)" : "")) : "—"),
@@ -83,6 +85,7 @@ $("btn-update").onclick = (ev) => run(ev.target, "mint-msg", async () => {
 });
 $("btn-show").onclick = (ev) => run(ev.target, "idea-msg", async () => {
   const s = await wasm("show", $("i-id").value.trim());
+  $("show-refs").textContent = (s.refs && s.refs.length) ? "başvurular: " + s.refs.join(" → ") : "";
   $("show-out").textContent = (s.note ? "[not] " + s.note + "\n" : "") + s.text;
   const img = $("show-img"), vid = $("show-video"); img.classList.add("hide"); vid.classList.add("hide"); vid.removeAttribute("src");
   if (s.image_b64 && s.image_mime === "video/webm") { // klip otomatik çalmaz; kullanıcı "çal" der

@@ -12,7 +12,7 @@ EnvironmentFile=/etc/fikrimdir/fikrimdir.env
 ExecStart=/var/www/fikrimdir.com/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8210 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1
 Restart=always
 RestartSec=3
-MemoryMax=300M
+MemoryMax=768M
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

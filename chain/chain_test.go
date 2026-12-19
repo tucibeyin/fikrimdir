@@ -359,7 +359,7 @@ func TestRevealAndConservationRules(t *testing.T) {
 }
 
 func TestSubsidySchedule(t *testing.T) {
-	if Subsidy(0) != 50*CoinUnit || Subsidy(HalvingInterval-1) != 50*CoinUnit || Subsidy(HalvingInterval) != 25*CoinUnit {
+	if Subsidy(0) != InitialSubsidy || Subsidy(HalvingInterval-1) != InitialSubsidy || Subsidy(HalvingInterval) != InitialSubsidy/2 {
 		t.Fatal("yarılanma yanlış")
 	}
 	if Subsidy(63*HalvingInterval) != 0 {
@@ -369,7 +369,7 @@ func TestSubsidySchedule(t *testing.T) {
 	for h := uint32(0); h < 64; h++ {
 		total += uint64(HalvingInterval) * Subsidy(h*HalvingInterval)
 	}
-	if total > MaxMoney || total < MaxMoney-CoinUnit {
+	if total+FounderPremine > MaxMoney || total+FounderPremine < MaxMoney-CoinUnit {
 		t.Fatalf("toplam arz %d, üst sınır %d", total, MaxMoney)
 	}
 }

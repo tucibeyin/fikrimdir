@@ -1,4 +1,4 @@
-// Package chain, fikrimdir izinsiz PoW "IDEA" zincirinin çekirdeğidir (UTXO + fikir taşıyan çıktılar).
+// Package chain, fikrimdir izinsiz PoW "fikrimdir" zincirinin çekirdeğidir (UTXO + fikir taşıyan çıktılar).
 // Spesifikasyon: deploy/scale/V1.0/01_architecture.md §6 (tek kaynak). Bu paketteki sabitler spec ile aynıdır;
 // birini değiştiren diğerini aynı değişiklikte günceller ve test vektörlerini yeniler.
 package chain
@@ -30,22 +30,28 @@ const (
 	MaxPublicContent  = MaxTextBytes
 	MaxPrivateContent = MaxTextBytes + PrivateOverhead
 	MinPrivateContent = 24 + 32 + 1 + 16
-	MaxImageBytes     = 1 << 20 // ham görsel (veya şifreli blob) üst sınırı; zincir içeriğine bakmaz
+	MaxImageBytes     = 12 << 20 // görsel alanı: tek görüntü veya ≈1 dk 1080p AV1 klip (ham/şifreli blob); zincir içeriğine bakmaz
+	MaxRefs           = 16       // bir fikrin başvurabileceği başka fikir sayısı (film/dizi/derleme/atıf)
 	MaxCoinbaseMsg    = 256
 	MaxInputs         = 128
 	MaxOutputs        = 64
-	MaxAudioBytes     = 256 << 10                               // ham ses (veya şifreli blob) üst sınırı; zincir biçime bakmaz
+	MaxAudioBytes     = 1 << 20                                 // ≈1 dk kaliteli ses (Opus); zincir biçime bakmaz
 	MaxTxSize         = MaxImageBytes + MaxAudioBytes + 96*1024 // tek işlem üst sınırı
-	MaxBlockBody      = 2 << 20                                 // 2 MiB
+	MaxBlockBody      = 16 << 20                                // 16 MiB (en büyük işlem + ödül işlemi sığar)
+	HashcashMaxSize   = 64 * 1024                               // bundan büyük işlemde hashcash yetmez: ücret zorunlu
 	HeaderSize        = 92
 )
 
-// IDEA coin birimi (spec §6.13). Tüm tutarlar en küçük birim ("tane") cinsindendir.
+// HAYAL coin birimi (spec §6.13). Tüm tutarlar en küçük birim ("tane") cinsindendir.
 const (
-	CoinUnit         = 100_000_000   // 1 IDEA
-	InitialSubsidy   = 50 * CoinUnit // ilk blok ödülü
-	HalvingInterval  = 210_000       // blok
-	MaxMoney         = 2 * HalvingInterval * InitialSubsidy
+	CoinUnit        = 100_000_000      // 1 HAYAL
+	InitialSubsidy  = 47500 * CoinUnit // ilk blok ödülü; blok ödülüyle çıkan toplam 19,95 milyar HAYAL
+	HalvingInterval = 210_000          // blok
+	// Kurucu payı: genesis'te %5 (1,05 milyar), 4 eşit dilimde kilitli. Toplam arz = 21 milyar HAYAL.
+	FounderPremine   = 1_050_000_000 * CoinUnit
+	VestTranches     = 4
+	VestInterval     = 52_500 // blok; dilim k, k*VestInterval yüksekliğinde harcanabilir (≈ yılda bir)
+	MaxMoney         = FounderPremine + 2*HalvingInterval*InitialSubsidy
 	CoinbaseMaturity = 100 // bloktan sonra harcanabilir
 	MinFeeRate       = 1   // tane/bayt: bu ücret hashcash yerine geçer
 )

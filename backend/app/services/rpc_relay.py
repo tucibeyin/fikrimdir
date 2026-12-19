@@ -2,14 +2,13 @@
 
 from app.domain.errors import InvalidInputError
 from app.domain.models import ADDRESS, HEX32
-from app.services.chain_service import _HEX
 from app.services.ports import RpcRelay
 
 
 class WalletRpc:
-    def __init__(self, relay: RpcRelay, max_tx_hex_chars: int) -> None:
+    def __init__(self, relay: RpcRelay, max_tx_bytes: int) -> None:
         self._relay = relay
-        self._max_tx_hex = max_tx_hex_chars
+        self._max_tx = max_tx_bytes
 
     async def status(self) -> tuple[int, bytes]:
         return await self._relay.relay("GET", "/status")
@@ -29,8 +28,12 @@ class WalletRpc:
             raise InvalidInputError("geçersiz fikir kimliği")
         return await self._relay.relay("GET", f"/content/{idea_id}")
 
+    async def media(self, idea_id: str, kind: str) -> tuple[int, bytes]:
+        if not HEX32.match(idea_id) or kind not in ("image", "audio"):
+            raise InvalidInputError("geçersiz medya isteği")
+        return await self._relay.relay("GET", f"/media/{idea_id}/{kind}")
+
     async def submit(self, raw: bytes) -> tuple[int, bytes]:
-        text = raw.decode("ascii", "ignore").strip().lower()
-        if not text or len(text) > self._max_tx_hex or not _HEX.match(text):
-            raise InvalidInputError("işlem geçersiz hex")
-        return await self._relay.relay("POST", "/tx", text.encode())
+        if not raw or len(raw) > self._max_tx:
+            raise InvalidInputError("işlem boş veya izin verilen boyutu aşıyor")
+        return await self._relay.relay("POST", "/tx", raw)

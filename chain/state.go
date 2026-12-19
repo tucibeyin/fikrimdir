@@ -33,6 +33,7 @@ type IdeaInfo struct {
 	ContentHeight uint32 // o işlemin bloğu (içeriği bulmak için)
 	Wrapped       [WrappedKeySize]byte
 	Revealed      bool
+	Counter       uint64 // zincir sayacı: fikir bir işlemde (KEEP/UPDATE/REVEAL) her yer aldığında +1
 }
 
 // Entry, harcanmamış bir çıktıdır (UTXO).
@@ -40,6 +41,7 @@ type Entry struct {
 	Value    uint64
 	Owner    [32]byte
 	Born     uint32
+	Lock     uint32 // bu yükseklikten önce harcanamaz (kurucu payı dilimleri)
 	Coinbase bool
 	HasIdea  bool
 	Idea     IdeaInfo
@@ -167,6 +169,9 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		if !ok {
 			return 0, nil, errors.New("girdi yok veya harcanmış")
 		}
+		if s.Height < e.Lock {
+			return 0, nil, errors.New("çıktı kilitli (kurucu payı henüz açılmadı)")
+		}
 		if e.Coinbase && s.Height < e.Born+CoinbaseMaturity {
 			return 0, nil, errors.New("coinbase çıktısı henüz olgunlaşmadı")
 		}
@@ -211,6 +216,9 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 			if _, exists := s.ideas[DeriveIdeaID(id, uint16(idx))]; exists { // girdisiz işlemin tekrar oynatılmasını engeller
 				return 0, nil, errors.New("fikir zaten var (işlem tekrar oynatılamaz)")
 			}
+			if err := s.checkRefs(r, Hash{}); err != nil {
+				return 0, nil, err
+			}
 			ent.HasIdea = true
 			ent.Idea = IdeaInfo{ID: DeriveIdeaID(id, uint16(idx)), Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id,
 				ContentOut: uint16(idx), ContentHeight: s.Height, Wrapped: r.Wrapped}
@@ -226,6 +234,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 			claimed[r.IdeaID] = true
 			old := ins[i].e
 			ent.HasIdea, ent.Idea = true, old.Idea
+			ent.Idea.Counter = bump(old.Idea.Counter)
 			switch r.Kind {
 			case RecKeep:
 				switch {
@@ -247,8 +256,11 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 				if o.Owner != old.Owner {
 					return 0, nil, errors.New("UPDATE: sahip değişemez")
 				}
+				if err := s.checkRefs(r, old.Idea.ID); err != nil {
+					return 0, nil, err
+				}
 				ent.Idea = IdeaInfo{ID: old.Idea.ID, Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id, ContentOut: uint16(idx),
-					ContentHeight: s.Height, Wrapped: r.Wrapped}
+					ContentHeight: s.Height, Wrapped: r.Wrapped, Counter: bump(old.Idea.Counter)}
 				puts = append(puts, put{ContentKey(id, uint16(idx)), r.Content()})
 			case RecReveal:
 				if o.Owner != old.Owner || old.Idea.Mode != ModePrivate || old.Idea.Revealed {
@@ -285,6 +297,20 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		ops = append(ops, func() { s.Content.Del(key) })
 	}
 	return fee, undoAll(ops), nil
+}
+
+// checkRefs, bir kaydın başvurduğu fikirlerin zincirde var olduğunu (ve kendine başvurmadığını) denetler.
+// Başvuru bir film/dizi/derleme/atıf bağıdır; başvurulan fikrin sahibi olmak gerekmez.
+func (s *State) checkRefs(r *Record, self Hash) error {
+	for _, ref := range r.Refs {
+		if ref == self {
+			return errors.New("fikir kendine başvuramaz")
+		}
+		if _, ok := s.ideas[ref]; !ok {
+			return errors.New("başvurulan fikir zincirde yok")
+		}
+	}
+	return nil
 }
 
 func (s *State) checkReveal(r *Record, cur *IdeaInfo) error {
@@ -328,6 +354,34 @@ func (s *State) ApplyCoinbase(tx *Tx, expect uint64) (Undo, error) {
 	op := Outpoint{tx.ID(), 0}
 	s.put(op, Entry{Value: o.Value, Owner: o.Owner, Born: s.Height, Coinbase: true})
 	return func() { s.del(op) }, nil
+}
+
+// bump, sayacı +1 yapar; uint64 tavanında doyar (taşma yok).
+func bump(c uint64) uint64 {
+	if c == ^uint64(0) {
+		return c
+	}
+	return c + 1
+}
+
+// GenesisOutpoint, kurucu payı k. diliminin (0 tabanlı) çıktı konumudur.
+func GenesisOutpoint(k int) Outpoint {
+	return Outpoint{H(TagGen, []byte("premine"), be32(nil, uint32(k))), 0}
+}
+
+// applyGenesis, ağın kurucu payını dört kilitli çıktı olarak yazar (Params.Founder sıfırsa pay yoktur).
+func (s *State) applyGenesis(p *Params) {
+	if p.Founder == ([32]byte{}) {
+		return
+	}
+	part := uint64(FounderPremine / VestTranches)
+	for k := 0; k < VestTranches; k++ {
+		v := part
+		if k == VestTranches-1 {
+			v = FounderPremine - part*(VestTranches-1)
+		}
+		s.put(GenesisOutpoint(k), Entry{Value: v, Owner: p.Founder, Lock: uint32(k+1) * VestInterval})
+	}
 }
 
 func zero(b []byte) bool { return bytes.Equal(b, make([]byte, len(b))) }

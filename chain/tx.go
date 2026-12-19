@@ -26,6 +26,7 @@ type Record struct {
 	ContentLen  uint32
 	ImageLen    uint32
 	AudioLen    uint32
+	Refs        []Hash // NEW/UPDATE: bu fikrin başvurduğu (parçası olduğu/andığı) mevcut fikirler
 	Payload     []byte // not || içerik || görsel || ses
 }
 
@@ -97,6 +98,10 @@ func (t *Tx) Body() []byte {
 			b = be32(b, r.ContentLen)
 			b = be32(b, r.ImageLen)
 			b = be32(b, r.AudioLen)
+			b = append(b, byte(len(r.Refs)))
+			for _, ref := range r.Refs {
+				b = append(b, ref[:]...)
+			}
 			b = append(b, r.Payload...)
 		case RecKeep:
 			b = append(b, r.IdeaID[:]...)
@@ -110,6 +115,10 @@ func (t *Tx) Body() []byte {
 			b = be32(b, r.ContentLen)
 			b = be32(b, r.ImageLen)
 			b = be32(b, r.AudioLen)
+			b = append(b, byte(len(r.Refs)))
+			for _, ref := range r.Refs {
+				b = append(b, ref[:]...)
+			}
 			b = append(b, r.Payload...)
 		case RecReveal:
 			b = append(b, r.IdeaID[:]...)
@@ -198,6 +207,17 @@ func (r *rd) u64() uint64 {
 }
 func (r *rd) hash() (h Hash) { copy(h[:], r.take(32)); return }
 
+func (r *rd) refs(rec *Record) {
+	n := int(r.u8())
+	if n > MaxRefs {
+		r.err = errors.New("çok fazla fikir başvurusu")
+		return
+	}
+	for i := 0; i < n && r.err == nil; i++ {
+		rec.Refs = append(rec.Refs, r.hash())
+	}
+}
+
 func (r *rd) payload(rec *Record) {
 	if rec.NoteLen > MaxNoteBytes || rec.ContentLen > MaxPrivateContent+64 || rec.ImageLen > MaxImageBytes || rec.AudioLen > MaxAudioBytes {
 		r.err = errors.New("kayıt uzunlukları sınır dışı")
@@ -255,6 +275,7 @@ func ParseTx(b []byte) (*Tx, int, error) {
 			rec.ContentHash = r.hash()
 			copy(rec.Wrapped[:], r.take(WrappedKeySize))
 			rec.NoteLen, rec.ContentLen, rec.ImageLen, rec.AudioLen = r.u16(), r.u32(), r.u32(), r.u32()
+			r.refs(rec)
 			r.payload(rec)
 		case RecKeep:
 			rec.IdeaID = r.hash()
@@ -265,6 +286,7 @@ func ParseTx(b []byte) (*Tx, int, error) {
 			rec.ContentHash = r.hash()
 			copy(rec.Wrapped[:], r.take(WrappedKeySize))
 			rec.NoteLen, rec.ContentLen, rec.ImageLen, rec.AudioLen = r.u16(), r.u32(), r.u32(), r.u32()
+			r.refs(rec)
 			r.payload(rec)
 		case RecReveal:
 			rec.IdeaID = r.hash()
@@ -308,7 +330,9 @@ func UnmarshalTx(b []byte) (*Tx, error) {
 func (t *Tx) WorkHash() Hash { id := t.ID(); return H(TagPow, id[:], be64(nil, t.Nonce)) }
 
 // HasWork, boyuta göre gereken hashcash'i sağlar mı.
-func (t *Tx) HasWork() bool { return leadingZeroBits(t.WorkHash()) >= TxBits(t.Size()) }
+func (t *Tx) HasWork() bool {
+	return t.Size() <= HashcashMaxSize && leadingZeroBits(t.WorkHash()) >= TxBits(t.Size())
+}
 
 // Mine, geçerli hashcash nonce'unu bulur (gövde tamamlandıktan sonra, imzadan ÖNCE).
 func (t *Tx) Mine() {
@@ -438,6 +462,16 @@ func (r *Record) check(value uint64) error {
 	}
 	if r.ContentLen == 0 {
 		return errors.New("içerik zorunlu")
+	}
+	if len(r.Refs) > MaxRefs {
+		return errors.New("çok fazla fikir başvurusu")
+	}
+	seen := make(map[Hash]struct{}, len(r.Refs))
+	for _, ref := range r.Refs {
+		if _, dup := seen[ref]; dup || ref.IsZero() {
+			return errors.New("başvuru yinelenmiş veya boş")
+		}
+		seen[ref] = struct{}{}
 	}
 	if r.Mode == ModePublic {
 		c := r.Content()
