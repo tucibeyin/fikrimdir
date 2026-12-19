@@ -17,7 +17,7 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 ReadWritePaths=/project/fikrimdir/data
-MemoryMax=400M
+MemoryMax=1000M
 LimitNOFILE=4096
 
 [Install]
