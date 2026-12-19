@@ -83,7 +83,7 @@ wireguard:
     node2:   ["8200/tcp on wg0 from 10.10.0.21 ve 10.10.0.102 (ufw insert 1), ardından deny in on wg0 from aynı peer'ler"]
 
 chain:   # spec: 01_architecture.md §6 (v0.2 taslak)
-  model: permissionless-pow-utxo-idea-coin
+  model: permissionless-pow-utxo-hayal
   language: go
   hash: sha256
   signature: ed25519
