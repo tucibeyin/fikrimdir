@@ -74,9 +74,10 @@ Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fkmd` (zincir nod
 ```
 1. Değişikliği lokalde yap
 2. git push
-3. İlgili node'da: cd /var/www/fikrimdir.com && git pull --ff-only   (nodeDE'de GitHub anahtarı `2gai`'nindir:
-   `sudo -u 2gai git -c safe.directory=/var/www/fikrimdir.com pull --ff-only`; node102'de `tucibeyin` kendi anahtarıyla çeker)
-4. fikrimdir-restart (yeni sürümde migration, sağlık kontrolü ve rollback içerir)
+3. nodeDE'de: fikrimdir-restart   (git fetch/reset'i 2gai anahtarıyla yapar, venv günceller, migration varsa çalıştırır,
+   fikrimdir-api'yi yeniden başlatır, /api/health ile doğrular, başarısızlıkta önceki commit'e geri alır, nginx'i reload eder)
+   Diğer node'larda: cd /var/www/fikrimdir.com && git pull --ff-only   (node102'de `tucibeyin` kendi anahtarıyla çeker)
+4. Yalnızca nginx yapılandırması değiştiyse: nginx-fikrimdir.conf canlı dosyaya yansıtılır (yedek alınarak, `nginx -t` sonrası reload)
 ```
 
 **nginx kökü `frontend/`'dir:** nodeDE'de webroot (`/var/www/fikrimdir.com`) bir git checkout'udur, nginx yalnızca `frontend/` klasörünü sunar. Canlı nginx'te `fikrimdir-frontend-v1` işaretçisi yoksa nodeDE'de `git pull` veya `fikrimdir-restart` çalıştırılmaz (backend/, deploy/, *.md internetten okunur hale gelir). Detay: `01_architecture.md` §9-7 ve §19.

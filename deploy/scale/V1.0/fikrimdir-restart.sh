@@ -10,6 +10,8 @@ BRANCH="main"
 HEALTH_URL="http://127.0.0.1:8210/api/health"
 LOG_TAG="[fikrimdir-restart]"
 log() { echo "$LOG_TAG $(date '+%Y-%m-%d %H:%M:%S') $*"; }
+# nodeDE'de GitHub anahtarı 2gai'nindir; tüm git işlemleri onun adıyla yapılır (CLAUDE.md, Deploy Workflow).
+g() { sudo -u 2gai git -c safe.directory="$WEBROOT" "$@"; }
 
 # 1. İlk kurulum
 if [[ ! -d "$WEBROOT/.git" ]]; then
@@ -22,10 +24,10 @@ fi
 cd "$WEBROOT"
 
 # 2. Yerel değişiklik koruması
-if [[ -n "$(git status --porcelain)" ]]; then
+if [[ -n "$(g status --porcelain)" ]]; then
     if [[ "${1:-}" == "--force" ]]; then
         log "UYARI: Yerel değişiklikler --force ile sıfırlanıyor."
-        git checkout -- .
+        g checkout -- .
     else
         log "HATA: Yerel değişiklikler mevcut. --force ile sıfırlayın veya elle inceleyin."
         exit 1
@@ -40,17 +42,17 @@ if ! grep -q 'fikrimdir-frontend-v1' /etc/nginx/sites-enabled/fikrimdir.com 2>/d
 fi
 
 # 3. Güncelle (geri alma noktası kaydedilir)
-PREV="$(git rev-parse HEAD)"
-git fetch origin "$BRANCH"
-git reset --hard "origin/$BRANCH"
-NEW="$(git rev-parse HEAD)"
+PREV="$(g rev-parse HEAD)"
+g fetch origin "$BRANCH"
+g reset --hard "origin/$BRANCH"
+NEW="$(g rev-parse HEAD)"
 log "Sürüm: ${PREV:0:7} -> ${NEW:0:7}"
 
 HAS_APP=0; [[ -f backend/requirements.txt ]] && HAS_APP=1
 
 rollback() {
     log "HATA: geri alınıyor -> ${PREV:0:7}"
-    git reset --hard "$PREV"
+    g reset --hard "$PREV"
     if (( HAS_APP )); then
         [[ -f backend/requirements.txt ]] && venv/bin/pip install -q -r backend/requirements.txt || true
         sudo systemctl restart fikrimdir-api || true
@@ -77,4 +79,4 @@ if sudo nginx -t >/dev/null 2>&1; then
 else
     log "HATA: nginx config testi başarısız."; (( HAS_APP )) && rollback || exit 1
 fi
-log "Dağıtım başarıyla tamamlandı: $(git rev-parse --short HEAD)"
+log "Dağıtım başarıyla tamamlandı: $(g rev-parse --short HEAD)"
