@@ -84,8 +84,11 @@ $("btn-update").onclick = (ev) => run(ev.target, "mint-msg", async () => {
 $("btn-show").onclick = (ev) => run(ev.target, "idea-msg", async () => {
   const s = await wasm("show", $("i-id").value.trim());
   $("show-out").textContent = (s.note ? "[not] " + s.note + "\n" : "") + s.text;
-  const img = $("show-img"); img.classList.add("hide");
-  if (s.image_b64) { img.src = "data:;base64," + s.image_b64; img.onload = () => img.classList.remove("hide"); }
+  const img = $("show-img"), vid = $("show-video"); img.classList.add("hide"); vid.classList.add("hide"); vid.removeAttribute("src");
+  if (s.image_b64 && s.image_mime === "video/webm") { // klip otomatik çalmaz; kullanıcı "çal" der
+    const bin = Uint8Array.from(atob(s.image_b64), (c) => c.charCodeAt(0));
+    vid.src = URL.createObjectURL(new Blob([bin], { type: "video/webm" })); vid.classList.remove("hide");
+  } else if (s.image_b64 && s.image_mime) { img.src = "data:" + s.image_mime + ";base64," + s.image_b64; img.onload = () => img.classList.remove("hide"); }
   const au = $("show-audio"); au.classList.add("hide"); au.removeAttribute("src");
   if (s.audio_b64) { // otomatik çalmaz: kullanıcı "çal" der
     const bin = Uint8Array.from(atob(s.audio_b64), (c) => c.charCodeAt(0));

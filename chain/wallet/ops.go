@@ -199,6 +199,9 @@ func newRecord(kind uint8, ideaID chain.Hash, owner [32]byte, private bool, note
 	if err := CheckAudio(audio); err != nil {
 		return chain.Record{}, err
 	}
+	if err := CheckVisual(image); err != nil {
+		return chain.Record{}, err
+	}
 	var content, img, aud []byte
 	if !private {
 		r.Mode = chain.ModePublic

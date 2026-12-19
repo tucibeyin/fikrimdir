@@ -39,16 +39,18 @@ func TestCheckAudio(t *testing.T) {
 	}
 }
 
+var jpegDemo = []byte{0xff, 0xd8, 0xff, 0xe0, 1, 2, 3}
+
 func TestNewRecordAudio(t *testing.T) {
 	kp, _, _ := ed25519.GenerateKey(nil)
 	var owner [32]byte
 	copy(owner[:], kp)
 	aud := opusDemo(5000)
-	pub, err := newRecord(chain.RecNew, chain.Hash{}, owner, false, "n", "söz", []byte("IMG"), aud)
+	pub, err := newRecord(chain.RecNew, chain.Hash{}, owner, false, "n", "söz", jpegDemo, aud)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(pub.Audio(), aud) || string(pub.Image()) != "IMG" || string(pub.Content()) != "söz" {
+	if !bytes.Equal(pub.Audio(), aud) || !bytes.Equal(pub.Image(), jpegDemo) || string(pub.Content()) != "söz" {
 		t.Fatal("PUBLIC dilimleri")
 	}
 	prv, err := newRecord(chain.RecNew, chain.Hash{}, owner, true, "", "gizli söz", nil, aud)

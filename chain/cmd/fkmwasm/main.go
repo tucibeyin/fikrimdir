@@ -302,8 +302,8 @@ func main() {
 				return nil, err
 			}
 			return map[string]any{"note": s.Note, "text": s.Text, "image_b64": base64.StdEncoding.EncodeToString(s.Image), "audio_b64": base64.StdEncoding.EncodeToString(s.Audio),
-				"audio_mime": wallet.AudioMIME(s.Audio),
-				"mode":       s.Mode, "revealed": s.Revealed}, nil
+				"audio_mime": wallet.AudioMIME(s.Audio), "image_mime": wallet.VisualMIME(s.Image),
+				"mode": s.Mode, "revealed": s.Revealed}, nil
 		}),
 		// takas: swapBid(ideaId, price, key) -> teklif JSON; swapAccept(bidJSON) -> işlem hex; swapFinish(txHex, bidJSON)
 		"swapBid": call(func(a []js.Value) (any, error) {

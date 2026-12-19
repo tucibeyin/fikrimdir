@@ -90,3 +90,16 @@ async def test_audio_wav_private_and_unknown(client, gateway):
     assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 404
     gateway.payload = gateway.payload.model_copy(update={"audio": b""})
     assert (await client.get(f"/api/v1/ideas/{H}/audio")).status_code == 404
+
+
+async def test_video_clip_served_from_visual_field(client, gateway):
+    webm = b"\x1a\x45\xdf\xa3" + bytes(20) + b"webm" + bytes(20)
+    gateway.payload = gateway.payload.model_copy(update={"image": webm})
+    r = await client.get(f"/api/v1/ideas/{H}/image")
+    assert r.status_code == 200 and r.headers["content-type"] == "video/webm" and r.content == webm
+    mkv = b"\x1a\x45\xdf\xa3" + bytes(80)  # Matroska, webm değil
+    gateway.payload = gateway.payload.model_copy(update={"image": mkv})
+    assert (await client.get(f"/api/v1/ideas/{H}/image")).status_code == 404
+    gif = b"GIF89a" + bytes(10)
+    gateway.payload = gateway.payload.model_copy(update={"image": gif})
+    assert (await client.get(f"/api/v1/ideas/{H}/image")).headers["content-type"] == "image/gif"

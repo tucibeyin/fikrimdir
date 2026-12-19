@@ -56,8 +56,8 @@
       <input id="m-note" maxlength="512">
       <label class="mut">Fikir metni (≤10 KiB)</label>
       <textarea id="m-text"></textarea>
-      <label class="mut">Görsel (isteğe bağlı, ≤1 MiB; 1080p WebP önerilir)</label>
-      <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp">
+      <label class="mut">Görsel veya kısa klip (isteğe bağlı, ≤1 MiB): WebP/JPEG/PNG/GIF ya da ≈15 sn WebM (VP9/AV1+Opus, 480p ≈ 450 kbps)</label>
+      <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/webm">
       <label class="mut">Ses (isteğe bağlı, ≤256 KiB; Ogg/Opus önerilir, WAV de olur — ≈16 kbps mono ile ~2 dk)</label>
       <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
       <label><input id="m-private" type="checkbox" checked> Özel (şifreli; yalnız siz açabilirsiniz)</label><br>
@@ -80,6 +80,7 @@
       <div id="idea-msg"></div>
       <pre id="show-out" class="mono" style="white-space:pre-wrap"></pre>
       <img id="show-img" class="preview hide" alt="">
+      <video id="show-video" class="preview hide" controls preload="none" playsinline></video>
       <audio id="show-audio" class="hide" controls preload="none"></audio>
     </section>
 

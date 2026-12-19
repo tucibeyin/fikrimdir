@@ -51,7 +51,7 @@ func main() {
 	public := fs.Bool("public", false, "PUBLIC mod (varsayılan PRIVATE)")
 	note := fs.String("note", "", "açık not (≤512 bayt)")
 	text := fs.String("text", "", "fikir metni (boşsa stdin)")
-	image := fs.String("image", "", "görsel dosyası (≤1 MiB, 1080p önerilir)")
+	image := fs.String("image", "", "görsel dosyası (≤1 MiB; WebP/JPEG/PNG/GIF ya da ≈15 sn WebM klip)")
 	audio := fs.String("audio", "", "ses dosyası (≤256 KiB; Ogg/Opus önerilir, WAV de olur)")
 	out := fs.String("out", "", "görsel blob çıktı dosyası")
 	key := fs.Int("key", 0, "anahtar dizini")
@@ -235,12 +235,12 @@ func main() {
 		if len(s.Image) > 0 {
 			p := *out
 			if p == "" {
-				p = args[0][:16] + ".img"
+				p = args[0][:16] + map[string]string{"image/webp": ".webp", "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "video/webm": ".webm"}[wallet.VisualMIME(s.Image)]
 			}
 			if err := os.WriteFile(p, s.Image, 0o644); err != nil {
 				die("%v", err)
 			}
-			fmt.Println("görsel yazıldı:", p)
+			fmt.Println("görsel/klip yazıldı:", p)
 		}
 		if len(s.Audio) > 0 {
 			p := args[0][:16] + ".ses"

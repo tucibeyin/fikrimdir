@@ -117,7 +117,7 @@ Tüm `scripts/*.sh` **varsayılan olarak dry-run**'dır, `--apply` olmadan hiçb
 
 Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_architecture.md` §6: protokol spesifikasyonu, tek kaynak). Uygulama **Go** (`chain/`, `fkmd`, `fkm`).
 
-1. **Fikir (metin + isteğe bağlı görsel + isteğe bağlı ses) işlemin içindedir.** Her sürüm **PRIVATE** (şifreli, **varsayılan**) veya **PUBLIC** (açık metin) yazılır. PRIVATE'ta düz metin zincire, loga veya sunucuya düşmez. Düz metin ≤ **10 KiB UTF-8**, açık not ≤ 512 bayt, görsel ≤ **1 MiB ham bayt**, ses ≤ **256 KiB ham bayt** (zincir ikisini de çözmez; biçim kuralı cüzdan/site katmanındadır: Ogg/Opus veya WAV). Ayrı blob deposu yoktur. Kaldırma uygulanmaz.
+1. **Fikir (metin + isteğe bağlı görsel/kısa klip + isteğe bağlı ses) işlemin içindedir.** Her sürüm **PRIVATE** (şifreli, **varsayılan**) veya **PUBLIC** (açık metin) yazılır. PRIVATE'ta düz metin zincire, loga veya sunucuya düşmez. Düz metin ≤ **10 KiB UTF-8**, açık not ≤ 512 bayt, görsel ≤ **1 MiB ham bayt**, ses ≤ **256 KiB ham bayt** (zincir ikisini de çözmez; biçim kuralı cüzdan/site katmanındadır: Ogg/Opus veya WAV). Ayrı blob deposu yoktur. Kaldırma uygulanmaz.
 2. **UTXO ve fikir korunumu:** IDEA coin Bitcoin benzeri UTXO'dur; her çıktı bir fikir taşıyabilir (`NEW`, `KEEP`, `UPDATE`, `REVEAL`). Girdideki her fikir tam bir çıktıda devam eder. Aynı `idea_id` ikinci kez `NEW` olamaz (replay koruması).
 3. **Append-only:** Blok ve işlem güncellenmez, silinmez. Harcanmış çıktıyı tekrar harcayan işlem geçersizdir.
 4. **Kimlik ve gizlilik kullanıcının anahtarıdır:** her girdi Ed25519 imzası taşır (ağ magic'i kapsanır). Girdisiz bedava mint hashcash ister; diğer işlemler hashcash **veya** ücret öder. Sunucuda özel anahtar, kurtarma ifadesi veya çözülmüş PRIVATE içerik tutulmaz.
@@ -131,7 +131,7 @@ Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_a
 
 ## Görsel Kuralları
 
-Fikir başına en çok 1 görsel ve 1 ses, işlemin içinde. Konsensüs yalnızca uzunluğa bakar (görsel ≤ 1 MiB, ses ≤ 256 KiB). Ses cüzdanda Ogg/Opus veya WAV olmalıdır; tarayıcı sesi otomatik çalmaz. **Dönüştürme istemcide yapılır:** 1080p WebP önerilir (tipik 100–400 KB), EXIF silinir. Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
+Fikir başına en çok 1 görsel (veya ≈15 sn WebM klip, aynı alan) ve 1 ses, işlemin içinde. Konsensüs yalnızca uzunluğa bakar (görsel ≤ 1 MiB, ses ≤ 256 KiB). Ses cüzdanda Ogg/Opus veya WAV olmalıdır; tarayıcı sesi otomatik çalmaz. **Dönüştürme istemcide yapılır:** 1080p WebP önerilir (tipik 100–400 KB), EXIF silinir. Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
 
 ---
 

@@ -27,8 +27,13 @@ _IMAGE_TYPES = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jp
 
 
 def _image_type(data: bytes) -> str | None:
+    """Görsel alanı: görüntü (WebP/JPEG/PNG/GIF) veya ≈15 sn WebM klip. SVG/HTML gibi betik taşıyanlar sunulmaz."""
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "image/webp"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if data[:4] == b"\x1a\x45\xdf\xa3" and b"webm" in data[:64]:
+        return "video/webm"
     return next((mime for magic, mime in _IMAGE_TYPES if data.startswith(magic)), None)
 
 
