@@ -123,10 +123,16 @@ image_policy:                    # cüzdan/site katmanı (konsensüs değil)
   strip_exif: true
 
 backup:
-  tier1: {target: node102, via: "nodeDE-backup.timer (ortak altyapı, projects.conf)", note: "fikrimdir satırı güncellenecek 🔲"}
-  tier2: {target: node2, via: "append-only rest-server, WG doğrudan (B')", schedule: "nodeDE 03:20 UTC (fikrimdir-backup-tier2.timer)", tags: [anchors, config]}
-  chain_data: "yedeklenmez: ağın her düğümünde kopyası var, kayıpta ağdan senkronlanır (spec §8)"
-  retention: {config: "14d/8w/12m/5y", anchors: forever}
+  # Sıra: nodeDE (kaynak) -> tier-1 node102 HDD -> tier-2 node2 (offsite). Her yerde proje bazlı dizin/depo.
+  source: {node: nodeDE, chain_snapshot: "fikrimdir-chain-snapshot.timer 00/06/12/18:30 UTC -> /var/lib/fikrimdir/backup/chain.db (fkmd /snapshot)"}
+  tier1: {target: "node102 /mnt/data/projects/fikrimdir (HDD, restbackup, append-only)", via: "nodeDE-backup.timer 6 saatte bir (ortak altyapı, projects.conf fikrimdir satırı)", paths: [kod, nginx, restart, anchors, chain]}
+  tier2: {target: "node2 /project/2g/backups/fikrimdir-restic", via: "append-only rest-server, WG doğrudan (B')", schedule: "nodeDE 03:20 UTC (fikrimdir-backup-tier2.timer)", tags: [anchors, chain, config], dedup: "restic --skip-if-unchanged: değişmeyen veri için yeni anlık görüntü yok"}
+  retention:   # tek yer: node2/systemd/fikrimdir-offsite-maint.service
+    anchors: forever     # başka yerden üretilemez
+    chain: forever       # append-only; restic yinelenen parçaları saklamaz
+    config: "14d/8w/12m/5y"
+    pg_redis: "30d (--keep-within); fikrimdir'de PG/Redis henüz kullanılmıyor"
+  retired: "node102 günlük chain.db işi (fikrimdir-backup-chain) 2026-12-20'de kaldırıldı: nodeDE akışı ile yineleniyordu"
 
 edge:
   provider: cloudflare

@@ -332,13 +332,26 @@ Görsel işlemin içindedir (§6.8), ayrı depo yoktur. Politika cüzdan/site ka
 | Veri | Tier-2 node2 | Not |
 |---|---|---|
 | Bitcoin çıpa kanıtları (`/var/lib/fikrimdir/anchors`, etiket `anchors`) | günlük, nodeDE'den (`fikrimdir-backup-tier2.timer`, 03:20 UTC) | başka yerden üretilemez, **asla silinmez** |
-| Zincir veritabanı (`chain.db`, etiket `chain`) | günlük 04:10 UTC, **node102'den** (`fikrimdir-backup-chain.timer`; fkmd RPC `/snapshot` tutarlı bbolt kopyası verir, düğüm durmaz) | ağda kopyası vardır ama arşiv node'u node102'dir; restore tatbikatı geçti (2026-12-19). node102 veri dizini `/mnt/data/fikrimdir/chain` |
+| Zincir veritabanı (`chain.db`, etiket `chain`) | günlük, nodeDE'den (tier-2 betiği içinde; kaynak `fikrimdir-chain-snapshot.sh`: fkmd RPC `/snapshot` tutarlı bbolt kopyası, düğüm durmaz) | **SINIRSIZ saklanır.** Zincir yalnız eklendiği için restic yinelenen parçaları tekrar saklamaz; `--skip-if-unchanged` ile değişmemişse yeni anlık görüntü üretilmez. İlk node102 kaynaklı anlık görüntüler (host `node102`) kalır, **node102'nin günlük `chain.db` işi 2026-12-20'de kaldırıldı** (nodeDE akışıyla yineleniyordu; node102 yalnız canlı seed olarak zincirin tam kopyasını tutar, `/mnt/data/fikrimdir/chain`) |
 | Yapılandırma ve secret'lar (`/etc/fikrimdir`, etiket `config`) | günlük, aynı iş | restic şifreler; 14g/8h/12a/5y saklama |
 | PostgreSQL | şimdilik yok | API PG kullanmıyor; kullanılmaya başlayınca `pg_dump` adımı `fikrimdir-backup-tier2.sh`'ye eklenir |
 
 **node2 notu:** `restic-rest-server` 0.13 `apr1` htpasswd özetini kabul etmez ("Invalid htpasswd entry"), `{SHA}` kullanılır.
 
-Doğrulandı: ilk yedek alındı, geri yükleme tatbikatı (`restore latest` → `fikrimdir.env` özdeş) geçti, nodeDE'den `restic forget` reddedildi (append-only), node2 bakımı (`check`) hatasız. `projects.conf`'taki ortak tier-1 (node102) satırı `fikrimdir` için güncellenecek 🔲 (ortak altyapı, ayrı onayla).
+### Yedek sırası ve saklama politikası (✅ 2026-12-20, kullanıcı kararı)
+
+**Sıra:** nodeDE (kaynak) → **tier-1 node102 HDD** (`/mnt/data/projects/fikrimdir`, proje bazlı append-only restic deposu) → **tier-2 node2 offsite** (`/project/2g/backups/fikrimdir-restic`, proje bazlı). nodeDE'de `fikrimdir-chain-snapshot.timer` (00/06/12/18:30 UTC) tutarlı `chain.db` kopyasını `/var/lib/fikrimdir/backup`'a alır; tier-1 (`nodeDE-backup.timer`, :45) `projects.conf`'taki **yalnız fikrimdir satırına** eklenen yollarla (`/var/lib/fikrimdir/anchors`, `/var/lib/fikrimdir/backup`) kodla birlikte node102 HDD'ye alır; tier-2 (03:20) aynı dosyaları node2'ye gönderir. Tier-1 ilk çalışmada 39,8 MiB'i okudu, depoya yalnız 558 KiB yeni veri yazdı (yinelenenler saklanmıyor).
+
+| Etiket | Saklama | Neden |
+|---|---|---|
+| `anchors` | **sınırsız** | Bitcoin çıpa kanıtları başka yerden üretilemez |
+| `chain` | **sınırsız** | Zincir append-only; restic yinelenen/değişmemiş parçaları saklamaz, anlık görüntüler `--skip-if-unchanged` ile yalnız değişince oluşur |
+| `config` | 14 gün / 8 hafta / 12 ay / 5 yıl | küçük, restic şifreli secret'lar |
+| `pg`, `redis` | **30 gün** (`--keep-within 30d`) | fikrimdir'de henüz kullanılmıyor; etiketler gelince politika hazır (tam yedek alınır, değişiklikler restic ile artımlı) |
+
+Politikanın **tek yeri** `node2/systemd/fikrimdir-offsite-maint.service` (Pazar 05:15 UTC; `config`/`pg`/`redis` budanır, `anchors` ve `chain` asla, ardından `check --read-data-subset=5%`). node102'deki ortak tier-1 bakımı (48s/14g/8h/6a) tüm projeler için ortaktır, fikrimdir'e özel değiştirilmedi. Not: diğer projelerin PG/Redis yedeklerinin 30 gün sınırı bu ortak altyapıyı etkiler ve o projelerin kararıdır, bu yüzden dokunulmadı.
+
+Doğrulandı: ilk yedek alındı, geri yükleme tatbikatı (`restore latest` → `fikrimdir.env` özdeş) geçti, nodeDE'den `restic forget` reddedildi (append-only), node2 bakımı (`check`) hatasız. `projects.conf`'taki `fikrimdir` satırı güncellendi ✅ (2026-12-20; yalnız o satır, yedek `projects.conf.bak.fikrimdir.<zaman>`).
 
 **node2 kanalı: B' seçildi ✅ (karar verildi).** WG peer'leri kurulunca (§18) node2'de `restic-rest-server` **WG IP'sinde** dinler: `10.10.0.2:8200`, `--append-only`, htpasswd kullanıcısı `fikrimdir`, repo `/project/2g/backups/fikrimdir-restic` (mod 700, `tucibeyin` sahipli). Yeni SSH anahtarı ve tünel yoktur, teqlif prod'unun `tucibeyin` hesabına dokunulmaz. WG kaynağı doğrular ve şifreler. nodeDE ve node102 aynı repoya kendi `--host` ve etiketleriyle yazar.
 - **node2 ufw:** blanket kural `[2] Anywhere on wg0 ALLOW 10.10.0.0/24` nedeniyle her yeni peer için sırayla `ufw insert 1 allow in on wg0 from <peer> to any port 8200 proto tcp` ve `ufw insert 2 deny in on wg0 from <peer>` eklenir (peer yalnızca 8200'e erişir, diğer servislere ulaşamaz). Bu kurallar `wg_mesh_sync.sh` içindedir.
@@ -444,7 +457,7 @@ fikrimdir için ek metrikler (🔲):
 | 7 | Go zincir kütüphanesi ve node (`chain/`, `fkmd`, `fkm`) | `chain/` | ✅ mainnet canlı (2026-12-19) |
 | 7b | FastAPI `/api/v1` (zincir okuma ve işlem aktarımı) + nginx `/api/` bloğu + `frontend/` kökü | `backend/`, `frontend/`, `nginx-fikrimdir.conf` | ✅ bkz. §19 |
 | 8 | Çıpa işi (OpenTimestamps, 144 blokta bir) | `backend/app/anchor.py`, `nodeDE/systemd/fikrimdir-anchor.*` | ✅ kod ve timer (ilk çıpa blok 144'te); tarayıcıda doğrulama 🔲 |
-| 9 | Yedek: tier-2 timer (nodeDE → node2), node2 bakım timer'ı, restore tatbikatı | `nodeDE/systemd/fikrimdir-backup-tier2.*`, `node2/systemd` | ✅ canlıda (2026-12-19); `projects.conf` tier-1 satırı 🔲 |
+| 9 | Yedek: nodeDE zincir anlık görüntüsü, tier-1 (node102 HDD), tier-2 timer (nodeDE → node2), node2 bakım/saklama politikası, restore tatbikatı | `nodeDE/systemd/fikrimdir-chain-snapshot.*`, `fikrimdir-backup-tier2.*`, `node2/systemd` | ✅ canlıda (2026-12-19); `projects.conf` tier-1 satırı 🔲 |
 | 10 | **fikrimdir-agent** (Telegram zincir izleyici, nodeMonitor; §10) | `nodeMonitor/agent.py`, `fikrimdir-agent.service`, `install.sh` | ✅ canlıda (2026-12-20); "yeni fikir" ve "ilk kez görünen adres" bildirimleri gerçek olayla doğrulandı |
 | 11 | **nodeM** dış VPS: ilk kurulum (hostname, kullanıcılar, 3 GB swap, btop/curl, `/fikrimdir`, ufw), WG + crowdsec + node_exporter + yön kuralı, madenci + halka açık seed, `/www/fikrimdir` klonu (salt okunur deploy key) | `scripts/nodeM_firstboot.sh`, `nodeM_secure.sh`, `nodeM_miner.sh`; nodeMonitor tarafı `nodeMonitor_add_nodeM.sh` | ✅ canlıda (2026-12-20). Kurulum sırası: firstboot (root, VPS) → sshd sertleştirme → secure → nodeMonitor'de `sudo bash ~/nodeMonitor_add_nodeM.sh` (kullanıcı) → miner |
 | 12 | İlk harici hesap: ayrı cüzdan (`FKM_USER1_*`), runik metinli PUBLIC fikir (blok 35) | `fkm mint` | ✅ doğrulandı (2026-12-20) |

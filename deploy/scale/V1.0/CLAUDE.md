@@ -17,7 +17,7 @@ deploy/scale/V1.0/
 ├── 01_architecture.md   ← TEK doküman: mimari, yığın, secret, deploy/rollback, systemd (önce bunu oku)
 ├── CLAUDE.md            ← bu kılavuz
 ├── cluster.yaml         ← topoloji (SSOT)
-├── nodeDE/              ← systemd unit'leri, env/redis şablonları, tier-2 yedek scripti
+├── nodeDE/              ← systemd unit'leri, env/redis şablonları, zincir anlık görüntüsü ve tier-2 yedek scriptleri
 ├── node2/               ← offsite rest-server ve bakım unit'leri
 ├── (repo kökü) backend/ ← FastAPI (clean architecture, `01_architecture.md` §19; testler `pytest`, `ruff`)
 ├── (repo kökü) frontend/ ← statik web (nginx kökü)
