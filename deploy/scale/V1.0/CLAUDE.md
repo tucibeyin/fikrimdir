@@ -45,7 +45,7 @@ Mimari bir karar değiştiğinde **aynı değişiklikte** `01_architecture.md` v
 | node2 | `ssh node2` | 10.10.0.2 | Tier-2 offsite yedek (RAID-1). **teqlif prod node'u** |
 | nodeD | `ssh nodeD` | 10.10.0.104 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | `ssh nodeMonitor` | 10.10.0.99 | İzleme |
-| nodeM | `ssh nodeM` | 62.105.221.41 (WG dışı) | Dış madenci + ilk harici hesap (`/fikrimdir/`) |
+| nodeM | `ssh nodeM` | 10.10.0.110 (WG spoke; genel 62.105.221.41) | Dış madenci + ilk harici hesap (`/fikrimdir/`, kod `/www/fikrimdir`). nodeM→nodeMonitor erişimi bilinçli KAPALI (ufw deny out on wg0) |
 
 **node101 teqlif'indir.** fikrimdir ile ilgisi yoktur, buna dokunulmaz.
 Repo yolu nodeDE'de `/var/www/fikrimdir.com`.
