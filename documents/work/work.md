@@ -30,7 +30,7 @@ Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 1. (yapıldı) Ses UPDATE'i bloğa girdi.
 2. (yapıldı 2026-12-20) **fikrimdir-agent** nodeMonitor'de: blok durması (3 sa), transfer, yeni fikir/adres, API ve eş uyarıları Telegram `@fikrimdir_bot`'a gider. Ayrıntı `01_architecture.md` §10. Token sohbet kaydına düştü; kullanıcı kararı: **yenilenmeyecek** (tekrar önerme).
 3. Gezgine zincir sayacı ve fikir araması (`frontend/explorer.html`; API'de `counter` var).
-4. Whitepaper (`docs/whitepaper.tr.md`, taslak 0.5): eksik bölümler: ekonomi, kullanım senaryoları, saldırı olasılıkları; başlık ve slogan kullanıcıyla olgunlaştırılacak.
+4. Whitepaper (`docs/whitepaper.tr.md`): 13 bölüm + Ek A/B/Kaynaklar mevcut (durma kuralı v2 işlendi); başlık ve slogan kullanıcıyla olgunlaştırılacak.
 5. Uyarlanabilir blok sınırı (medyan×2, taban 16 MiB, tavan 128 MiB): önerildi, **onaylanmadı**; hard fork; talep doğunca. Şu an yapılmaz.
 6. PG/Redis (nodeDE'de kurulu, kullanılmıyor): gerçek bir kullanım (örn. fikir arama dizini) çıkana kadar açılmaz (YAGNI).
 7. Kurucu fikre daha yüksek kaliteli ses: madencilik ödülü olgunlaşınca (100 blok) ücretli UPDATE (64 KiB üstü işlem ücret ister).

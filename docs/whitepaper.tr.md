@@ -77,7 +77,7 @@ blok_kimliği   = SHA-256(başlık)
 
 İşlemlerin Merkle ağacı RFC 6962/9162 biçimindedir: yaprak ve düğümler farklı önek alır, tek kalan düğüm çoğaltılmaz. Bu, bir işlemin bir blokta olduğunu yalnızca birkaç yüz baytlık bir denetim yoluyla göstermeyi mümkün kılar (§9).
 
-Bir bloğun gövdesi en çok 16 MiB'dir; hedef blok süresi 10 dakikadır. Zorluk 144 blokta bir ayarlanır (bir seferde en çok dört kat); ağ aniden küçülürse, 120 dakika blok gelmediğinde hedef yarı zorluğa iner (durma kuralı).
+Bir bloğun gövdesi en çok 16 MiB'dir; hedef blok süresi 10 dakikadır. Zorluk 144 blokta bir ayarlanır (bir seferde en çok dört kat); ağ aniden küçülürse, bir önceki bloktan sonra 240 dakika geçmişse (her tam 240 dakika için) o bloğun hedefi yarı zorluğa iner (durma kuralı). Kolaylaşma yalnız o bloğa uygulanır, sonraki blok taban hedefe döner; aralık, blok zaman damgasının gelecekte olabileceği 2 saatlik sınırdan uzun seçilmiştir, böylece bir madenci zaman damgasıyla zorluğu düşüremez.
 
 ## 4. İş kanıtı
 
@@ -200,7 +200,7 @@ Bu bir başlangıçtır: fikrimdir'deki bitler, bir insanın bir fikri ifade edi
 | Ağ | mainnet, ağ kimliği `FKMD`; P2P TCP 7717 |
 | İmza / özet | Ed25519 / SHA-256 (etiket ayrımlı) |
 | Blok iş kanıtı | Argon2id, t=1, m=16 MiB, p=1 |
-| Blok süresi | hedef 600 sn; zorluk 144 blokta bir (en çok ×4 / ÷4); durma kuralı 12×600 sn |
+| Blok süresi | hedef 600 sn; zorluk 144 blokta bir (en çok ×4 / ÷4); durma kuralı 24×600 sn (yalnız o bloğa) |
 | Blok gövdesi | ≤ 16 MiB |
 | Madenci ödülü | 47.500 HAYAL, her 210.000 blokta yarılanır; üst sınır 21 milyar HAYAL; %5 kurucu payı genesis'te kilitli (dört dilim, yaklaşık yılda bir açılır) |
 | Coinbase olgunlaşma | 100 blok |
