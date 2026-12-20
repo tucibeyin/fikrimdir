@@ -17,6 +17,7 @@
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
   .card b { display:block; font-size:20px; } .card span { color:var(--mut); font-size:12px; }
   table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+  pre.txt { white-space:pre-wrap; word-break:break-word; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:10px 0 0; font:14px/1.5 ui-monospace,Menlo,monospace; }
   th { color:var(--mut); font-weight:600; font-size:12px; } td.mono, .mono { font-family: ui-monospace,Menlo,monospace; font-size:12px; word-break:break-all; }
   form { display:flex; gap:8px; } input { flex:1; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:10px; }
   button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; }
@@ -34,6 +35,10 @@
   <h2>Adres sorgula</h2>
   <form id="addr-form"><input id="addr" placeholder="fkm1… adresi veya 64 haneli hex" autocomplete="off" spellcheck="false"><button>Sorgula</button></form>
   <div id="addr-out" style="margin-top:12px"></div>
+
+  <h2>Fikir sorgula</h2>
+  <form id="fikir-form"><input id="fikir-id" placeholder="64 haneli fikir kimliği (hex)" autocomplete="off" spellcheck="false"><button>Sorgula</button></form>
+  <div id="fikir-out" style="margin-top:12px"></div>
 
   <h2>Son bloklar</h2>
   <div class="card" style="padding:0;overflow:auto"><table>
@@ -78,15 +83,42 @@ $("addr-form").addEventListener("submit", async (e) => {
     const a = await api("/addresses/" + encodeURIComponent($("addr").value.trim()));
     out.append(card(fikir(a.balance) + " HAYAL", "bakiye"));
     const t = el("table"); t.style.marginTop = "10px";
-    const head = el("tr"); ["Çıktı", "Değer", "Fikir"].forEach((h) => head.append(el("th", h))); t.append(head);
+    const head = el("tr"); ["Çıktı", "Değer", "Fikir", "Sayaç"].forEach((h) => head.append(el("th", h))); t.append(head);
     for (const o of a.outputs) {
       const tr = el("tr");
       tr.append(el("td", o.tx.slice(0, 12) + "…:" + o.idx, "mono"), el("td", fikir(o.value)));
       const td = el("td");
       if (o.fikir) { td.append(el("span", o.fikir.mode === "private" ? "PRIVATE" : "PUBLIC", "tag"), document.createTextNode(" "), el("span", o.fikir.id.slice(0, 16) + "…", "mono")); }
-      tr.append(td); t.append(tr);
+      tr.append(td, el("td", o.fikir ? String(o.fikir.counter) : "")); t.append(tr);
     }
     out.append(t);
+  } catch (err) { out.append(el("div", err.message, "err")); }
+});
+// Fikir sorgula: kimlikle fikrin güncel durumu, zincir sayacı ve (PUBLIC ise) metni. Metin yalnız textContent ile yazılır.
+$("fikir-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const out = $("fikir-out"); out.replaceChildren();
+  const id = $("fikir-id").value.trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(id)) { out.append(el("div", "fikir kimliği 64 haneli hex olmalı", "err")); return; }
+  try {
+    const [f, c] = await Promise.all([api("/fikirler/" + id), api("/fikirler/" + id + "/content")]);
+    const i = f.output.fikir;
+    out.append(el("div", undefined, "grid"));
+    out.firstChild.append(card(String(i.counter), "zincir sayacı"), card(i.mode === "private" ? (c.revealed ? "PRIVATE (açıklandı)" : "PRIVATE") : "PUBLIC", "mod"),
+      card(String(i.content_height), "içerik bloğu"), card(f.owner.slice(0, 16) + "…", "güncel sahip (açık anahtar)"));
+    const meta = el("div", undefined, "mut"); meta.style.marginTop = "8px";
+    meta.textContent = "ses: " + (c.has_audio ? "var" : "yok") + " · görsel: " + (c.has_image ? "var" : "yok") + " · başvuru: " + c.refs.length;
+    out.append(meta);
+    if (i.mode === "public") {
+      const r = await fetch("/api/v1/fikirler/" + id + "/text");
+      if (r.ok) out.append(el("pre", await r.text(), "txt"));
+      const links = el("div"); links.style.marginTop = "8px";
+      if (c.has_audio) { const a = el("a", "sesi dinle"); a.href = "/api/v1/fikirler/" + id + "/audio"; a.target = "_blank"; a.rel = "noopener"; links.append(a, document.createTextNode("  ")); }
+      if (c.has_image) { const a = el("a", "görseli aç"); a.href = "/api/v1/fikirler/" + id + "/image"; a.target = "_blank"; a.rel = "noopener"; links.append(a); }
+      out.append(links);
+    } else {
+      out.append(el("div", c.revealed ? "Bu PRIVATE fikir açıklandı; metni cüzdanla okunur (fkm show)." : "PRIVATE fikir: içerik yalnızca sahibinin anahtarıyla okunur.", "mut"));
+    }
   } catch (err) { out.append(el("div", err.message, "err")); }
 });
 async function refresh() { try { await Promise.all([loadStatus(), loadBlocks()]); } catch (e) { $("status").replaceChildren(el("div", e.message, "err")); } }
