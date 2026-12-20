@@ -34,6 +34,11 @@ Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 6. PG/Redis (nodeDE'de kurulu, kullanılmıyor): gerçek bir kullanım (örn. fikir arama dizini) çıkana kadar açılmaz (YAGNI).
 7. Kurucu fikre daha yüksek kaliteli ses: madencilik ödülü olgunlaşınca (100 blok) ücretli UPDATE (64 KiB üstü işlem ücret ister).
 8. İsteğe bağlı: madenci ödülü için ayrı adres (kurucu payı ile ödülleri ayırmak).
+9. **İlk HAYAL transferi testi:** madencilik ödülleri 100 blokta olgunlaşınca (nodeM ödül cüzdanı → `FKM_USER1_*`); fikrimdir-agent transfer bildirimini de doğrular.
+10. **teqlif'e kullanıcı/sahibi kararı (dokunulmaz):** (a) `/project/teqlif/config/alertmanager.yml` içindeki 4 yer tutucu (`__TEQLIF_MONITOR_*`, `__2GAI_MONITOR_*`) gerçek değerlerle doldurulmalı; teqlif'in değerleri aynı dizindeki `.env.monitor`'da, 2gAI olanlar orada yok; düzeltilmezse Alertmanager yeniden başlatmada açılmaz. (b) teqlif Prometheus dosyasında işlenmemiş `node102` işi (kimin eklediği belirsiz) duruyor; teqlif sahibi karar verir.
+11. **nodeM RAM sıkışıklığı (izlenecek):** 1 GB RAM + 3 GB takas, bellek ort. %58; madenci+seed+promtail+crowdsec birlikte. Takas büyürse merkezi bottan `HighMemory` gelir; o zaman RAM artırımı ya da madenci payı gözden geçirilir.
+12. **Makine envanteri (isteğe bağlı, kullanıcı onayı bekler):** 8 makinede (node101-103, nodeDE, nodeAMS, nodeD, nodeEU, nodeM) hangi servis hangi projeye ait, salt okunur çıkarılıp `01_architecture.md` node tablosuna işlenir. Maliyet notu: 8 makine toplam 125 €/yıl; bu paket korunur (dedicated nodeData 25 $/ay tamamlayıcıdır, yerine geçmez).
+13. İsteğe bağlı: Grafana'da fikrimdir panosu (ajan `/metrics` + hub); Telegram token'ları yenilenmeyecek (tekrar önerme).
 
 ## Kullanıcının kararları (bozulmaz)
 - Coin adı HAYAL; küçük harfli "fikir" önerildi, HAYAL kalsın dendi.
