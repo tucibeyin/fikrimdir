@@ -42,7 +42,7 @@ class Metrics:
                 out.append(f"# TYPE {name} {kind}")
                 for (n, lab), v in sorted(self._values.items()):
                     if n == name:
-                        out.append(f"{name}{_labels(dict(lab))} {v:g}")
+                        out.append(f"{name}{_labels(dict(lab))} {v!r}")
             return "\n".join(out) + "\n"
 
 

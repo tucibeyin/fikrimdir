@@ -36,6 +36,13 @@ class MetricsTest(unittest.TestCase):
         self.assertIn('x_total{kind="a"} 2', text)
         self.assertIn('x_total{kind="b\\"q"} 7', text)
 
+    def test_large_values_keep_precision(self):
+        # unix zamanı %g ile 1.79777e+09'a kısalıp AgentStale'i yanlış ateşlemişti
+        m = Metrics()
+        m.describe("t_seconds", "gauge", "zaman")
+        m.set("t_seconds", 1797771714.25)
+        self.assertIn("t_seconds 1797771714.25", m.render())
+
     def test_http_endpoint(self):
         m = Metrics()
         m.describe("g", "gauge", "h")
