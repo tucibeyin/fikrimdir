@@ -6,7 +6,8 @@ Temel olgular:
 - Zincir: sıfırdan yazılmış UTXO modeli, Argon2id (bellek-zor) proof-of-work, hedef blok süresi 10 dakika. Mainnet canlı.
 - HAYAL: toplam arz 21 milyar, başlangıç blok ödülü 47.500, her 210.000 blokta yarılanır; arzın %5'i kurucuya ayrılmış ve 4 dilimde kilitlidir.
 - Fikir: en çok 10 KiB metin, 12 MiB'a kadar görsel ya da yaklaşık 1 dk klip, 1 MiB ses. PRIVATE fikir şifreli yazılır, REVEAL ile geri alınamaz biçimde açılabilir; fikirler HAYAL ile atomik takasla devredilebilir.
-- Her fikrin zincir sayacı vardır (devir, güncelleme, açma sayısı).
+- Değişmezlik: bir fikir bir kez yazılır, kalır (UPDATE blok 140'tan itibaren kapalı); düzeltme için yeni fikir yazılır ve eskisine başvurulur.
+- Her fikrin zincir sayacı vardır (devir ve açma sayısı).
 - Anahtarlar kullanıcıda kalır: imza ve şifreleme yerelde yapılır.
 - Zincirin durumu her 144 blokta bir OpenTimestamps ile Bitcoin'e damgalanır (ilk damga blok 144'te).
 

@@ -148,6 +148,8 @@ type State struct {
 
 	Height  uint32 // zincir, blok uygulanırken doldurur
 	Content ContentStore
+	// NoUpdateFrom, UPDATE kaydının geçersiz olduğu ilk yüksekliktir (0: UPDATE açık). Zincir parametrelerinden gelir.
+	NoUpdateFrom uint32
 }
 
 func NewState() *State {
@@ -340,6 +342,9 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 					}
 				}
 			case RecUpdate:
+				if s.NoUpdateFrom != 0 && s.Height >= s.NoUpdateFrom {
+					return 0, nil, errors.New("UPDATE kapalı: bir fikir bir kez yazılır; yeni sürüm için yeni fikir yazıp başvurun")
+				}
 				if o.Owner != old.Owner {
 					return 0, nil, errors.New("UPDATE: sahip değişemez")
 				}

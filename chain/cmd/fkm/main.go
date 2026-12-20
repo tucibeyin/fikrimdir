@@ -61,7 +61,7 @@ func main() {
 	key := fs.Int("key", 0, "anahtar dizini")
 	fee := fs.String("fee", "0", "madenci ücreti (HAYAL, örn. 0.001)")
 	if len(os.Args) < 2 {
-		fmt.Println("kullanım: fkm <new|restore|addr|status|balance|pay|mint|list|show|update|transfer|reveal|swap-bid|swap-accept|swap-finish|verify-proof> [bayraklar] [argümanlar]")
+		fmt.Println("kullanım: fkm <new|restore|addr|status|balance|pay|mint|list|show|transfer|reveal|swap-bid|swap-accept|swap-finish|verify-proof> [bayraklar] [argümanlar]")
 		os.Exit(2)
 	}
 	cmd := os.Args[1]
@@ -284,7 +284,7 @@ func main() {
 			}
 			fmt.Println("ses yazıldı:", p)
 		}
-	case "update", "transfer", "reveal":
+	case "transfer", "reveal":
 		w := open()
 		if len(args) < 1 {
 			die("kullanım: fkm %s <fikir-kimliği> ...", cmd)
@@ -295,8 +295,6 @@ func main() {
 		}
 		var t *chain.Tx
 		switch cmd {
-		case "update":
-			t, err = w.Update(c, !*public, *note, body(), imgData(), audData(), refs())
 		case "transfer":
 			if len(args) != 2 {
 				die("kullanım: fkm transfer <fikir-kimliği> <fkm1… adres>")

@@ -80,9 +80,6 @@ $("btn-mint").onclick = (ev) => run(ev.target, "mint-msg", async () => {
   const r = await wasm("mint", opts(), await imageBytes(), await audioBytes());
   say("mint-msg", "gönderildi · fikir kimliği: " + r.fikir_id + " · işlem: " + r.txid, false); $("i-id").value = r.fikir_id; refresh();
 });
-$("btn-update").onclick = (ev) => run(ev.target, "mint-msg", async () => {
-  const r = await wasm("update", $("i-id").value.trim(), opts(), await imageBytes(), await audioBytes()); say("mint-msg", "güncelleme gönderildi: " + r.txid, false); refresh();
-});
 $("btn-show").onclick = (ev) => run(ev.target, "fikir-msg", async () => {
   const s = await wasm("show", $("i-id").value.trim());
   $("show-refs").textContent = (s.refs && s.refs.length) ? "başvurular: " + s.refs.join(" → ") : "";

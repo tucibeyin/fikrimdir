@@ -135,7 +135,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | Görsel / klip | **≤ 12 MiB ham bayt** (PRIVATE'ta şifreli +40 dahil); zincir ne olduğuna bakmaz, çözmez. Cüzdan düzeyinde bu alan bir **görüntü** (WebP/JPEG/PNG/GIF) veya ≈1 dk'lık **WebM klip** (AV1/VP9 + Opus) taşır |
 | Ses | isteğe bağlı, **≤ 1 MiB ham bayt** (≈1 dk kaliteli Opus; PRIVATE'ta +40 dahil); zincir biçime bakmaz. Cüzdan yalnız **Ogg/Opus** ve **WAV** kabul eder |
 | Başvurular (`refs`) | NEW/UPDATE kaydında en çok **16** mevcut fikir kimliği; yinelenen, sıfır, kendine ve zincirde olmayan fikre başvuru geçersizdir (bir film/dizi, birçok fikrin bileşimi olabilir) |
-| Zincir sayacı | Her fikirde `counter` (uint64): NEW'de 0; KEEP/UPDATE/REVEAL ile konsensüs tarafından +1 (doyar). Kullanıcı yazamaz; görüntüleme/dinleme sayılmaz |
+| Zincir sayacı | Her fikirde `counter` (uint64): NEW'de 0; KEEP/REVEAL ile (ve blok 140'tan önceki UPDATE ile) konsensüs tarafından +1 (doyar). Kullanıcı yazamaz; görüntüleme/dinleme sayılmaz |
 | İşlem sınırı | ≤ 12 MiB + 1 MiB + 96 KiB, ≤ 128 girdi, ≤ 64 çıktı, COINBASE mesajı ≤ 256 bayt |
 | Spam kuralı | ≤ 64 KiB işlem: **Hashcash VEYA ücret** (boyuta göre 20–24 bit, ya da ücret ≥ 1 tane × bayt); **64 KiB üstü işlem yalnız ücretle** (hashcash yetmez). Küçük fikir HAYAL'siz yazılabilir, ses/video bayta göre ücret öder |
 | Onay | 1 = bloğa girdi, **6 = kesin** (devir ve ödeme için önerilen) |
@@ -184,7 +184,7 @@ fikir_id   = H("FKM-FIKIR-1", txid || çıktı_idx)   # NEW çıktısında türe
 4. **Fikir korunumu:** girdilerdeki her fikir tam bir çıktıda `KEEP`/`UPDATE`/`REVEAL` ile devam eder; bir fikir yok edilemez ve iki çıktıya bölünemez.
 5. **NEW:** içerik zorunlu; PUBLIC'te `content_hash = SHA256(content)`, UTF-8, `wrapped_key` sıfır; PRIVATE'ta `content_len ≥ 113`, `wrapped_key` sıfır değil. Aynı `fikir_id` ikinci kez yaratılamaz (girdisiz işlemin tekrar oynatılmasını engeller).
 6. **KEEP:** içerik değişmez. Sahip aynıysa `wrapped_key` sıfır; sahip değişiyorsa PRIVATE'ta alıcı için `wrapped_key` zorunlu, PUBLIC'te sıfır.
-7. **UPDATE:** sahip değişmez; yeni sürüm içeriği (mod değiştirilebilir); görsel yeni sürümle birlikte belirtilir.
+7. **UPDATE (blok `MainnetUpdateOffHeight`=140'tan itibaren KAPALI; kullanıcı kararı 2026-12-21: "bir fikir bir kez yazılır, kalır"):** önceki bloklardaki UPDATE'ler geçerli kalır (sahip değişmez; yeni sürüm içeriği). 140 ve sonrasında UPDATE içeren işlem geçersizdir (`State.NoUpdateFrom`, `Params.UpdateOffHeight`; 0 = kapatma yok, yalnız testler). Düzeltme/genişletme için yeni fikir yazılır ve `refs` ile eskisine başvurulur.
 8. **REVEAL:** yalnızca sahibin açıklanmamış PRIVATE fikri; düğüm `H("FKM-COMMIT-1", salt||metin) = content_hash` ve AEAD ile şifreli içeriğin `K` ile açıldığını doğrular. Başarılıysa `revealed` olur.
 9. **Serbest mint:** girdisiz işlem tek çıktıdan (değer 0, NEW) oluşur, çıktının sahibi imzalar, hashcash zorunludur (ücret 0). HAYAL'sı olmayan kullanıcının yolu budur.
 10. **Atomik alışveriş:** bir işlem birden çok sahibin girdilerini birleştirebilir (satıcının fikir çıktısı + alıcının HAYAL çıktıları); her sahip kendi girdisini imzalar. Ya tüm işlem geçer ya hiçbiri: fikir devri ve ödeme aynı anda gerçekleşir (cüzdan akışı §6.7).
@@ -230,7 +230,7 @@ merkle   = RFC 6962/9162: yaprak = Tx.Leaf (0x00 önekli), düğüm H(0x01||sol|
 - **Anahtar:** Ed25519; **24 kelimelik BIP-39 kurtarma ifadesi**, SLIP-0010 türetme `m/7717'/0'/i'` (i = 0..19 taranır). Şifreleme için X25519 aynı anahtardan türetilir. İfade kaybolursa fikirler ve HAYAL kurtarılamaz.
 - **Adres:** Bech32m, ön ek `fkm` (kontrol toplamı dahil). **Anahtar dosyası:** parolayla Argon2id + XChaCha20-Poly1305.
 - **Kurtarma zincirden:** fikrin güncel `wrapped_key`'i çıktıda durur, şifreli içerik zincirdedir. 24 kelimeyle node'a sorulup (`/owner/<adres>`) tüm bakiye ve fikirler bulunur; dosya kaybolsa bile hiçbir şey kaybolmaz.
-- **İşlemler (`fkm`):** `mint` (ücret verilmezse girdisiz + hashcash, HAYAL gerekmez; 64 KiB üstü için `-fee` zorunlu), `update`, `transfer` (fikir değeriyle birlikte gider), `reveal`, `pay`, `balance`, `list`, `show`. `-fee X` ücret koyar; ücret ≥ asgari ise hashcash çözülmez.
+- **İşlemler (`fkm`):** `mint` (ücret verilmezse girdisiz + hashcash, HAYAL gerekmez; 64 KiB üstü için `-fee` zorunlu), `transfer` (fikir değeriyle birlikte gider), `reveal`, `pay`, `balance`, `list`, `show`. `-fee X` ücret koyar; ücret ≥ asgari ise hashcash çözülmez.
 - **Atomik satış:** alıcı `swap-bid <fikir> <fiyat>` ile teklif üretir (kendi paralarını ve adresini koyar) → satıcı `swap-accept` ile işlemi kurar, kendi fikir girdisini imzalar (PRIVATE'ta anahtarı alıcıya sarar) → alıcı `swap-finish` ile işlemi kendi teklifine göre denetler (alıcı dışına fiyattan fazla ödeme yok, ücret teklifi aşmıyor, fikir alıcıya geliyor), kendi girdilerini imzalar ve yayar. Alıcı imzalamadan işlem geçerli olmaz; satıcı da ödenmeden fikri vermiş olmaz.
 - **Sınırlar:** cüzdan metni ≤ 10 KiB, görsel/klibi ≤ 12 MiB, sesi ≤ 1 MiB kontrol eder ve 1080p WebP/AV1 önerir (sıkıştırma kullanıcının aracıyla, örn. `cwebp`). Bayraklar komuttan sonra, konumsal argümanlardan önce yazılır.
 
@@ -708,5 +708,7 @@ Toplu inceleme sonucu düzeltilenler (`chain/`; testler `go test ./... -race` no
 | 7 | `-miner-msg` 257–512 bayt sessizce madenciliği durduruyordu | `ValidMinerMsg` başlangıçta reddeder (≤ 256 bayt, UTF-8); `mineLoop` hatayı loglar |
 | 8 | Açıklanmış PRIVATE fikri sahibi olmayan okuyamıyordu | `FikirInfo.RevealTx/Out/Height`; RPC `/content` `reveal_key`; `Wallet.Show` anahtarı herkese açık REVEAL'dan alır |
 | 9 | UPDATE/Transfer/Reveal 64 KiB üstünde boşuna hashcash üretiyor; takasta alıcı çözülemez anahtar alabiliyordu | `build` boyut sınırını önceden bildirir (`-fee` ister); `Finish` PRIVATE devirde sarılı anahtarın içeriği açtığını imzadan önce doğrular |
+
+**UPDATE kapatma (ikinci sert çatal, 2026-12-21):** `MainnetUpdateOffHeight`=140. Tüm düğümler blok 140'tan ÖNCE yeni `fkmd`'ye geçmelidir; geçmemiş düğüm 140'ta UPDATE içeren bloğu geçerli sayar ve ayrışır. Cüzdan/CLI/WASM'dan `update` kaldırıldı.
 
 **Dağıtım notu:** #1 sert çataldır. Tüm düğümler (nodeDE, node102, nodeD, nodeM ve dış katılımcılar) blok 85'ten ÖNCE yeni `fkmd` ikilisine geçmelidir; geçmeyen düğüm 85'den sonra ayrı zincirde kalır. Önce seed'ler, sonra madenciler (CLAUDE.md "Sık komutlar"). #2, #5, #8, #9 yalnız istemci/RPC tarafıdır, #3, #4, #6, #7 düğüm yerelidir (konsensüsü değiştirmez).

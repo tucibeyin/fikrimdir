@@ -41,13 +41,13 @@ Bitcoin gibi, zincirin yerel coini **HAYAL** bir **çıktı** (UTXO) zinciridir:
 çıktı = { değer, sahip (Ed25519 açık anahtar), [fikir kaydı] }
 ```
 
-Bir fikir kaydı dört türdendir:
+Bir fikir kaydı dört türdendir (UPDATE, blok 140'tan itibaren kapalıdır):
 
 | Tür | Anlamı |
 |---|---|
 | **NEW** | Yeni bir fikri ilk kez yazar. İçerik (not + metin + görüntü + ses) işlemin içindedir. |
 | **KEEP** | Fikir aynen devam eder. Çıktı el değiştirirken (devir) kullanılır. |
-| **UPDATE** | Fikrin yeni bir sürümünü yazar; eski sürümler zincirde kalır, güncel olan en son sürümdür. |
+| **UPDATE** | **Blok 140'tan itibaren kapalıdır.** Eskiden fikrin yeni bir sürümünü yazardı. O yüksekliğe kadar yazılmış güncellemeler geçerli kalır; sonrasında UPDATE içeren işlem geçersizdir. |
 | **REVEAL** | Özel bir fikri herkese açar (bkz. §6). |
 
 Bir fikre ilk yazımda, değişmeyecek bir kimlik verilir:
@@ -56,13 +56,15 @@ Bir fikre ilk yazımda, değişmeyecek bir kimlik verilir:
 fikir_kimliği = SHA-256("FKM-FIKIR-1" ‖ işlem_kimliği ‖ çıktı_sırası)
 ```
 
+**Değişmezlik: bir fikir bir kez yazılır, kalır.** Yazılmış içerik değiştirilemez ve yeni sürümle üzerine yazılamaz. Bir fikri düzeltmek ya da genişletmek isteyen, yeni bir fikir yazar ve eskisine başvurur (`refs`); iki kaydın zamanı ayrı ayrı korunur. Bunun nedeni basittir: okuyucunun, alıcının ve bir ihtilafta kayda bakanın "bu hangi sürüm?" sorusunu sormaması gerekir. Bir kayıtta yalnızca sahip ve (PRIVATE için) açıklanmışlık durumu değişebilir; içerik değişmez.
+
 **Fikir korunumu:** girdilerdeki her fikir, çıktılarda tam olarak bir yerde devam etmek zorundadır. Bir fikir yok edilemez, ikiye bölünemez, aynı kimlik ikinci kez yaratılamaz. Böylece fikrin sahibi her an tek ve tartışmasızdır: onu taşıyan çıktının sahibi.
 
 **Sınırlar.** Bir fikir, en çok üç parçadan oluşur: düz metin ≤ **10 KiB** (UTF-8; sıkı yazılmış tam bir A4 sayfası), ses ≤ **1 MiB** (yaklaşık bir dakikalık kaliteli ses) ve görüntü alanı ≤ **12 MiB** (tek bir görüntü ya da yaklaşık bir dakikalık 1080p klip); açık not ≤ 512 bayt. Metin boş bırakılamaz, görüntü ve ses bırakılabilir. Bu sınırlar bilinçlidir: bir fikrin anlık ifadesini (söz, ses ve görüntü) taşır. Daha büyük çalışmalar (bir kitap, bir kaynak kod ağacı, uzun metrajlı bir film) kendi yerinde durur; defterde onların **özeti ve tanıtım sayfası** yazılır.
 
 **Başvurular.** Bir fikir, zincirde zaten var olan en çok 16 başka fikre **başvurabilir** (`refs`). Böylece fikirler birleşir: bir film, bir dizi, bir kısa film, bir portre, bir ticari fikir; kendisi birçok fikrin bileşimi olabilir. Başvurulan fikrin sahibi olmak gerekmez; başvuru bir bağdır, sahiplik vermez. Yinelenen, kendine ya da zincirde olmayan bir fikre başvuru geçersizdir.
 
-**Sayaç.** Her fikrin zincirde tutulan bir **sayacı** vardır: fikir yeni yazıldığında 0'dır; her devirde, güncellemede ve açıklamada kural gereği bir artar. Sayacı kimse elle değiştiremez. (Fikrin görüntülenmesi ya da dinlenmesi zincire yazılmaz; bunlar defterin bilemediği olaylardır.)
+**Sayaç.** Her fikrin zincirde tutulan bir **sayacı** vardır: fikir yeni yazıldığında 0'dır; her devirde ve açıklamada kural gereği bir artar (blok 140'tan önce yazılmış güncellemeler de sayacı artırmıştır). Sayacı kimse elle değiştiremez. (Fikrin görüntülenmesi ya da dinlenmesi zincire yazılmaz; bunlar defterin bilemediği olaylardır.)
 
 Görüntü alanı, cüzdan düzeyinde tek bir görüntü yerine **yaklaşık bir dakikalık bir klip** (WebM; AV1/VP9) de taşıyabilir. 1080p bir dakika, AV1 ile yaklaşık 11 MB tutar. Böylece bir fikir **metin, görüntü (ya da kare dizisi) ve ses** olarak, bir insanın dünyayı algıladığı biçime yakın bir bütünlükte yazılabilir. Zincir görüntünün, klibin ve sesin ne olduğuna bakmaz, yalnızca uzunluklarını sınırlar. **Ses**: cüzdan düzeyinde Ogg kabındaki **Opus** (açık bir standart, RFC 6716) ve en ilkel biçim olarak **WAV** kabul edilir. Biçim ve çözünürlük önerisi (1080p, WebP/AV1, üstveri temizlenmiş) cüzdana aittir; bu sayede defterin bir görüntü çözücü kütüphanenin güvenlik açıklarından etkilenmesi önlenir. Tam medyalı tipik bir fikir yaklaşık 12 MB tutar.
 
@@ -239,7 +241,7 @@ Bu bölüm, yukarıda anlatılan protokolün özelliklerini **kanıtlar**. Kanı
 
 *Not.* Bu teorem, girdisiz bir mint işleminin, sahipliği el değiştirdikten sonra bile yeniden oynatılıp geri alınamayacağını söyler (kodda bunu sınayan bir test vardır).
 
-**Teorem 3 (sayaç).** Bir fikrin sayacı, o fikir üzerinde zincirde gerçekleşmiş KEEP, UPDATE ve REVEAL olaylarının sayısına eşittir; NEW'de 0'dır ve hiçbir geçişte azalmaz. Sayaç, zincirin belirleyici bir işlevidir; kimse onu elle değiştiremez.
+**Teorem 3 (sayaç).** Bir fikrin sayacı, o fikir üzerinde zincirde gerçekleşmiş KEEP ve REVEAL olaylarının (ve blok 140'tan önceki UPDATE'lerin) sayısına eşittir; NEW'de 0'dır ve hiçbir geçişte azalmaz. Sayaç, zincirin belirleyici bir işlevidir; kimse onu elle değiştiremez.
 
 *İspat.* Sayaç yalnızca `Uygula` içinde, fikri taşıyan çıktının her harcanışında `bump` ile bir artırılır; başka yazma yolu yoktur. `σₙ` yalnızca blok dizisinin işlevi olduğundan (Tanım 2) sayaç da öyledir. ∎
 
@@ -488,6 +490,7 @@ Bu bir başlangıçtır: fikrimdir'deki bitler, bir insanın bir fikri ifade edi
 | Blok gövdesi | ≤ 16 MiB |
 | Madenci ödülü | 47.500 HAYAL, her 210.000 blokta yarılanır; üst sınır 21 milyar HAYAL; %5 kurucu payı genesis'te kilitli (dört dilim, yaklaşık yılda bir açılır) |
 | Coinbase olgunlaşma | 100 blok |
+| Değişmezlik | UPDATE blok 140'tan itibaren geçersiz: bir fikir bir kez yazılır, kalır |
 | Fikir | metin ≤ 10 KiB UTF-8; açık not ≤ 512 bayt; görüntü/klip ≤ 12 MiB; ses ≤ 1 MiB; ≤ 16 başvuru; sayaç uint64 |
 | İşlem | ≤ 12 MiB + 1 MiB + 96 KiB; ≤ 128 girdi; ≤ 64 çıktı |
 | Spam kuralı | ≤ 64 KiB: hashcash (20–24 bit) **veya** ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret |

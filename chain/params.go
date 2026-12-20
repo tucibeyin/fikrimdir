@@ -69,6 +69,11 @@ func Subsidy(height uint32) uint64 {
 // bloklar v1 kuralıyla doğrulanır; böylece mevcut zincir geçerli kalır. Tüm düğümler bu yükseklikten önce güncellenmelidir.
 const MainnetStallFixHeight = 85
 
+// MainnetUpdateOffHeight, UPDATE kaydının kapandığı ilk yüksekliktir ("bir kez yazılır, kalır"). Bu yükseklikten önceki
+// bloklar UPDATE içerebilir ve geçerli kalır; bu yükseklikten itibaren UPDATE içeren işlem geçersizdir. Tüm düğümler bu
+// yükseklikten önce güncellenmelidir.
+const MainnetUpdateOffHeight = 140
+
 // Ağ parametreleri (spec §6.1).
 const (
 	BlockTargetSeconds = 600

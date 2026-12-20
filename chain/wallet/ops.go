@@ -296,16 +296,6 @@ func (w *Wallet) fikirTx(c Coin, out chain.Output) (*chain.Tx, error) {
 	return w.build(ins, []chain.Output{out}, c.Key)
 }
 
-// Update, yeni sürüm içeriği yazar (mod seçilebilir).
-func (w *Wallet) Update(c Coin, private bool, note, text string, image, audio []byte, refs []chain.Hash) (*chain.Tx, error) {
-	id := hexHash(c.Fikir.ID)
-	rec, err := newRecord(chain.RecUpdate, id, w.Pub(c.Key), private, note, text, image, audio, refs)
-	if err != nil {
-		return nil, err
-	}
-	return w.fikirTx(c, chain.Output{Owner: w.Pub(c.Key), Rec: rec})
-}
-
 // secretKey, güncel sahibin K anahtarını (PRIVATE) çıktıdaki sarılı anahtardan açar.
 func (w *Wallet) secretKey(c Coin) ([32]byte, error) {
 	var k [32]byte

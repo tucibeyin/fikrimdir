@@ -211,6 +211,7 @@ type Params struct {
 	GenesisBTCHash   Hash
 	Founder          [32]byte // kurucu payının sahibi (sıfır: pay yok); genesis özetine girer
 	StallFixHeight   uint32   // durma kuralı v2'nin başladığı yükseklik (genesis özetine girmez; 0: baştan v2)
+	UpdateOffHeight  uint32   // UPDATE kaydının kapandığı ilk yükseklik (genesis özetine girmez; 0: UPDATE hiç kapanmaz)
 }
 
 // stallFixed, bu yükseklikteki blokta durma kuralının düzeltilmiş (v2) halinin geçerli olup olmadığını söyler.
@@ -292,7 +293,8 @@ func (p *Params) StallBits(expected uint32, interval, parentTime, t uint64) uint
 func MainnetParams() (*Params, bool) {
 	t := new(big.Int).Div(two256, big.NewInt(mainnetHashesPerBlock))
 	p := &Params{Magic: [4]byte{'F', 'K', 'M', 'D'}, GenesisBits: BigToCompact(t), GenesisTime: mainnetGenesisTime,
-		GenesisMessage: mainnetGenesisMessage, GenesisBTCHeight: mainnetBTCHeight, StallFixHeight: MainnetStallFixHeight}
+		GenesisMessage: mainnetGenesisMessage, GenesisBTCHeight: mainnetBTCHeight, StallFixHeight: MainnetStallFixHeight,
+		UpdateOffHeight: MainnetUpdateOffHeight}
 	if mainnetBTCHash != "" {
 		b, err := hex.DecodeString(mainnetBTCHash)
 		if err != nil || len(b) != 32 {

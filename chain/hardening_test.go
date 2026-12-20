@@ -1,6 +1,7 @@
 package chain
 
 import (
+	"crypto/ed25519"
 	"errors"
 	"strings"
 	"testing"
@@ -134,5 +135,52 @@ func TestValidMinerMsg(t *testing.T) {
 	}
 	if err := ValidMinerMsg([]byte{0xff, 0xfe}); err == nil {
 		t.Fatal("geçersiz UTF-8 reddedilmeli")
+	}
+}
+
+// UPDATE, NoUpdateFrom yüksekliğinden itibaren kapalıdır ("bir kez yazılır, kalır"); öncesinde geçerlidir ve
+// geçmiş bloklar geçerli kalır.
+func TestUpdateClosedFromHeight(t *testing.T) {
+	A := keyOf(70)
+	st, coins := fundedState(t, A)
+	mint := spend(t, coins[:1], []ed25519.PrivateKey{A}, []Output{{Owner: pubOf(A), Rec: recPublic("v1", "")}}, pubOf(A))
+	if _, _, err := st.ApplyTx(mint); err != nil {
+		t.Fatal(err)
+	}
+	iid := DeriveFikirID(mint.ID(), 0)
+	st.NoUpdateFrom = st.Height + 2
+	update := func(text string) *Tx {
+		f, _ := st.Fikir(iid)
+		var c Owned
+		for _, o := range st.OwnedBy(pubOf(A)) {
+			if !o.HasFikir && o.Value > 1000 {
+				c = o
+				break
+			}
+		}
+		r := recPublic(text, "")
+		r.Kind, r.FikirID = RecUpdate, iid
+		return spend(t, []Owned{f, c}, []ed25519.PrivateKey{A, A}, []Output{{Owner: pubOf(A), Rec: r}}, pubOf(A))
+	}
+	st.Height = st.NoUpdateFrom - 1
+	if _, _, err := st.ApplyTx(update("v2")); err != nil {
+		t.Fatal("kapanıştan önce UPDATE geçerli olmalı:", err)
+	}
+	st.Height = st.NoUpdateFrom
+	_, _, err := st.ApplyTx(update("v3"))
+	if err == nil || !strings.Contains(err.Error(), "UPDATE kapalı") {
+		t.Fatalf("kapanış yüksekliğinde UPDATE reddedilmeli, hata: %v", err)
+	}
+	if f, _ := st.Fikir(iid); f.Fikir.ContentHash != SHA256([]byte("v2")) {
+		t.Fatal("reddedilen UPDATE içeriği değiştirdi")
+	}
+	// parametre zincire aktarılır; 0 = kapatma yok
+	p := TestParams()
+	p.UpdateOffHeight = 7
+	if New(p).state.NoUpdateFrom != 7 || New(TestParams()).state.NoUpdateFrom != 0 {
+		t.Fatal("UpdateOffHeight durumu aktarılmadı")
+	}
+	if mp, _ := MainnetParams(); mp.UpdateOffHeight != MainnetUpdateOffHeight {
+		t.Fatal("mainnet UpdateOffHeight tanımlı değil")
 	}
 }

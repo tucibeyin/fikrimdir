@@ -54,6 +54,7 @@ func New(p *Params) *Chain {
 	g := p.Genesis()
 	gn := &cnode{h: g.Header, b: g, id: g.Header.ID(), height: 0, work: big.NewInt(0), base: g.Header.Bits}
 	st := NewState()
+	st.NoUpdateFrom = p.UpdateOffHeight
 	st.applyGenesis(p)
 	return &Chain{P: p, Now: time.Now, nodes: map[Hash]*cnode{gn.id: gn}, main: []*cnode{gn}, tip: gn,
 		state: st, Content: memContent{}}

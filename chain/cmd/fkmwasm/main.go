@@ -222,29 +222,6 @@ func main() {
 			}
 			return nil, err
 		}),
-		// update(fikirId, optsJSON, image?)
-		"update": call(func(a []js.Value) (any, error) {
-			w, err := need()
-			if err != nil {
-				return nil, err
-			}
-			id, err := fikirID(a[0].String())
-			if err != nil {
-				return nil, err
-			}
-			o, err := parseOpts(a[1].String())
-			if err != nil {
-				return nil, err
-			}
-			if err := setFee(o.Fee); err != nil {
-				return nil, err
-			}
-			c, err := w.FindFikir(id)
-			if err != nil {
-				return nil, err
-			}
-			return submit(w.Update(c, o.Private, o.Note, o.Text, bytesArg(a[2]), bytesArg(a[3]), o.refs()))
-		}),
 		// transfer(fikirId, address, fee)
 		"transfer": call(func(a []js.Value) (any, error) {
 			w, err := need()
