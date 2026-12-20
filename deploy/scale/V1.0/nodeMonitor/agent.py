@@ -7,7 +7,9 @@ Yalnız standart kütüphane. Ayarlar ortamdan (/etc/fikrimdir-agent/env):
   FKM_POLL_S    varsayılan 60
   FKM_STALL_S   varsayılan 10800 (3 saat: blok gelmezse uyarı)
   FKM_STATE     varsayılan /var/lib/fikrimdir-agent/state.json
+  FKM_METRICS_HOST / FKM_METRICS_PORT   varsayılan 127.0.0.1 / 9477 (Prometheus /metrics; yalnız yerel)
 
+Metrikler (/metrics): zincir yüksekliği, fikir/UTXO/mempool/eş sayısı, son blok yaşı, durma bayrağı, olay sayaçları.
 Bildirimler: blok durması/düzelmesi, API erişilemezliği, eş yokluğu, zincire giren
 transfer, yeni fikir/güncelleme/açma/devir, ilk kez görünen adres.
 """
@@ -18,6 +20,8 @@ import time
 import urllib.parse
 import urllib.request
 
+from metrics import Metrics, serve
+
 API = os.environ.get("FKM_API", "https://fikrimdir.com/api/v1").rstrip("/")
 TOKEN = os.environ.get("FKM_TG_BOT_TOKEN", "")
 CHAT = os.environ.get("FKM_TG_CHAT_ID", "")
@@ -25,7 +29,12 @@ POLL = int(os.environ.get("FKM_POLL_S", "60"))
 STALL = int(os.environ.get("FKM_STALL_S", "10800"))
 STATE = os.environ.get("FKM_STATE", "/var/lib/fikrimdir-agent/state.json")
 COIN = 10**8
+METRICS_HOST = os.environ.get("FKM_METRICS_HOST", "127.0.0.1")
+METRICS_PORT = int(os.environ.get("FKM_METRICS_PORT", "9477"))
 KIND = {1: "🆕 yeni fikir", 2: "🔁 fikir devri/devamı", 3: "✏️ fikir güncellendi", 4: "🔓 fikir açıldı"}
+KIND_NAME = {1: "new_fikir", 2: "keep", 3: "update", 4: "reveal"}   # metrik etiketi
+EVENT_KINDS = [*KIND_NAME.values(), "transfer", "new_address"]
+M = Metrics()
 CATCHUP_MAX = 500  # bundan fazla geride kalırsak sessizce atla
 
 
@@ -47,6 +56,7 @@ def send(text):
             return r.status == 200
     except Exception as e:  # token sızmasın: yalnız tür
         log(f"telegram gönderilemedi: {type(e).__name__}")
+        M.inc("fikrimdir_telegram_send_failures_total")
         return False
 
 
@@ -73,9 +83,10 @@ def hayal(v):
     return f"{v / COIN:,.2f}".replace(",", ".")  # 47.500,00 değil: yalın gösterim
 
 
-def block_events(b, owners):
-    """Bloktaki olayları metne çevirir; görülen adresleri owners'a ekler."""
+def block_events(b, owners, counts=None):
+    """Bloktaki olayları metne çevirir; görülen adresleri owners'a ekler. counts verilirse tür sayacını artırır."""
     lines = []
+    count = (lambda kind, n=1: counts.__setitem__(kind, counts.get(kind, 0) + n)) if counts is not None else (lambda *_: None)
     for tx in b["txs"]:
         new_owners, plain = [], []
         for o in tx["outputs"]:
@@ -89,22 +100,67 @@ def block_events(b, owners):
                 mode = str(o.get("mode") or "").upper()
                 fid = o.get("fikir_id") or ""
                 lines.append(f"{KIND[o['record']]} {mode}\n  fikir {fid[:10]}…  sahip {short(o['owner'])}")
+                count(KIND_NAME[o["record"]])
             else:
                 plain.append(o)
         if plain:
             tot = sum(o["value"] for o in plain)
             lines.append(f"💸 transfer: {hayal(tot)} HAYAL, {len(plain)} çıktı\n  " +
                          "\n  ".join(f"{hayal(o['value'])} → {short(o['owner'])}" for o in plain[:5]))
+            count("transfer")
         for a in new_owners:
             lines.append(f"👤 ilk kez görünen adres {short(a)}")
+            count("new_address")
     return lines
+
+
+def describe_metrics():
+    for name, kind, text in [
+        ("fikrimdir_api_up", "gauge", "Genel API erişilebilir mi (1/0)"),
+        ("fikrimdir_chain_height", "gauge", "Zincir yüksekliği"),
+        ("fikrimdir_fikir_count", "gauge", "Zincirdeki fikir sayısı"),
+        ("fikrimdir_utxo_count", "gauge", "UTXO sayısı"),
+        ("fikrimdir_mempool_txs", "gauge", "Mempool'daki işlem sayısı"),
+        ("fikrimdir_peers", "gauge", "Genel API'nin düğümünün (nodeDE) eş sayısı"),
+        ("fikrimdir_last_block_age_seconds", "gauge", "Son bloğun yaşı (saniye)"),
+        ("fikrimdir_chain_stalled", "gauge", "Zincir durma eşiğini aştı mı (1/0)"),
+        ("fikrimdir_known_addresses", "gauge", "Görülen farklı adres sayısı"),
+        ("fikrimdir_events_total", "counter", "Ajan başladığından beri bloklarda görülen olaylar (tür etiketli)"),
+        ("fikrimdir_telegram_send_failures_total", "counter", "Telegram gönderim hataları"),
+        ("fikrimdir_agent_last_poll_timestamp_seconds", "gauge", "Ajanın son döngü zamanı (unix)"),
+    ]:
+        M.describe(name, kind, text)
+    for kind in EVENT_KINDS:
+        M.inc("fikrimdir_events_total", 0, kind=kind)  # 0'dan başlat: increase()/rate() ilk olayı da görsün
+
+
+def tip_time(st, h):
+    """Tepe bloğunun zamanı; yükseklik değişince bir kez okunur."""
+    if st.get("tip_height") != h:
+        st["tip_time"] = get(f"/blocks/{h}")["time"]
+        st["tip_height"] = h
+    return st["tip_time"]
+
+
+def publish_status(st, s, now):
+    M.set("fikrimdir_api_up", 1)
+    M.set("fikrimdir_chain_height", s["height"])
+    M.set("fikrimdir_fikir_count", s.get("fikirler", 0))
+    M.set("fikrimdir_utxo_count", s.get("utxos", 0))
+    M.set("fikrimdir_mempool_txs", s.get("mempool", 0))
+    M.set("fikrimdir_peers", s.get("peers", 0))
+    M.set("fikrimdir_last_block_age_seconds", max(0, now - tip_time(st, s["height"])))
+    M.set("fikrimdir_chain_stalled", 1 if st.get("stalled") else 0)
+    M.set("fikrimdir_known_addresses", len(st["owners"]))
 
 
 def step(st):
     now = int(time.time())
+    M.set("fikrimdir_agent_last_poll_timestamp_seconds", now)
     try:
         s = get("/chain/status")
     except Exception as e:
+        M.set("fikrimdir_api_up", 0)
         st["fails"] = st.get("fails", 0) + 1
         if st["fails"] >= 3 and not st.get("api_down"):
             if send(f"🔴 fikrimdir API erişilemiyor ({st['fails']} deneme): {type(e).__name__}"):
@@ -123,6 +179,7 @@ def step(st):
     elif h < prev:
         send(f"⚠️ Zincir yüksekliği GERİ gitti: {prev} → {h} (reorg ya da arşiv sıfırlama).")
         st["height"] = h
+        publish_status(st, s, now)
         return
     elif now - st["last_change"] > STALL and not st.get("stalled"):
         mins = (now - st["last_change"]) // 60
@@ -143,14 +200,18 @@ def step(st):
         seen = h  # çok geride: sessiz atla
     while seen < h:
         b = get(f"/blocks/{seen + 1}")
-        lines = block_events(b, owners)
+        counts = {}
+        lines = block_events(b, owners, counts)
         if lines and not send(f"⛓ blok {b['height']}\n" + "\n".join(lines)):
             break  # gönderilemedi: bu blokta dur, sonraki turda tekrar dene
         seen += 1
+        for kind, n in counts.items():
+            M.inc("fikrimdir_events_total", n, kind=kind)
         st["owners"] = sorted(owners)
         st["height"] = seen
         save(st)
     st["owners"] = sorted(owners)
+    publish_status(st, s, now)
 
 
 def main():
@@ -165,7 +226,9 @@ def main():
         st = {"height": s["height"], "last_change": int(time.time()), "owners": sorted(owners)}
         save(st)
         send(f"✅ fikrimdir-agent başladı. Yükseklik {s['height']}, bilinen adres {len(owners)}.")
-    log(f"başladı: yükseklik {st['height']}")
+    describe_metrics()
+    serve(M, METRICS_HOST, METRICS_PORT)
+    log(f"başladı: yükseklik {st['height']}, metrikler {METRICS_HOST}:{METRICS_PORT}")
     while True:
         try:
             step(st)

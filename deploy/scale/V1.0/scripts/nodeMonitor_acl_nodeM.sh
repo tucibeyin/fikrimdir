@@ -3,7 +3,7 @@
 # Kullanım (nodeMonitor'de): sudo bash ~/nodeMonitor_acl_nodeM.sh
 # 1) ufw: wg0'da 10.10.0.110'dan YALNIZ 3100/tcp (Loki push) izinli, geri kalan HER ŞEY reddedilir. Kurallar mevcut
 #    blanket "10.10.0.0/24 ALLOW" kuralından ÖNCE eklenir (node2'deki "özel allow, sonra deny" kalıbı). Yalnız EKLER.
-# 2) /opt/fikrimdir-agent/prometheus.d/fikrimdir.yml: fikrimdir Prometheus hedefleri (include satırını kullanıcı/ajan prometheus.yml'e ekler).
+# (Prometheus hedef dosyası bu betikle YAZILMAZ: nodeMonitor/install.sh kurar.)
 # Her adım: ön/son probe (10.10.0.99:3100) ve nodeM erişimi (22, 9100); başarısızsa eklenen kurallar geri alınır.
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "root olmalı (sudo)"; exit 1; }
@@ -24,15 +24,6 @@ else
     exit 1
   fi
 fi
-install -d -m 755 /opt/fikrimdir-agent/prometheus.d
-cat > /opt/fikrimdir-agent/prometheus.d/fikrimdir.yml <<'YML'
-# fikrimdir Prometheus hedefleri (include: teqlif prometheus.yml'deki scrape_config_files). nodeDE/node102/nodeD zaten teqlif dosyasında.
-scrape_configs:
-  - job_name: 'nodeM'
-    static_configs:
-      - targets: ['10.10.0.110:9100']
-        labels: { node: nodeM, role: miner-seed }
-YML
-chmod 644 /opt/fikrimdir-agent/prometheus.d/fikrimdir.yml
+# Prometheus hedefleri artık repodaki nodeMonitor/prometheus.d/fikrimdir.yml'den, nodeMonitor/install.sh ile kurulur (tek kaynak).
 echo "SON: probe $(probe && echo ok || echo FAIL); nodeM 22+9100 $(nm_ok && echo ok || echo FAIL)"
 ufw status numbered | sed -n '1,9p'

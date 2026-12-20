@@ -1,0 +1,119 @@
+"""Çevrimdışı birim testleri (ağ ve Telegram yok). Çalıştırma: python3 -m unittest -v test_agent  (nodeMonitor/ içinde)."""
+import os
+import unittest
+import urllib.request
+
+os.environ.update(FKM_TG_BOT_TOKEN="x", FKM_TG_CHAT_ID="1")
+import agent  # noqa: E402
+from metrics import Metrics, serve  # noqa: E402
+
+FOUNDER = "a" * 64
+USER = "b" * 64
+OTHER = "c" * 64
+FID = "d" * 64
+
+
+def out(owner, value=0, record=0, mode=None, fikir_id=None):
+    return {"owner": owner, "value": value, "record": record, "mode": mode, "fikir_id": fikir_id}
+
+
+def block(height, *txs):
+    return {"height": height, "time": 1000 + height, "txs": list(txs)}
+
+
+COINBASE = {"coinbase": True, "outputs": [out(FOUNDER, 47500)]}
+
+
+class MetricsTest(unittest.TestCase):
+    def test_render_and_labels(self):
+        m = Metrics()
+        m.describe("x_total", "counter", "yardım")
+        m.inc("x_total", 0, kind="a")
+        m.inc("x_total", 2, kind="a")
+        m.set("x_total", 7, kind='b"q')
+        text = m.render()
+        self.assertIn("# TYPE x_total counter", text)
+        self.assertIn('x_total{kind="a"} 2', text)
+        self.assertIn('x_total{kind="b\\"q"} 7', text)
+
+    def test_http_endpoint(self):
+        m = Metrics()
+        m.describe("g", "gauge", "h")
+        m.set("g", 5)
+        srv = serve(m, "127.0.0.1", 0)
+        try:
+            port = srv.server_address[1]
+            body = urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics", timeout=5).read().decode()
+            self.assertIn("g 5", body)
+            with self.assertRaises(Exception):
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/baska", timeout=5)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+class BlockEventsTest(unittest.TestCase):
+    def test_classification_and_counts(self):
+        owners = {FOUNDER}
+        b = block(
+            5, COINBASE,
+            {"coinbase": False, "outputs": [out(USER, record=1, mode="public", fikir_id=FID)]},        # yeni fikir + yeni adres
+            {"coinbase": False, "outputs": [out(OTHER, 100), out(FOUNDER, 50)]},                       # transfer + yeni adres
+            {"coinbase": False, "outputs": [out(FOUNDER, record=3, fikir_id=FID)]},                    # güncelleme
+        )
+        counts = {}
+        lines = agent.block_events(b, owners, counts)
+        self.assertEqual(counts, {"new_fikir": 1, "new_address": 2, "transfer": 1, "update": 1})
+        self.assertEqual(len(lines), 5)
+        self.assertEqual(owners, {FOUNDER, USER, OTHER})
+
+    def test_coinbase_is_silent_and_counts_optional(self):
+        self.assertEqual(agent.block_events(block(1, COINBASE), set()), [])
+
+
+class StepTest(unittest.TestCase):
+    def setUp(self):
+        self.sent = []
+        self._get, self._send, self._save = agent.get, agent.send, agent.save
+        agent.send = lambda t: self.sent.append(t) or True
+        agent.save = lambda st: None
+        agent.M = Metrics()
+        agent.describe_metrics()
+
+    def tearDown(self):
+        agent.get, agent.send, agent.save = self._get, self._send, self._save
+
+    def fake_api(self, height, blocks):
+        status = {"height": height, "fikirler": 2, "utxos": 40, "mempool": 1, "peers": 2}
+
+        def get(path):
+            if path == "/chain/status":
+                return status
+            return blocks[int(path.rsplit("/", 1)[1])]
+        agent.get = get
+
+    def test_new_block_updates_metrics_and_notifies(self):
+        blocks = {3: block(3, COINBASE), 4: block(4, COINBASE,
+                  {"coinbase": False, "outputs": [out(USER, record=1, mode="public", fikir_id=FID)]})}
+        self.fake_api(4, blocks)
+        st = {"height": 3, "last_change": 0, "owners": [FOUNDER]}
+        agent.step(st)
+        self.assertEqual(st["height"], 4)
+        self.assertEqual(len(self.sent), 1)
+        text = agent.M.render()
+        for expect in ('fikrimdir_chain_height 4', 'fikrimdir_fikir_count 2', 'fikrimdir_api_up 1',
+                       'fikrimdir_events_total{kind="new_fikir"} 1', 'fikrimdir_events_total{kind="transfer"} 0',
+                       'fikrimdir_known_addresses 2', 'fikrimdir_chain_stalled 0'):
+            self.assertIn(expect, text)
+
+    def test_api_down_sets_gauge(self):
+        def boom(path):
+            raise OSError("kapali")
+        agent.get = boom
+        st = {"height": 3, "last_change": 0, "owners": []}
+        agent.step(st)
+        self.assertIn("fikrimdir_api_up 0", agent.M.render())
+
+
+if __name__ == "__main__":
+    unittest.main()
