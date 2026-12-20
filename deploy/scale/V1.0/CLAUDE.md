@@ -2,9 +2,9 @@
 
 fikrimdir.com, kullanıcıların fikirlerini paylaştığı ve fikir metninin **özel bir defterde (zincirde) zaman damgalı yazıldığı**, sahibinin cüzdan dosyasında durduğu, imzayla güncellenip devredilebildiği platformdur. Görsel zincirde hash olarak yer alır.
 Kullanıcı bize metin ve medya URL'leri besler, medya kendi yerinde kalır. Fikir başına 1 görsel biz saklarız.
-Stack: **FastAPI/Python 3.13**, **PostgreSQL 17**, **Redis 8**, **nginx**, **restic**.
+Stack: **Go** (zincir `chain/`, `fkmd`, `fkm`, WASM cüzdan), **FastAPI/Python 3.13**, **PostgreSQL 17**, **Redis 8**, **nginx**, **restic**.
 
-> Durum: **tasarım aşaması (V1.0 taslak).** Canlıda yalnızca statik landing çalışır. Bu dizindeki `01_architecture.md` hedef mimariyi ve doğrulanmış mevcut durumu içerir, işaretleri: ✅ mevcut · 🔲 planlanan · ❓ onay bekleyen.
+> Durum: **mainnet canlıda** (zincir, API, site, izleme, yedek çalışıyor; ayrıntı en altta "Durum ve Devam Rehberi"). `01_architecture.md` hedef mimariyi ve doğrulanmış mevcut durumu içerir, işaretleri: ✅ mevcut · 🔲 planlanan · ❓ onay bekleyen.
 
 ---
 
@@ -142,6 +142,11 @@ Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_a
 
 ---
 
+10. **Konsensüs değişikliği usulü (sert çatal):** kural değişikliği `Params` içindeki bir **aktivasyon yüksekliği** ile yapılır (örn. `StallFixHeight`; mainnet değeri `params.go`'daki `MainnetStallFixHeight`, `mainnet.go`'ya dokunulmaz); aktivasyondan önceki bloklar eski kuralla doğrulanır, böylece mevcut zincir geçerli kalır. Her değişiklik: spec (`01_architecture.md` §6 + sertleştirme tablosu), test vektörü (eski ve yeni kural ayrı test), `go test ./... -race` (nodeD), tüm düğümlere aktivasyondan ÖNCE dağıtım. Şu an dış katılımcı yoktur (kullanıcı doğruladı: düğümlerde yalnız kendi 4 düğümümüz bağlı); dış katılımcı çıkarsa çatallar önceden duyurulur.
+11. **Düğüm ve depo ilkeleri (2026-12-20 incelemesi):** kalıcı depoya yalnız blok uygulaması yazar (kuru çalıştırmalar `overlayContent` kullanır, blok içeriği tek toplu yazım); depo hatası `ErrStorage`'dır ve bloğu GEÇERSİZ yapmaz; eş cezası yalnız nesnel geçersiz veriye verilir (`benignReject`: yerel saat/disk/yarış/dolu havuz ceza almaz); ebeveyni bilinmeyen blok önce `CheckOrphan` (PoW ve hedef tabanı) sonra sınırlı tampona girer; kanıt doğrulaması ağ parametresi ister (hedef tabanı); cüzdan para seçerken `Coin.SpendableAt` (kilit + olgunluk) kullanır.
+
+**Kod haritası (`chain/`, Go):** `params.go` sabitler, `block.go` başlık/blok/PoW/`Params`, `chain.go` zincir (doğrulama, reorg, `requiredBits`), `state.go` UTXO/fikir durumu ve `ContentStore`, `tx.go` işlem, `crypto.go`, `proof.go`/`bundle.go` kanıt, `node/` (`node.go` düğüm, `p2p.go` ağ, `mempool.go`, `store.go` bbolt, `rpc.go` yerel JSON RPC), `wallet/` (istemci, işlemler, takas), `cmd/fkmd` düğüm, `cmd/fkm` CLI, `cmd/fkmwasm` tarayıcı cüzdanı. Test: `*_test.go` (ağ gerektirmez, `TestParams`).
+
 ## Görsel Kuralları
 
 Fikir başına en çok 1 görsel (veya ≈1 dk WebM klip, aynı alan) ve 1 ses, işlemin içinde. Konsensüs yalnızca uzunluğa bakar (görsel/klip ≤ 12 MiB, ses ≤ 1 MiB). Ses cüzdanda Ogg/Opus veya WAV olmalıdır; tarayıcı sesi otomatik çalmaz. **Dönüştürme istemcide yapılır:** 1080p WebP önerilir (tipik 100–400 KB), EXIF silinir. Kullanıcının verdiği URL'yi çeken kod SSRF'e karşı kısıtlıdır (yalnız http/https, özel ve WG aralıkları engelli, boyut, süre ve yönlendirme limiti).
@@ -160,8 +165,12 @@ Doküman ve commit mesajları **Türkçe**dir. Commit biçimi mevcut geçmiştek
 
 **2026-12-20 eklemeleri:** (1) **fikrimdir-agent** nodeMonitor'de (`nodeMonitor/`): genel API'yi 60 sn'de bir okur, Telegram `@fikrimdir_bot`'a bildirir (blok 3 saat gelmezse, API/eş sorunu, transfer, yeni fikir/güncelleme/açma, ilk kez görünen adres); gerçek olayla doğrulandı. (2) **nodeM** dış VPS: ikinci madenci (`CPUQuota=200%`) ve ikinci halka açık seed `62.105.221.41:7717`; WG yalnız nodeMonitor'e tek yönlü (§18.4 `01_architecture.md`); crowdsec, node_exporter, root/parola ssh kapalı; kod `/www/fikrimdir`. (3) Genel API: `GET /api/v1/fikirler/{id}/text` (PUBLIC düz metin), ses/görsel adresleri tarayıcıda doğrudan oynar. (4) İlk harici hesap (`FKM_USER1_*`) runik metinli PUBLIC fikir yazdı (blok 35). (5) Kurucu fikir sesli, takma ad **Fully** (Fuli değişikliği reddedildi, zincir sıfırlanmadı). Dış katılım: `fkmd -net mainnet -data <dizin> -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717` (madenci için `-mine -miner <fkm1…>`).
 
+**2026-12-20 (akşam):** toplu kod incelemesi (9 bulgu) düzeltildi ve dağıtıldı (commit `654acfd`); **sert çatal blok 250'de** (durma kuralı v2, spec §6 ve ek tablo). Merkezi makine botu `nodemonitor-hub` (17 makine, `@node_nodeMonitor_bot`), fikrimdir'e özel izleme yığını, `nodeM/` ve `nodeD/` klasör düzeni. Mevcut fkmd: sha256 `319898e7…` (dört düğümde aynı).
+
 **Açık işler:** uyarlanabilir blok sınırı (hard fork; talep doğunca), PG/Redis için gerçek kullanım, gezginde sayaç ve arama, whitepaper eksik bölümleri. İlk HAYAL transferi testi (ödüller 100 blok olgunlaşınca), Grafana'da fikrimdir panosu (isteğe bağlı). **Kurucu cüzdanın 24 kelimesi çevrimdışı yedeklenmelidir** (yerel `secrets.env`, `FKM_WALLET_*`).
 
 **Derleme kuralı (kullanıcı kararı):** TÜM derlemeler (fkmd, fkm, WASM, testler) nodeD'de yapılır ve oradan dağıtılır; yerelde yalnız kod yazılır. Yerel `fkm` CLI nodeD'de `GOOS=darwin GOARCH=arm64` ile derlenip `~/.fkm/bin/fkm` olarak indirilir (özet doğrulamalı). fkmd ikilisi nodeD'den ilgili düğüme (sha256 doğrulamalı) kurulur.
 
 **Sık komutlar:** testler yalnız nodeD'de (`~/chain-dev`, `go test ./... -race`, ≈5 dk); WASM: `scripts/build_wasm.sh --apply`; site/API: `scripts/setup_api_nodeDE.sh --apply`; fkmd ikilisi nodeD'de derlenip ssh borusuyla her node'a (`sha256` doğrulamalı) kurulur, önce seed'ler, sonra madenci. Yerel CLI: nodeD'de `GOOS=darwin GOARCH=arm64 go build ./cmd/fkm`, `FKM_PASSPHRASE` ortam değişkeni, `-rpc https://fikrimdir.com/api/rpc`.
+
+**fkmd dağıtım adımları (sırayla, her düğümde):** nodeD'de `cd ~/chain-dev/chain && go build -trimpath -o ~/chain-dev/bin/fkmd ./cmd/fkmd` (kaynak: yerelden `tar --no-xattrs --exclude=testdata -cf - chain | ssh nodeD 'cd ~/chain-dev && tar -xf -'`, önce `._*` sil); düğüm başına: önce/sonra `10.10.0.99:3100` probu, ikili `ssh nodeD 'cat ~/chain-dev/bin/fkmd' | ssh <node> 'sudo tee /usr/local/bin/fkmd.new'`, sha256 doğrula, `.prev` yedeği, `mv`, `systemctl restart fkmd`, 15 sn sonra `127.0.0.1:7718/status` (yükseklik, eş, mining). **Sıra:** nodeDE, node102 (seed'ler), nodeM, nodeD. **nodeD'nin kendisinde** ssh borusu takılır: ikiliyi `sudo cp ~/chain-dev/bin/fkmd /usr/local/bin/fkmd.new` ile yerelden kur. Doğrulanınca `.prev`/`.new` silinir (temizlik kuralı). nodeDE'ye ssh zaman zaman takılır: `-o ConnectTimeout=20 -o ControlMaster=auto -o ControlPath=/tmp/cm-%r@%h -o ControlPersist=300` ve `timeout`. Site/WASM: `scripts/build_wasm.sh --apply`, commit/push, nodeDE'de `/usr/local/sbin/fikrimdir-restart`, yayındaki `fkm.wasm` özetini `wallet.sha256` ile karşılaştır.
