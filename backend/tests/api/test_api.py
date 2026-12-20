@@ -74,7 +74,7 @@ async def test_audio_served_with_safe_headers(client, gateway):
     r = await client.get(f"/api/v1/fikirler/{H}/audio")
     assert r.status_code == 200 and r.content == OPUS and r.headers["content-type"] == "audio/ogg"
     assert r.headers["x-content-type-options"] == "nosniff"
-    assert r.headers["content-security-policy"] == "default-src 'none'"
+    assert r.headers["content-security-policy"] == "default-src 'none'; media-src 'self'; img-src 'self'"
     c = (await client.get(f"/api/v1/fikirler/{H}/content")).json()
     assert c["has_audio"] and c["audio_bytes"] == len(OPUS) and "audio" not in c
 

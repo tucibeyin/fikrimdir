@@ -13,6 +13,11 @@ from app.services.proof_service import ProofService
 router = APIRouter(prefix="/api/v1")
 reads = [Depends(read_limiter)]
 
+# Tarayıcının kendi medya oynatıcısı (doğrudan adres) aynı kaynaktan yükler: media-src/img-src gerekir.
+# Başka hiçbir şeye izin verilmez.
+_MEDIA_CSP = "default-src 'none'; media-src 'self'; img-src 'self'"
+
+
 def _audio_type(data: bytes) -> str | None:
     """Ogg (Opus) veya RIFF/WAVE; cüzdan düzeyinde izin verilen iki biçim (zincir biçime bakmaz)."""
     if data[:4] == b"OggS":
@@ -85,7 +90,7 @@ async def fikir_image(fikir_id: str = Path(max_length=64), svc: ChainService = D
     return Response(
         data, media_type=mime,
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
-                 "Content-Security-Policy": "default-src 'none'"},
+                 "Content-Security-Policy": _MEDIA_CSP},
     )
 
 
@@ -104,7 +109,7 @@ async def fikir_audio(fikir_id: str = Path(max_length=64), svc: ChainService = D
     return Response(
         data, media_type=mime,
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
-                 "Content-Security-Policy": "default-src 'none'"},
+                 "Content-Security-Policy": _MEDIA_CSP},
     )
 
 
