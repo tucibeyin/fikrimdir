@@ -29,13 +29,14 @@ Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 ## Kalan işler (öncelik sırasıyla)
 1. (yapıldı) Ses UPDATE'i bloğa girdi.
 2. (yapıldı 2026-12-20) **fikrimdir-agent** nodeMonitor'de: blok durması (3 sa), transfer, yeni fikir/adres, API ve eş uyarıları Telegram `@fikrimdir_bot`'a gider. Ayrıntı `01_architecture.md` §10. Token sohbet kaydına düştü; kullanıcı kararı: **yenilenmeyecek** (tekrar önerme).
-3. Gezgine zincir sayacı ve fikir araması (`frontend/explorer.html`; API'de `counter` var).
-4. Whitepaper (`docs/whitepaper.tr.md`): 13 bölüm + Ek A/B/Kaynaklar mevcut (durma kuralı v2 işlendi); başlık ve slogan kullanıcıyla olgunlaştırılacak.
+3. (yapıldı 2026-12-20) Gezgin: fikir sorgula (kimlikle; sayaç, mod, sahip, PUBLIC metin/ses/görsel) ve adres tablosunda sayaç. Metin içinde tam metin arama yok: dizin gerektirir (madde 6, talep gelince).
+4. Whitepaper (`docs/whitepaper.tr.md`): 13 bölüm + Ek A/B/Kaynaklar mevcut (durma kuralı v2 işlendi). **Tek açık nokta: başlık ve slogan** (kullanıcı kararı; yalnız yayına çıkarken gerekir, hiçbir işi engellemez).
 5. Uyarlanabilir blok sınırı (medyan×2, taban 16 MiB, tavan 128 MiB): önerildi, **onaylanmadı**; hard fork; talep doğunca. Şu an yapılmaz.
 6. PG/Redis (nodeDE'de kurulu, kullanılmıyor): gerçek bir kullanım (örn. fikir arama dizini) çıkana kadar açılmaz (YAGNI).
-7. Kurucu fikre daha yüksek kaliteli ses: madencilik ödülü olgunlaşınca (100 blok) ücretli UPDATE (64 KiB üstü işlem ücret ister).
+7. **Blok 100 olunca (veya talep gelince):** kurucu fikre daha yüksek kaliteli ses: ücretli UPDATE (64 KiB üstü işlem ücret ister; ses ≤ 1 MiB). Ödüller blok 100'de olgunlaşmaya başlar (ilk ödül 1. blok, `SpendableAt`: sonraki yükseklik ≥ doğum+100).
 8. İsteğe bağlı: madenci ödülü için ayrı adres (kurucu payı ile ödülleri ayırmak).
-9. **İlk HAYAL transferi testi:** madencilik ödülleri 100 blokta olgunlaşınca (nodeM ödül cüzdanı → `FKM_USER1_*`); fikrimdir-agent transfer bildirimini de doğrular.
+9. **Blok 100 olunca (veya talep gelince): ilk HAYAL transferi testi.** Şu an kurucu cüzdanda harcanabilir 0 (genesis payları kilitli, ödüller olgunlaşmadı). Yükseklik ≥100'de `fkm pay` ile kurucu cüzdandan (`FKM_WALLET_*`, `-rpc https://fikrimdir.com/api/rpc`, yerel `~/.fkm/bin/fkm`) `FKM_USER1_ADDRESS`'e küçük tutar; fikrimdir-agent transfer bildirimini ve `fkm balance` harcanabilir/kilitli ayrımını da doğrular.
+9b. **Çatal doğrulaması (blok 85, durma kuralı v2):** dört düğümde yeni fkmd (`19acf95e…`) 76'da kuruldu; yükseklik ≥86'da dört düğümün aynı uçta olduğu ve blokların ilerlediği kontrol edilir (arka plan beklemesi çalıştı; sonuç aşağıdaki satıra yazılır).
 10. (yapıldı 2026-12-20, teqlif sahibi) `/project/teqlif/config/alertmanager.yml` yer tutucuları dolduruldu; `amtool check-config` geçiyor. teqlif Prometheus'u `node102` ve `nodeDE`'yi izlemeye devam ediyor (teqlif'in kararı); `nodeD` çıkarıldı. teqlif'e dokunulmaz.
 11. **nodeM RAM sıkışıklığı (izlenecek):** 1 GB RAM + 3 GB takas, bellek ort. %58; madenci+seed+promtail+crowdsec birlikte. Takas büyürse merkezi bottan `HighMemory` gelir; o zaman RAM artırımı ya da madenci payı gözden geçirilir.
 12. **Makine envanteri (isteğe bağlı, kullanıcı onayı bekler):** 8 makinede (node101-103, nodeDE, nodeAMS, nodeD, nodeEU, nodeM) hangi servis hangi projeye ait, salt okunur çıkarılıp `01_architecture.md` node tablosuna işlenir. Maliyet notu: 8 makine toplam 125 €/yıl; bu paket korunur (dedicated nodeData 25 $/ay tamamlayıcıdır, yerine geçmez).
