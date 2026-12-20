@@ -1,0 +1,33 @@
+# nodemonitor-hub Prometheus: TÜM makinelerin DURUMU (proje sorunları değil). Proje yığınlarından (teqlif, fikrimdir) bağımsızdır.
+# Kurulu yer: /etc/nodemonitor-hub/prometheus.yml. Dinler: 127.0.0.1:9092
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels: { scope: hub }
+rule_files:
+  - /etc/nodemonitor-hub/alert_rules.yml
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['127.0.0.1:9096']
+scrape_configs:
+  - job_name: machines
+    static_configs:
+      # miner=true: CPU alarmı uygulanmaz (madenci tasarım gereği CPU kullanır)
+      - { targets: ['10.10.0.1:9100'],   labels: { node: node1,       role: core } }
+      - { targets: ['10.10.0.2:9100'],   labels: { node: node2,       role: backup } }
+      - { targets: ['10.10.0.3:9100'],   labels: { node: node3,       role: livekit } }
+      - { targets: ['10.10.0.4:9100'],   labels: { node: node4,       role: livekit } }
+      - { targets: ['10.10.0.5:9100'],   labels: { node: node5,       role: staging } }
+      - { targets: ['10.10.0.6:9100'],   labels: { node: node6,       role: ai } }
+      - { targets: ['10.10.0.10:9100'],  labels: { node: nodeData,    role: data-analytics } }
+      - { targets: ['10.10.0.21:9100'],  labels: { node: nodeDE,      role: hosting } }
+      - { targets: ['10.10.0.22:9100'],  labels: { node: nodeEU,      role: lab } }
+      - { targets: ['10.10.0.23:9100'],  labels: { node: nodeUSA,     role: lab } }
+      - { targets: ['10.10.0.24:9100'],  labels: { node: nodeAMS,     role: hosting } }
+      - { targets: ['10.10.0.99:9100'],  labels: { node: nodeMonitor, role: monitor } }
+      - { targets: ['10.10.0.101:9100'], labels: { node: node101,     role: offsite-backup } }
+      - { targets: ['10.10.0.102:9100'], labels: { node: node102,     role: storage-media } }
+      - { targets: ['10.10.0.103:9100'], labels: { node: node103,     role: storage-media } }
+      - { targets: ['10.10.0.104:9100'], labels: { node: nodeD,       role: miner, miner: "true" } }
+      - { targets: ['10.10.0.110:9100'], labels: { node: nodeM,       role: miner, miner: "true" } }

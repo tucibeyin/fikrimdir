@@ -1,0 +1,23 @@
+[Unit]
+Description=nodemonitor-hub Alertmanager (merkezi makine botu)
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=nodemonitor-hub
+Group=nodemonitor-hub
+StateDirectory=nodemonitor-hub
+ExecStart=/usr/local/bin/alertmanager \
+  --config.file=/etc/nodemonitor-hub/alertmanager.yml \
+  --storage.path=/var/lib/nodemonitor-hub/alertmanager \
+  --web.listen-address=127.0.0.1:9096 --cluster.listen-address=
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10s
+Nice=10
+MemoryMax=100M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

@@ -1,27 +1,9 @@
-# fikrimdir düğüm alarmları. Zincir alarmları (blok durması, API, eş) fikrimdir-agent'tadır (aynı bot), burada TEKRARLANMAZ.
-# Madenciler tasarım gereği CPU kullanır (nodeD %100/3, nodeM %200/3 çekirdek): CPU alarmı yoktur.
+# fikrimdir yığını yalnız PROJE alarmı taşır. Makine durumu (NodeDown, CPU, bellek, disk) merkezi nodemonitor-hub'dadır.
+# Zincir alarmları (blok durması, API, eş) fikrimdir-agent'tadır, burada TEKRARLANMAZ.
 groups:
-  - name: fikrimdir_nodes
+  - name: fikrimdir_project
     interval: 30s
     rules:
-      - alert: NodeDown
-        expr: up == 0
-        for: 2m
-        labels: { severity: critical }
-        annotations:
-          description: "{{ $labels.node }} ({{ $labels.role }}) 2 dakikadır scrape edilemiyor."
-      - alert: HighMemory
-        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
-        for: 10m
-        labels: { severity: warning }
-        annotations:
-          description: "{{ $labels.node }} bellek kullanımı %{{ $value | printf \"%.0f\" }}"
-      - alert: DiskSpaceLow
-        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|devtmpfs|overlay|squashfs"} / node_filesystem_size_bytes) * 100 > 85
-        for: 10m
-        labels: { severity: warning }
-        annotations:
-          description: "{{ $labels.node }} {{ $labels.mountpoint }} disk %{{ $value | printf \"%.0f\" }} dolu"
       - alert: AgentStale
         expr: time() - fikrimdir_agent_last_poll_timestamp_seconds > 600
         for: 1m

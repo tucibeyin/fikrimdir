@@ -1,0 +1,25 @@
+# Yalnız MAKİNE durumu. Uygulama/zincir/proje alarmları proje yığınlarındadır.
+groups:
+  - name: machines
+    interval: 30s
+    rules:
+      - alert: NodeDown
+        expr: up{job="machines"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { description: "{{ $labels.node }} ({{ $labels.role }}) 2 dakikadır erişilemiyor." }
+      - alert: HighCPU
+        expr: (100 - avg by(node, role) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100 > 90) unless on(node) up{miner="true"}
+        for: 15m
+        labels: { severity: warning }
+        annotations: { description: "{{ $labels.node }} CPU %{{ $value | printf \"%.0f\" }} (15 dk)." }
+      - alert: HighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 10m
+        labels: { severity: warning }
+        annotations: { description: "{{ $labels.node }} bellek %{{ $value | printf \"%.0f\" }} dolu." }
+      - alert: DiskSpaceLow
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|devtmpfs|overlay|squashfs|ramfs"} / node_filesystem_size_bytes) * 100 > 85
+        for: 10m
+        labels: { severity: warning }
+        annotations: { description: "{{ $labels.node }} {{ $labels.mountpoint }} disk %{{ $value | printf \"%.0f\" }} dolu." }

@@ -144,6 +144,7 @@ edge:
   origin_lock: "🔲 nodeDE 80/443 yalnız Cloudflare aralıklarına"
 
 monitoring:
+  hub: {prometheus: {unit: nodemonitor-hub-prometheus, listen: "127.0.0.1:9092"}, alertmanager: {unit: nodemonitor-hub-alertmanager, listen: "127.0.0.1:9096"}, scope: machine-state-only, status: planned}
   # proje başına ayrı yığın (teqlif'ten bağımsız; alarmlar yalnız @fikrimdir_bot)
   prometheus: {unit: fikrimdir-prometheus, listen: "127.0.0.1:9091", retention: "30d/2GB", targets: [nodeDE, node102, nodeD, nodeM, "fikrimdir-agent:9477"]}
   alertmanager: {unit: fikrimdir-alertmanager, listen: "127.0.0.1:9095", receiver: telegram_fikrimdir}
