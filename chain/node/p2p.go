@@ -17,18 +17,19 @@ import (
 )
 
 const (
-	protoVersion  = 1
-	maxPayload    = chain.MaxBlockBody + 1024
-	maxInv        = 500
-	maxAddrs      = 100
-	maxInbound    = 64
-	maxOutbound   = 8
-	maxOrphans    = 100
-	banThreshold  = 100
-	handshakeWait = 10 * time.Second
-	idleTimeout   = 5 * time.Minute
-	pingEvery     = 2 * time.Minute
-	byteBudget    = 8 << 20 // peer başına saniyede ortalama bayt hakkı (üst sınır 32 MiB burst: 16 MiB blok sığar)
+	protoVersion   = 1
+	maxPayload     = chain.MaxBlockBody + 1024
+	maxInv         = 500
+	maxAddrs       = 100
+	maxInbound     = 64
+	maxOutbound    = 8
+	maxOrphans     = 100
+	maxOrphanBytes = 48 << 20 // yetim tamponunun toplam üst sınırı (1 GB RAM'li düğümlerde güvenli)
+	banThreshold   = 100
+	handshakeWait  = 10 * time.Second
+	idleTimeout    = 5 * time.Minute
+	pingEvery      = 2 * time.Minute
+	byteBudget     = 8 << 20 // peer başına saniyede ortalama bayt hakkı (üst sınır 32 MiB burst: 16 MiB blok sığar)
 )
 
 const (
@@ -193,7 +194,9 @@ func (p *peer) run() {
 		}
 		if err := p.handle(f); err != nil {
 			p.n.logf("eş %s: %s: %v", p.conn.RemoteAddr(), f.cmd, err)
-			p.misbehave(20)
+			if !benignReject(err) {
+				p.misbehave(20)
+			}
 		}
 		select {
 		case <-p.done:
@@ -414,15 +417,31 @@ func (p *peer) onBlock(b *chain.Block) error {
 			p.sendGetBlocks()
 		}
 	case errors.Is(err, chain.ErrOrphan):
+		if err := n.Chain.CheckOrphan(&b.Header); err != nil {
+			if !benignReject(err) {
+				n.logf("eş %s: yetim blok reddedildi: %v", p.conn.RemoteAddr(), err)
+				p.misbehave(50)
+			}
+			return nil
+		}
 		n.addOrphan(b)
 		p.sendGetBlocks()
 	case errors.Is(err, chain.ErrDeepReorg):
 		p.close()
+	case benignReject(err):
+		n.logf("eş %s: blok %d kabul edilmedi (eş cezalandırılmadı): %v", p.conn.RemoteAddr(), b.Header.Height, err)
 	default:
 		n.logf("eş %s: geçersiz blok %d: %v", p.conn.RemoteAddr(), b.Header.Height, err)
 		p.misbehave(100)
 	}
 	return nil
+}
+
+// benignReject, ret nedeninin gönderenin kusuru olmadığını (yerel saat, yerel disk, yarış, dolu havuz) söyler;
+// yalnızca nesnel olarak geçersiz veri (PoW, imza, merkle...) eşi cezalandırır.
+func benignReject(err error) bool {
+	return errors.Is(err, chain.ErrTimeTooNew) || errors.Is(err, chain.ErrStorage) ||
+		errors.Is(err, chain.ErrUnknownInput) || errors.Is(err, ErrPoolFull) || errors.Is(err, ErrPoolConflict)
 }
 
 func randNonce() uint64 {

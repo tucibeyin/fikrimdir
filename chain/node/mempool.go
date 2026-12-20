@@ -13,6 +13,12 @@ const (
 	poolMaxBytes = 128 << 20
 )
 
+// ErrPoolFull ve ErrPoolConflict, eşin kusuru olmayan (yerel durum) ret nedenleridir: eş cezalandırılmaz.
+var (
+	ErrPoolFull     = errors.New("mempool dolu")
+	ErrPoolConflict = errors.New("mempool: aynı çıktıyı harcayan başka işlem var")
+)
+
 type poolEntry struct {
 	tx   *chain.Tx
 	fee  uint64
@@ -64,11 +70,20 @@ func (m *Mempool) Txs() []*chain.Tx {
 	return out
 }
 
+func (m *Mempool) full(size int) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.txs) >= poolMaxTxs || m.bytes+size > poolMaxBytes
+}
+
 // Add, işlemi doğrular ve ekler. (false, nil) zaten var demektir.
 func (m *Mempool) Add(t *chain.Tx) (bool, error) {
 	id := t.ID()
 	if m.Has(id) {
 		return false, nil
+	}
+	if m.full(t.Size()) { // pahalı doğrulamadan (imza, hashcash) önce ucuz ret
+		return false, ErrPoolFull
 	}
 	fee, err := m.ch.CheckTx(t) // ağır kısım kilitsiz
 	if err != nil {
@@ -81,12 +96,12 @@ func (m *Mempool) Add(t *chain.Tx) (bool, error) {
 	}
 	for _, in := range t.Inputs {
 		if other, ok := m.spent[in.Prev]; ok && other != id {
-			return false, errors.New("mempool: aynı çıktıyı harcayan başka işlem var")
+			return false, ErrPoolConflict
 		}
 	}
 	sz := t.Size()
 	if len(m.txs) >= poolMaxTxs || m.bytes+sz > poolMaxBytes {
-		return false, errors.New("mempool dolu")
+		return false, ErrPoolFull
 	}
 	m.txs[id] = &poolEntry{t, fee, sz}
 	m.order = append(m.order, id)

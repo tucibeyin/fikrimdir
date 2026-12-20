@@ -126,7 +126,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | P2P portu | TCP **7717** (node RPC: yalnızca `127.0.0.1:7718`) |
 | Özet / imza | SHA-256 (alan ayrımlı etiketler) / Ed25519 (katı) |
 | Blok PoW | **Argon2id** (t=1, m=16 MiB, p=1, tuz `fikrimdir-pow-v1`), CPU ve bellek dostu |
-| Blok süresi / zorluk | 600 sn; 144 blokta bir, ×4/÷4 sınırlı; durma kuralı (12×600 sn → hedef 2× kolay) |
+| Blok süresi / zorluk | 600 sn; 144 blokta bir, ×4/÷4 sınırlı; durma kuralı (v2, blok 250'den: 24×600 sn → o bloğa hedef 2× kolay, sonraki bloğa taşınmaz) |
 | Başlangıç zorluğu | ≈ **63.000 hash/blok** (nodeD 3 vCPU ≈ 105 H/s); genesis'te sabitlenir, yeniden ayarlanır |
 | Blok gövdesi | **16 MiB** (uyarlanabilir sınır önerisi: medyan×2, taban 16 MiB, tavan 128 MiB; henüz uygulanmadı) |
 | HAYAL | birim 10⁸ tane; blok ödülü **47.500 HAYAL**, her **210.000** blokta yarılanma (blok ödülüyle çıkan 19,95 milyar); **kurucu payı 1,05 milyar (%5)** genesis'te dört kilitli çıktı (her biri 262,5 milyon; 52.500, 105.000, 157.500 ve 210.000. blokta harcanabilir; adres genesis özetine girer); üst sınır **21 milyar HAYAL** |
@@ -268,7 +268,7 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 | Şifreli içeriğin yolda değiştirilmesi | Payload işlem kimliğine dahildir (txid gövdeyi kapsar), AEAD'de `content_hash` AAD | 0 |
 | Zaman damgası oyunları | Son 11 bloğun medyanı (MTP) ve +2 saat sınırı (Bitcoin) | 0 |
 | Time-warp saldırısı | Pencere tam 144 blok (143 aralık) ve pencere başında zaman ≥ ebeveyn−600 sn (Bitcoin BIP-94) | 0 |
-| Zorluk salınımı | Ayar ×4 / ÷4 ile sınırlı (Bitcoin), durma kuralı yalnızca kolaylaştırır ve genesis hedefini aşamaz | 0 |
+| Zorluk salınımı | Ayar ×4 / ÷4 ile sınırlı (Bitcoin), durma kuralı yalnızca kolaylaştırır ve genesis hedefini aşamaz; **v2 (blok `MainnetStallFixHeight`=250 ve sonrası):** aralık 24×600 sn (> `MaxFutureSeconds` 2 sa; madenci zaman damgasıyla kolaylaştıramaz) ve kolaylaşma yalnız o bloğa uygulanır, taban hedef (`cnode.base`) çocuğa taşınır (kademeli zorluk düşürme saldırısı kapalı). Önceki bloklar v1 kuralıyla doğrulanır (geçmiş geçerli kalır). Tüm düğümler 250'den önce güncellenmelidir | 0 |
 | Başlık seliyle DoS | Önce ucuz kontroller (sürüm, yükseklik, zaman, bits, boyut, Merkle), pahalı Argon2id sonra (Bitcoin headers-first) | 0 |
 | Derin yeniden yazma | Node politikası: 144 bloktan derin reorg reddedilir; çıpalı blok kontrol noktası (Zcash/Komodo dPoW fikri) | 0 |
 | Spam | Boyutla artan hashcash (20–24 bit, ≤ 64 KiB) **veya** ücret ≥ 1 tane/bayt (Bitcoin asgari ücret mantığı); blok ≤ 16 MiB; 64 KiB üstü yalnız ücretle | 0 |
@@ -692,3 +692,21 @@ Hata gövdesi `{"error": "…"}`; 400 geçersiz girdi, 404 yok, 422 işlem redde
 **Tarayıcı cüzdanı (✅, `frontend/wallet.html`):** `chain/cmd/fkmwasm` (Go → WebAssembly, `//go:build js && wasm`) CLI cüzdanıyla **aynı Go kodunu** çalıştırır (BIP-39/SLIP-0010 anahtarları, kanonik serileştirme, imza, PRIVATE şifreleme, hashcash PoW, takas). Sayfa WASM'ı bir Web Worker'da yükler (ağır PoW arayüzü kilitlemez); `fkm` nesnesi Promise döner ve `{"ok":…}` / `{"error":…}` JSON'u verir. Kurtarma ifadesi yalnız bellekte; diskte yalnızca parolayla şifreli keystore (`wallet.Seal`: Argon2id t=3 m=64 MiB + XChaCha20-Poly1305) tarayıcının `localStorage`'ındadır. Sunucu anahtar/ifade/çözülmüş içerik görmez. `wallet.Client` değişmeden çalışsın diye backend, fkmd'nin ham RPC biçimini `/api/rpc/{status,owner/<adr>,fikir/<id>,content/<id>}` ve `POST /api/rpc/tx` olarak izin listesiyle ve girdi doğrulamasıyla geçirir (`backend/app/api/rpc.py`; kararlılık sözü verilmez, herkese açık arayüz `/api/v1`'dir). nginx: `/wallet.html` katı CSP (`default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'`), `fkm.wasm` `application/wasm` + gzip, `/api/rpc/tx` için işlem hız sınırı ve 2400k gövde. Derleme: `scripts/build_wasm.sh --apply` (nodeD'de derler, `frontend/assets/wallet/{fkm.wasm,wasm_exec.js,wallet.sha256}` yazar; `wasm_exec.js` derleyen Go sürümünden alınır, sürümler birebir eşleşir). İkili git'e girer (nodeDE'de Go yok); sayfa SHA-256'sını gösterir. Düğüm doğrulaması: node'da (Go'nun `fetch`'i node'da kapalı olduğundan `argv0`'ı node olmayan ad ile) mnemonic, seal/unseal, open ve RPC bakiyesi sınandı.
 
 **Henüz yok (🔲):** işlem kimliğiyle arama (işlem indeksi yok, bilinçli), WebSocket/SSE yenilemesi, hesap/oturum.
+
+## Ek: Konsensüs ve düğüm sertleştirmesi (2026-12-20 toplu kod incelemesi)
+
+Toplu inceleme sonucu düzeltilenler (`chain/`; testler `go test ./... -race` nodeD'de, hepsi geçti):
+
+| # | Bulgu | Düzeltme |
+|---|-------|----------|
+| 1 | Madenci zaman damgasıyla (şimdi+2 sa) durma kuralını tetikleyip hedefi kademeli düşürebilirdi (kolaylaşma sonraki bloklara taşınıyordu) | **Konsensüs (sert çatal, blok 250):** `StallIntervalV2` > `MaxFutureSeconds`, kolaylaşma yalnız o bloğa; taban hedef çocuğa taşınır. `Params.StallFixHeight` (mainnet `MainnetStallFixHeight`=250, test ağı 0) |
+| 2 | Cüzdan kurucu payının kilitli çıktılarını para girdisi seçiyordu (kurucu cüzdan ödeme yapamıyordu) | RPC `lock` alanı; `Coin.SpendableAt` (kilit + COINBASE olgunluğu); `fkm balance` harcanabilir toplamı ve kilitleri gösterir |
+| 3 | Yetim bloklar doğrulamasız tamponlanıyordu (bellek DoS) | `Chain.CheckOrphan` (sürüm, hedef ≤ genesis hedefi, zaman, kendi hedefine PoW); tampon sayı (100) ve toplam bayt (48 MiB) sınırlı, en eski atılır |
+| 4 | İçerik deposu: mempool/aday kuruluşu bile fsync yapıyor, `Put` hatası yutuluyordu | `overlayContent` ile kuru çalıştırma kalıcı depoya yazmaz; blok içeriği tek toplu yazım (`BatchContentStore`); `Put` hatası `ErrStorage` olarak yayılır, blok geçersiz işaretlenmez ve yeniden denenebilir; mempool doluluğu pahalı doğrulamadan önce denetlenir |
+| 5 | Kanıt doğrulaması başlık hedefini hiçbir tabana bağlamıyordu (sahte paket) | `VerifyProof/VerifyBundle(…, *Params)`: başlık hedefi ağın en kolay (genesis) hedefinden kolay olamaz; sonuçtaki `AnchorID` gerçek zincirle karşılaştırılmadıkça paket tek başına "bu zincirde" demek değildir |
+| 6 | Dürüst eşler yerel saat/yarış/dolu havuz yüzünden 24 saat yasaklanıyordu | `benignReject`: `ErrTimeTooNew`, `ErrStorage`, `ErrUnknownInput`, `ErrPoolFull`, `ErrPoolConflict` ceza almaz |
+| 7 | `-miner-msg` 257–512 bayt sessizce madenciliği durduruyordu | `ValidMinerMsg` başlangıçta reddeder (≤ 256 bayt, UTF-8); `mineLoop` hatayı loglar |
+| 8 | Açıklanmış PRIVATE fikri sahibi olmayan okuyamıyordu | `FikirInfo.RevealTx/Out/Height`; RPC `/content` `reveal_key`; `Wallet.Show` anahtarı herkese açık REVEAL'dan alır |
+| 9 | UPDATE/Transfer/Reveal 64 KiB üstünde boşuna hashcash üretiyor; takasta alıcı çözülemez anahtar alabiliyordu | `build` boyut sınırını önceden bildirir (`-fee` ister); `Finish` PRIVATE devirde sarılı anahtarın içeriği açtığını imzadan önce doğrular |
+
+**Dağıtım notu:** #1 sert çataldır. Tüm düğümler (nodeDE, node102, nodeD, nodeM ve dış katılımcılar) blok 250'den ÖNCE yeni `fkmd` ikilisine geçmelidir; geçmeyen düğüm 250'den sonra ayrı zincirde kalır. Önce seed'ler, sonra madenciler (CLAUDE.md "Sık komutlar"). #2, #5, #8, #9 yalnız istemci/RPC tarafıdır, #3, #4, #6, #7 düğüm yerelidir (konsensüsü değiştirmez).

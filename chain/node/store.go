@@ -132,8 +132,26 @@ func (s *Store) LoaderByID(id chain.Hash) (*chain.Block, error) {
 }
 
 // chain.ContentStore uygulaması.
-func (s *Store) Put(id chain.Hash, content []byte) {
-	_ = s.db.Update(func(tx *bolt.Tx) error { return tx.Bucket(bContent).Put(id[:], content) })
+func (s *Store) Put(id chain.Hash, content []byte) error {
+	return s.db.Update(func(tx *bolt.Tx) error { return tx.Bucket(bContent).Put(id[:], content) })
+}
+
+// ApplyBatch, chain.BatchContentStore: bir bloğun içerik yazımlarını tek işlemde (tek fsync) uygular.
+func (s *Store) ApplyBatch(puts map[chain.Hash][]byte, dels []chain.Hash) error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bContent)
+		for id, c := range puts {
+			if err := b.Put(id[:], c); err != nil {
+				return err
+			}
+		}
+		for _, id := range dels {
+			if err := b.Delete(id[:]); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 func (s *Store) Del(id chain.Hash) {
 	_ = s.db.Update(func(tx *bolt.Tx) error { return tx.Bucket(bContent).Delete(id[:]) })

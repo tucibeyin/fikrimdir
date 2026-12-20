@@ -7,18 +7,102 @@ import (
 	"sort"
 )
 
+// ErrUnknownInput: girdi yok ya da harcanmış. Yarış durumunda dürüst eşler de bu işlemi iletebilir.
+var ErrUnknownInput = errors.New("girdi yok veya harcanmış")
+
+// ErrStorage, yerel depo (disk) hatasıdır. Bloğun ya da işlemin GEÇERSİZ olduğu anlamına gelmez: blok geçersiz
+// işaretlenmez ve gönderen eş cezalandırılmaz.
+var ErrStorage = errors.New("yerel depo hatası")
+
 // ContentStore, REVEAL doğrulaması için fikir içeriklerini (yalnızca not hariç metin/şifreli metin) tutar.
+// Put hatayı döner (disk dolu vb.): sessizce yutulursa sonraki REVEAL doğrulaması düğümler arasında ayrışır.
 type ContentStore interface {
-	Put(id Hash, content []byte)
+	Put(id Hash, content []byte) error
 	Del(id Hash)
 	Get(id Hash) ([]byte, bool)
 }
 
+// BatchContentStore, isteğe bağlıdır: bir bloğun tüm içerik yazımlarını tek işlemde (tek fsync) uygular.
+type BatchContentStore interface {
+	ApplyBatch(puts map[Hash][]byte, dels []Hash) error
+}
+
 type memContent map[Hash][]byte
 
-func (m memContent) Put(id Hash, c []byte)      { m[id] = c }
-func (m memContent) Del(id Hash)                { delete(m, id) }
-func (m memContent) Get(id Hash) ([]byte, bool) { b, ok := m[id]; return b, ok }
+func (m memContent) Put(id Hash, c []byte) error { m[id] = c; return nil }
+func (m memContent) Del(id Hash)                 { delete(m, id) }
+func (m memContent) Get(id Hash) ([]byte, bool)  { b, ok := m[id]; return b, ok }
+
+// overlayContent, kalıcı depoya dokunmadan yazımları bellekte biriktirir. Kuru çalıştırmalar (mempool kontrolü, aday
+// blok) onu kullanır ve atar; blok uygulaması Commit ile tek seferde kalıcılaştırır. Commit sonrası şeffaf olur
+// (geri alma günlüğündeki Del çağrıları doğrudan kalıcı depoya gider).
+type overlayContent struct {
+	base ContentStore
+	puts map[Hash][]byte
+	dels map[Hash]struct{}
+	live bool
+}
+
+func newOverlay(base ContentStore) *overlayContent {
+	return &overlayContent{base: base, puts: map[Hash][]byte{}, dels: map[Hash]struct{}{}}
+}
+
+func (o *overlayContent) Put(id Hash, c []byte) error {
+	if o.live {
+		return o.base.Put(id, c)
+	}
+	o.puts[id] = c
+	delete(o.dels, id)
+	return nil
+}
+
+func (o *overlayContent) Del(id Hash) {
+	if o.live {
+		o.base.Del(id)
+		return
+	}
+	delete(o.puts, id)
+	o.dels[id] = struct{}{}
+}
+
+func (o *overlayContent) Get(id Hash) ([]byte, bool) {
+	if !o.live {
+		if c, ok := o.puts[id]; ok {
+			return c, true
+		}
+		if _, gone := o.dels[id]; gone {
+			return nil, false
+		}
+	}
+	return o.base.Get(id)
+}
+
+// Commit, biriken yazımları kalıcı depoya uygular (varsa tek işlemde) ve katmanı şeffaf yapar.
+func (o *overlayContent) Commit() error {
+	if o.live {
+		return nil
+	}
+	if b, ok := o.base.(BatchContentStore); ok {
+		dels := make([]Hash, 0, len(o.dels))
+		for id := range o.dels {
+			dels = append(dels, id)
+		}
+		if err := b.ApplyBatch(o.puts, dels); err != nil {
+			return err
+		}
+	} else {
+		for id, c := range o.puts {
+			if err := o.base.Put(id, c); err != nil {
+				return err
+			}
+		}
+		for id := range o.dels {
+			o.base.Del(id)
+		}
+	}
+	o.puts, o.dels, o.live = nil, nil, true
+	return nil
+}
 
 // ContentKey, içeriğin yazıldığı (işlem, çıktı) çiftinin depo anahtarıdır.
 func ContentKey(tx Hash, idx uint16) Hash { return H(TagContent, tx[:], be16(nil, idx)) }
@@ -33,6 +117,9 @@ type FikirInfo struct {
 	ContentHeight uint32 // o işlemin bloğu (içeriği bulmak için)
 	Wrapped       [WrappedKeySize]byte
 	Revealed      bool
+	RevealTx      Hash // REVEAL kaydını yazan işlem (Revealed ise): herkes açık metni ve anahtarı bundan okur
+	RevealOut     uint16
+	RevealHeight  uint32
 	Counter       uint64 // zincir sayacı: fikir bir işlemde (KEEP/UPDATE/REVEAL) her yer aldığında +1
 }
 
@@ -167,7 +254,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 	for i, in := range tx.Inputs {
 		e, ok := s.utxo[in.Prev]
 		if !ok {
-			return 0, nil, errors.New("girdi yok veya harcanmış")
+			return 0, nil, ErrUnknownInput
 		}
 		if s.Height < e.Lock {
 			return 0, nil, errors.New("çıktı kilitli (kurucu payı henüz açılmadı)")
@@ -270,6 +357,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 					return 0, nil, err
 				}
 				ent.Fikir.Revealed = true
+				ent.Fikir.RevealTx, ent.Fikir.RevealOut, ent.Fikir.RevealHeight = id, uint16(idx), s.Height
 			}
 		}
 		news[idx] = ent
@@ -291,10 +379,14 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		s.put(op, news[idx])
 		ops = append(ops, func() { s.del(op) })
 	}
+	store := s.Content // geri alma günlüğü, uygulandığı andaki depoya bağlanır
 	for _, p := range puts {
 		key := p.key
-		s.Content.Put(key, p.c)
-		ops = append(ops, func() { s.Content.Del(key) })
+		if err := store.Put(key, p.c); err != nil {
+			undoAll(ops)()
+			return 0, nil, fmt.Errorf("%w: %v", ErrStorage, err)
+		}
+		ops = append(ops, func() { store.Del(key) })
 	}
 	return fee, undoAll(ops), nil
 }

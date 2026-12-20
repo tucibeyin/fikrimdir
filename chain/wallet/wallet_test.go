@@ -68,3 +68,18 @@ func TestUseMainnetSetsNetwork(t *testing.T) {
 		t.Fatalf("ağ kimliği %q", chain.Network)
 	}
 }
+
+// Kurucu payı kilidi: kilitli çıktı para girdisi olarak seçilmemeli (yoksa kurucu cüzdan hiç ödeme yapamaz).
+func TestSpendableAtRespectsVestingLockAndMaturity(t *testing.T) {
+	locked := Coin{Value: 100, Lock: 52_500}
+	if locked.SpendableAt(52_499) || !locked.SpendableAt(52_500) {
+		t.Fatal("kilit yüksekliği: tam kilit yüksekliğinde açılmalı")
+	}
+	cb := Coin{Value: 100, Coinbase: true, Born: 10}
+	if cb.SpendableAt(10+chain.CoinbaseMaturity-1) || !cb.SpendableAt(10+chain.CoinbaseMaturity) {
+		t.Fatal("COINBASE olgunluğu")
+	}
+	if (Coin{Value: 100, Fikir: &FikirView{}}).SpendableAt(1_000_000) || (Coin{}).SpendableAt(1_000_000) {
+		t.Fatal("fikirli ve sıfır değerli çıktı para girdisi olamaz")
+	}
+}

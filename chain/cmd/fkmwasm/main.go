@@ -164,7 +164,11 @@ func main() {
 		}),
 		// verifyBundle(json): kanıt paketini bağımsız doğrular (cüzdan açık olmak zorunda değil, ağ kullanmaz)
 		"verifyBundle": call(func(a []js.Value) (any, error) {
-			r, err := chain.VerifyBundleJSON([]byte(a[0].String()))
+			mp, ok := chain.MainnetParams()
+			if !ok {
+				return nil, errors.New("mainnet parametreleri hazır değil")
+			}
+			r, err := chain.VerifyBundleJSON([]byte(a[0].String()), mp)
 			if err != nil {
 				return nil, err
 			}

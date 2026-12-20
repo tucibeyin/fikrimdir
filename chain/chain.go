@@ -13,6 +13,7 @@ var (
 	ErrOrphan      = errors.New("ebeveyn blok bilinmiyor")
 	ErrDeepReorg   = errors.New("reorg derinliği sınırı aşıyor (node politikası)")
 	ErrInvalidBody = errors.New("blok gövdesi geçersiz")
+	ErrTimeTooNew  = errors.New("zaman çok ileride") // yerel saate bağlı: gönderen kusurlu olmayabilir
 )
 
 // keepBodies: bu kadar bloktan derindeki gövdeler bellekten atılır (Loader varsa). Hafiflik için.
@@ -27,6 +28,7 @@ type cnode struct {
 	work     *big.Int // kümülatif iş
 	bodySize int
 	invalid  bool
+	base     uint32 // durma kolaylaştırması UYGULANMAMIŞ taban hedef (v1 bloklarda = h.Bits)
 
 	undo []Undo // yalnızca en iyi zincirin son MaxReorgDepth+1 bloğunda
 }
@@ -50,7 +52,7 @@ type Chain struct {
 
 func New(p *Params) *Chain {
 	g := p.Genesis()
-	gn := &cnode{h: g.Header, b: g, id: g.Header.ID(), height: 0, work: big.NewInt(0)}
+	gn := &cnode{h: g.Header, b: g, id: g.Header.ID(), height: 0, work: big.NewInt(0), base: g.Header.Bits}
 	st := NewState()
 	st.applyGenesis(p)
 	return &Chain{P: p, Now: time.Now, nodes: map[Hash]*cnode{gn.id: gn}, main: []*cnode{gn}, tip: gn,
@@ -176,7 +178,7 @@ func (c *Chain) CheckTx(t *Tx) (uint64, error) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.state.Content = c.Content
+	c.state.Content = newOverlay(c.Content) // kuru çalıştırma: kalıcı depoya yazılmaz
 	c.state.Height = c.tip.height + 1
 	fee, u, err := c.state.ApplyTx(t)
 	if err == nil {
@@ -195,8 +197,10 @@ func (c *Chain) mtp(n *cnode) uint64 {
 	return ts[len(ts)/2]
 }
 
-func (c *Chain) requiredBits(parent *cnode, height uint32, t uint64) uint32 {
-	exp := parent.h.Bits
+// requiredBits, bloğun başlığında bulunması gereken hedefi (bits) ve durma kolaylaştırması uygulanmamış taban hedefi (base)
+// döndürür. Çocuk blok tabanı ebeveynin base'inden alır: v2'de kolaylaşma sonraki bloklara taşınmaz.
+func (c *Chain) requiredBits(parent *cnode, height uint32, t uint64) (bits, base uint32) {
+	exp := parent.base
 	if height%RetargetInterval == 0 {
 		first := parent
 		for i := 0; i < RetargetInterval-1 && first.parent != nil; i++ {
@@ -204,7 +208,31 @@ func (c *Chain) requiredBits(parent *cnode, height uint32, t uint64) uint32 {
 		}
 		exp = c.P.RetargetBits(height, exp, first.h.Time, parent.h.Time)
 	}
-	return c.P.StallBits(exp, parent.h.Time, t)
+	if !c.P.stallFixed(height) { // v1 (geçmiş bloklar): kolaylaştırılmış hedef kalıcıdır
+		bits = c.P.StallBits(exp, StallInterval, parent.h.Time, t)
+		return bits, bits
+	}
+	return c.P.StallBits(exp, StallIntervalV2, parent.h.Time, t), exp
+}
+
+// CheckOrphan, ebeveyni bilinmeyen bir bloğun tamponlanmaya değer olup olmadığını ucuzca denetler: sürüm, hedefin
+// geçerli ve genesis hedefinden zor olması, zaman sınırı ve KENDİ bildirdiği hedefe PoW. Böylece bedava veri
+// (rastgele PrevID'li dev bloklar) bellekte tutulmaz.
+func (c *Chain) CheckOrphan(h *Header) error {
+	if h.Version != 1 {
+		return errors.New("sürüm geçersiz")
+	}
+	tg, err := CompactToBig(h.Bits)
+	if err != nil || tg.Sign() <= 0 || tg.Cmp(c.P.MaxTarget()) > 0 {
+		return errors.New("hedef geçersiz")
+	}
+	if h.Time > uint64(c.Now().Unix())+MaxFutureSeconds {
+		return ErrTimeTooNew
+	}
+	if !h.MeetsTarget() {
+		return errors.New("PoW hedefi sağlamıyor")
+	}
+	return nil
 }
 
 // AddBlock, bloğu tam doğrular (PoW dahil), saklar ve gerekirse en iyi zinciri değiştirir.
@@ -240,12 +268,13 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 		return errors.New("zaman, son 11 blok medyanından büyük olmalı")
 	}
 	if !trusted && h.Time > uint64(c.Now().Unix())+MaxFutureSeconds {
-		return errors.New("zaman çok ileride")
+		return ErrTimeTooNew
 	}
 	if h.Height%RetargetInterval == 0 && h.Time+BlockTargetSeconds < parent.h.Time {
 		return errors.New("pencere sınırında zaman geri alınamaz (time-warp koruması)")
 	}
-	if want := c.requiredBits(parent, h.Height, h.Time); h.Bits != want {
+	want, base := c.requiredBits(parent, h.Height, h.Time)
+	if h.Bits != want {
 		return fmt.Errorf("bits beklenen değil: %08x != %08x", h.Bits, want)
 	}
 	if len(b.Txs) == 0 || b.Txs[0].Kind != KindCoinbase {
@@ -268,11 +297,16 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 		return errors.New("PoW hedefi sağlamıyor")
 	}
 	tg, _ := CompactToBig(h.Bits)
-	n := &cnode{h: *h, b: b, id: id, parent: parent, height: h.Height, bodySize: size,
+	n := &cnode{h: *h, b: b, id: id, parent: parent, height: h.Height, bodySize: size, base: base,
 		work: new(big.Int).Add(parent.work, Work(tg))}
 	c.nodes[id] = n
 	if n.work.Cmp(c.tip.work) > 0 {
-		return c.switchTo(n)
+		if err := c.switchTo(n); err != nil {
+			if errors.Is(err, ErrStorage) { // yerel disk hatası: blok kusursuz olabilir, sonra yeniden denenebilsin
+				delete(c.nodes, id)
+			}
+			return err
+		}
 	}
 	return nil
 }
@@ -282,7 +316,8 @@ func (c *Chain) applyBlock(n *cnode) error {
 	if n.b == nil {
 		return errors.New("blok gövdesi bellekte yok")
 	}
-	c.state.Content = c.Content
+	ov := newOverlay(c.Content) // blok içeriği tek işlemde kalıcılaşır (işlem başına fsync yok)
+	c.state.Content = ov
 	c.state.Height = n.height
 	n.undo = nil
 	var fees uint64
@@ -301,6 +336,10 @@ func (c *Chain) applyBlock(n *cnode) error {
 		return fmt.Errorf("%w: %v", ErrInvalidBody, err)
 	}
 	n.undo = append(n.undo, u)
+	if err := ov.Commit(); err != nil {
+		c.revertBlock(n)
+		return fmt.Errorf("%w: %v", ErrStorage, err)
+	}
 	return nil
 }
 
@@ -340,7 +379,9 @@ func (c *Chain) switchTo(n *cnode) error {
 	var failErr error
 	for i := len(path) - 1; i >= 0; i-- { // yeni dalı uygula (ata'dan uca)
 		if err := c.applyBlock(path[i]); err != nil {
-			path[i].invalid = true
+			if !errors.Is(err, ErrStorage) { // yerel disk hatası bloğu geçersiz yapmaz
+				path[i].invalid = true
+			}
 			failErr = err
 			break
 		}
@@ -380,11 +421,22 @@ func (c *Chain) switchTo(n *cnode) error {
 	return nil
 }
 
+// ValidMinerMsg, COINBASE notunun kurallara uyduğunu denetler (düğüm başlangıcında erken ret için de kullanılır).
+func ValidMinerMsg(msg []byte) error {
+	if len(msg) > MaxCoinbaseMsg {
+		return fmt.Errorf("madenci mesajı en çok %d bayt olabilir (%d)", MaxCoinbaseMsg, len(msg))
+	}
+	if !validText(msg) {
+		return errors.New("madenci mesajı geçerli UTF-8 metin olmalı")
+	}
+	return nil
+}
+
 // NewCandidate, uç bloğun üzerine aday blok kurar: txs'den (madencinin tercih sırası, örn. ücrete göre) geçerli olanları
 // boyut sınırına kadar seçer ve başa madencinin COINBASE işlemini koyar (ödül + ücretler). Nonce aranmamıştır.
 func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byte) (*Block, error) {
-	if len(msg) > MaxCoinbaseMsg || !validText(msg) {
-		return nil, errors.New("madenci mesajı geçersiz")
+	if err := ValidMinerMsg(msg); err != nil {
+		return nil, err
 	}
 	if zero(miner[:]) {
 		return nil, errors.New("madenci adresi sıfır olamaz")
@@ -393,7 +445,7 @@ func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byt
 	defer c.mu.Unlock()
 	p := c.tip
 	height := p.height + 1
-	c.state.Content = c.Content
+	c.state.Content = newOverlay(c.Content) // aday kurulumu kuru çalıştırmadır
 	c.state.Height = height
 	cb := &Tx{Kind: KindCoinbase, Height: height, Msg: append([]byte(nil), msg...),
 		Outputs: []Output{{Value: 1, Owner: miner}}}
@@ -429,6 +481,6 @@ func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byt
 	}
 	b := &Block{Header: Header{Version: 1, Height: height, PrevID: p.id, Time: t}, Txs: append([]*Tx{cb}, picked...)}
 	b.Header.MerkleRoot = MerkleRoot(b.Leaves())
-	b.Header.Bits = c.requiredBits(p, height, t)
+	b.Header.Bits, _ = c.requiredBits(p, height, t)
 	return b, nil
 }

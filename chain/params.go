@@ -65,11 +65,16 @@ func Subsidy(height uint32) uint64 {
 	return InitialSubsidy >> h
 }
 
+// MainnetStallFixHeight, durma kuralı düzeltmesinin (v2) mainnet'te başladığı yüksekliktir. Bu yükseklikten önceki
+// bloklar v1 kuralıyla doğrulanır; böylece mevcut zincir geçerli kalır. Tüm düğümler bu yükseklikten önce güncellenmelidir.
+const MainnetStallFixHeight = 250
+
 // Ağ parametreleri (spec §6.1).
 const (
 	BlockTargetSeconds = 600
 	RetargetInterval   = 144
-	StallInterval      = 12 * BlockTargetSeconds
+	StallInterval      = 12 * BlockTargetSeconds // v1 durma aralığı (yalnız StallFixHeight öncesi bloklar)
+	StallIntervalV2    = 24 * BlockTargetSeconds // v2: MaxFutureSeconds'tan KESİN büyük (madenci zaman damgasıyla kolaylaştıramaz)
 	MaxFutureSeconds   = 2 * 60 * 60
 	MedianTimeSpan     = 11
 	ConfirmFinal       = 6

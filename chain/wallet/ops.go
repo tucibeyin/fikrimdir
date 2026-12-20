@@ -48,7 +48,17 @@ type Coin struct {
 	Key      int
 	Born     uint32
 	Coinbase bool
+	Lock     uint32 // bu yükseklikten önce harcanamaz (0: kilitsiz)
 	Fikir    *FikirView
+}
+
+// SpendableAt, çıktının nextHeight yüksekliğindeki bir işlemde para girdisi olarak harcanabilir olup olmadığını söyler
+// (fikirsiz, olgun COINBASE, kurucu payı kilidi açılmış). Kurallar zincirinkiyle aynıdır (state.go).
+func (c Coin) SpendableAt(nextHeight uint32) bool {
+	if c.Fikir != nil || c.Value == 0 || nextHeight < c.Lock {
+		return false
+	}
+	return !(c.Coinbase && nextHeight < c.Born+chain.CoinbaseMaturity)
 }
 
 // Coins, cüzdan anahtarlarının tüm harcanmamış çıktılarıdır.
@@ -62,7 +72,7 @@ func (w *Wallet) Coins() ([]Coin, uint64, error) {
 		}
 		total += o.Balance
 		for _, v := range o.Outputs {
-			out = append(out, Coin{Out: chain.Outpoint{Tx: hexHash(v.Tx), Idx: v.Idx}, Value: v.Value, Key: i, Born: v.Born, Coinbase: v.Coinbase, Fikir: v.Fikir})
+			out = append(out, Coin{Out: chain.Outpoint{Tx: hexHash(v.Tx), Idx: v.Idx}, Value: v.Value, Key: i, Born: v.Born, Coinbase: v.Coinbase, Lock: v.Lock, Fikir: v.Fikir})
 		}
 	}
 	return out, total, nil
@@ -97,7 +107,7 @@ func (w *Wallet) FindFikir(id chain.Hash) (Coin, error) {
 	return Coin{}, errors.New("bu fikir cüzdanda yok (sahibi değilsiniz)")
 }
 
-// spendable, harcanabilir (olgun, fikirsiz) para çıktılarını büyükten küçüğe verir.
+// spendable, harcanabilir (olgun, kilidi açılmış, fikirsiz) para çıktılarını büyükten küçüğe verir.
 func (w *Wallet) spendable() ([]Coin, error) {
 	st, err := w.C.Status()
 	if err != nil {
@@ -109,7 +119,7 @@ func (w *Wallet) spendable() ([]Coin, error) {
 	}
 	var out []Coin
 	for _, c := range cs {
-		if c.Fikir == nil && c.Value > 0 && !(c.Coinbase && st.Height+1 < c.Born+chain.CoinbaseMaturity) {
+		if c.SpendableAt(st.Height + 1) {
 			out = append(out, c)
 		}
 	}
@@ -178,7 +188,11 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 		tx.Outputs[len(tx.Outputs)-1].Value = change
 	}
 	tx.Invalidate()
-	if fee < chain.MinFee(tx.Size()) { // ücret hashcash yerine geçmiyor: iş çöz
+	if sz := tx.Size(); fee < chain.MinFee(sz) { // ücret hashcash yerine geçmiyor: iş çöz
+		if sz > chain.HashcashMaxSize { // hashcash bu boyutta kabul edilmez: boşuna madencilik yapma, ücret iste
+			return nil, fmt.Errorf("işlem %d KiB: %d KiB üstü işlemde ücretsiz (hashcash) yazılamaz, -fee ile en az %s HAYAL ücret verin",
+				sz/1024, chain.HashcashMaxSize/1024, FormatHayal(chain.MinFee(sz)))
+		}
 		tx.Mine()
 	}
 	for i, c := range ins {
@@ -364,6 +378,23 @@ type Shown struct {
 	Revealed   bool
 }
 
+// contentKey, PRIVATE içeriğin anahtarıdır: açıklanmışsa herkese açık REVEAL anahtarı, değilse yalnız sahibin sarılı anahtarı.
+func (w *Wallet) contentKey(id chain.Hash, cv ContentView) (k [32]byte, err error) {
+	if cv.Revealed && cv.RevealKey != "" {
+		b, e := hex.DecodeString(cv.RevealKey)
+		if e != nil || len(b) != 32 {
+			return k, errors.New("açıklama anahtarı bozuk")
+		}
+		copy(k[:], b)
+		return k, nil
+	}
+	c, e := w.FindFikir(id)
+	if e != nil {
+		return k, errors.New("PRIVATE fikir yalnızca sahibi tarafından okunabilir (açıklanmadıysa)")
+	}
+	return w.secretKey(c)
+}
+
 // Show, fikri herkes için (PUBLIC/açıklanmış) veya sahibi için (PRIVATE) okur. Sahip değilseniz PRIVATE açılamaz.
 func (w *Wallet) Show(id chain.Hash) (*Shown, error) {
 	cv, err := w.C.Content(id)
@@ -388,11 +419,7 @@ func (w *Wallet) Show(id chain.Hash) (*Shown, error) {
 		s.Text, s.Image, s.Audio = string(content), img, aud
 		return s, nil
 	}
-	c, err := w.FindFikir(id)
-	if err != nil {
-		return nil, errors.New("PRIVATE fikir yalnızca sahibi tarafından okunabilir (açıklanmadıysa)")
-	}
-	k, err := w.secretKey(c)
+	k, err := w.contentKey(id, cv)
 	if err != nil {
 		return nil, err
 	}

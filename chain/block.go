@@ -210,7 +210,13 @@ type Params struct {
 	GenesisBTCHeight uint32
 	GenesisBTCHash   Hash
 	Founder          [32]byte // kurucu payının sahibi (sıfır: pay yok); genesis özetine girer
+	StallFixHeight   uint32   // durma kuralı v2'nin başladığı yükseklik (genesis özetine girmez; 0: baştan v2)
 }
+
+// stallFixed, bu yükseklikteki blokta durma kuralının düzeltilmiş (v2) halinin geçerli olup olmadığını söyler.
+// v1: kolaylaştırılmış hedef sonraki bloklara taşınırdı ve aralık MaxFutureSeconds'a eşitti (madenci zaman damgasıyla
+// zorluğu kademe kademe düşürebilirdi). v2: kolaylaşma yalnız o bloğa uygulanır, taban hedef korunur, aralık daha uzundur.
+func (p *Params) stallFixed(height uint32) bool { return height >= p.StallFixHeight }
 
 // TestParams, hızlı testler için en kolay hedefli ağdır.
 func TestParams() *Params {
@@ -257,12 +263,13 @@ func (p *Params) RetargetBits(height uint32, parentBits uint32, firstTime, paren
 	return BigToCompact(nt)
 }
 
-// StallBits, ebeveyn ile blok arası ≥ 12×600 sn ise hedefi her tam aralık için 2 kat kolaylaştırır (genesis hedefini aşamaz).
-func (p *Params) StallBits(expected uint32, parentTime, t uint64) uint32 {
+// StallBits, ebeveyn ile blok arası en az bir aralık (interval, sn) ise hedefi her tam aralık için 2 kat kolaylaştırır
+// (genesis hedefini aşamaz).
+func (p *Params) StallBits(expected uint32, interval, parentTime, t uint64) uint32 {
 	if t <= parentTime {
 		return expected
 	}
-	n := (t - parentTime) / StallInterval
+	n := (t - parentTime) / interval
 	if n == 0 {
 		return expected
 	}
@@ -285,7 +292,7 @@ func (p *Params) StallBits(expected uint32, parentTime, t uint64) uint32 {
 func MainnetParams() (*Params, bool) {
 	t := new(big.Int).Div(two256, big.NewInt(mainnetHashesPerBlock))
 	p := &Params{Magic: [4]byte{'F', 'K', 'M', 'D'}, GenesisBits: BigToCompact(t), GenesisTime: mainnetGenesisTime,
-		GenesisMessage: mainnetGenesisMessage, GenesisBTCHeight: mainnetBTCHeight}
+		GenesisMessage: mainnetGenesisMessage, GenesisBTCHeight: mainnetBTCHeight, StallFixHeight: MainnetStallFixHeight}
 	if mainnetBTCHash != "" {
 		b, err := hex.DecodeString(mainnetBTCHash)
 		if err != nil || len(b) != 32 {

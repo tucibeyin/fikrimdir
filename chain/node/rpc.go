@@ -3,6 +3,7 @@ package node
 import (
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -40,7 +41,7 @@ func (n *Node) RPCHandler() http.Handler {
 	}
 	hx := func(b []byte) string { return hex.EncodeToString(b) }
 	ownedJSON := func(o chain.Owned) map[string]any {
-		m := map[string]any{"tx": hx(o.Out.Tx[:]), "idx": o.Out.Idx, "value": o.Value, "born": o.Born, "coinbase": o.Coinbase}
+		m := map[string]any{"tx": hx(o.Out.Tx[:]), "idx": o.Out.Idx, "value": o.Value, "born": o.Born, "coinbase": o.Coinbase, "lock": o.Lock}
 		if o.HasFikir {
 			i := o.Fikir
 			m["fikir"] = map[string]any{"id": hx(i.ID[:]), "mode": i.Mode, "revealed": i.Revealed, "content_hash": hx(i.ContentHash[:]),
@@ -89,24 +90,31 @@ func (n *Node) RPCHandler() http.Handler {
 		js(w, m)
 	})
 	// contentRec, fikrin güncel içerik kaydını (işlemden) bulur.
+	// recordAt, verilen yükseklikteki bloktan (işlem, çıktı) kaydını bulur.
+	recordAt := func(height uint32, tx chain.Hash, out uint16) (*chain.Record, error) {
+		b, err := n.Chain.BlockAt(height)
+		if err != nil {
+			return nil, err
+		}
+		for _, t := range b.Txs {
+			if t.ID() == tx && int(out) < len(t.Outputs) {
+				return &t.Outputs[out].Rec, nil
+			}
+		}
+		return nil, errors.New("kayıt blokta bulunamadı")
+	}
 	contentRec := func(w http.ResponseWriter, id chain.Hash) (*chain.Record, chain.Owned, bool) {
 		o, ok := n.Chain.Fikir(id)
 		if !ok {
 			fail(w, 404, "fikir yok")
 			return nil, o, false
 		}
-		b, err := n.Chain.BlockAt(o.Fikir.ContentHeight)
+		rec, err := recordAt(o.Fikir.ContentHeight, o.Fikir.ContentTx, o.Fikir.ContentOut)
 		if err != nil {
 			fail(w, 500, err.Error())
 			return nil, o, false
 		}
-		for _, t := range b.Txs {
-			if t.ID() == o.Fikir.ContentTx && int(o.Fikir.ContentOut) < len(t.Outputs) {
-				return &t.Outputs[o.Fikir.ContentOut].Rec, o, true
-			}
-		}
-		fail(w, 500, "içerik işlemi blokta bulunamadı")
-		return nil, o, false
+		return rec, o, true
 	}
 	// /content/<fikir>: not, içerik (küçük, hex) ve ortam boyutları/başvurular. Büyük ortam /media/ ile ikili iner.
 	mux.HandleFunc("/content/", func(w http.ResponseWriter, r *http.Request) {
@@ -123,9 +131,15 @@ func (n *Node) RPCHandler() http.Handler {
 		for _, ref := range rec.Refs {
 			refs = append(refs, hx(ref[:]))
 		}
-		js(w, map[string]any{"mode": o.Fikir.Mode, "revealed": o.Fikir.Revealed, "wrapped": hx(o.Fikir.Wrapped[:]),
+		m := map[string]any{"mode": o.Fikir.Mode, "revealed": o.Fikir.Revealed, "wrapped": hx(o.Fikir.Wrapped[:]),
 			"content_hash": hx(o.Fikir.ContentHash[:]), "note": hx(rec.Note()), "content": hx(rec.Content()),
-			"image_bytes": rec.ImageLen, "audio_bytes": rec.AudioLen, "refs": refs})
+			"image_bytes": rec.ImageLen, "audio_bytes": rec.AudioLen, "refs": refs}
+		if o.Fikir.Revealed { // açıklanmış PRIVATE: anahtar herkese açıktır (REVEAL kaydının ilk 32 baytı)
+			if rr, err := recordAt(o.Fikir.RevealHeight, o.Fikir.RevealTx, o.Fikir.RevealOut); err == nil && len(rr.Content()) >= 32 {
+				m["reveal_key"] = hx(rr.Content()[:32])
+			}
+		}
+		js(w, m)
 	})
 	// /media/<fikir>/image|audio: görsel (veya klip) ve ses, ikili (octet-stream). PRIVATE'ta şifreli bayttır.
 	mux.HandleFunc("/media/", func(w http.ResponseWriter, r *http.Request) {

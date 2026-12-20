@@ -66,6 +66,7 @@ type OutView struct {
 	Value    uint64     `json:"value"`
 	Born     uint32     `json:"born"`
 	Coinbase bool       `json:"coinbase"`
+	Lock     uint32     `json:"lock"` // bu yükseklikten önce harcanamaz (kurucu payı dilimleri); 0: kilitsiz
 	Owner    string     `json:"owner"`
 	Fikir    *FikirView `json:"fikir"`
 }
@@ -96,6 +97,7 @@ type ContentView struct {
 	ImageBytes  int      `json:"image_bytes"`
 	AudioBytes  int      `json:"audio_bytes"`
 	Refs        []string `json:"refs"`
+	RevealKey   string   `json:"reveal_key"` // açıklanmış PRIVATE fikirde herkese açık içerik anahtarı (hex)
 }
 
 // Image / Audio, büyük ortamı ikili olarak indirir (hex/JSON şişmesi yok).

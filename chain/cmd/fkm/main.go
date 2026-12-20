@@ -141,7 +141,11 @@ func main() {
 		if err != nil {
 			die("%v", err)
 		}
-		res, err := chain.VerifyBundleJSON(raw)
+		mp, ok := chain.MainnetParams()
+		if !ok {
+			die("mainnet parametreleri hazır değil")
+		}
+		res, err := chain.VerifyBundleJSON(raw, mp)
 		if err != nil {
 			die("GEÇERSİZ kanıt: %v", err)
 		}
@@ -190,12 +194,27 @@ func main() {
 		if err != nil {
 			die("%v", err)
 		}
-		for _, c := range coins {
-			if c.Fikir == nil {
-				fmt.Printf("anahtar %d  %s HAYAL  (%x:%d)\n", c.Key, wallet.FormatHayal(c.Value), c.Out.Tx[:4], c.Out.Idx)
-			}
+		st, err := w.C.Status()
+		if err != nil {
+			die("%v", err)
 		}
-		fmt.Println("toplam:", wallet.FormatHayal(total), "HAYAL")
+		var spendable uint64
+		for _, c := range coins {
+			if c.Fikir != nil {
+				continue
+			}
+			note := ""
+			switch {
+			case c.SpendableAt(st.Height + 1):
+				spendable += c.Value
+			case st.Height+1 < c.Lock:
+				note = fmt.Sprintf("  [kilitli: blok %d'e kadar]", c.Lock)
+			case c.Coinbase:
+				note = "  [olgunlaşmadı]"
+			}
+			fmt.Printf("anahtar %d  %s HAYAL  (%x:%d)%s\n", c.Key, wallet.FormatHayal(c.Value), c.Out.Tx[:4], c.Out.Idx, note)
+		}
+		fmt.Println("toplam:", wallet.FormatHayal(total), "HAYAL  (harcanabilir:", wallet.FormatHayal(spendable)+")")
 	case "pay":
 		if len(args) != 2 {
 			die("kullanım: fkm pay [-fee X] <fkm1… adres> <tutar HAYAL>")

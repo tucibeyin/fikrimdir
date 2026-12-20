@@ -28,7 +28,7 @@ type Config struct {
 	MaxOut     int      // 0 = varsayılan
 	Workers    int      // madencilik iş parçacığı; 0 = tüm çekirdekler
 	MinerPub   [32]byte // ödülün gideceği adres (Mine açıksa zorunlu; özel anahtar düğümde bulunmaz)
-	MinerMsg   string   // COINBASE notu (≤512 bayt)
+	MinerMsg   string   // COINBASE notu (≤ chain.MaxCoinbaseMsg bayt)
 	NoDiscover bool
 }
 
@@ -44,15 +44,17 @@ type Node struct {
 	listenPort int
 	ln         net.Listener
 
-	mu      sync.Mutex
-	peers   map[*peer]struct{}
-	addrs   map[string]time.Time // bilinen dinleyen adresler
-	banned  map[string]time.Time // IP -> bitiş
-	orphans map[chain.Hash]*chain.Block
-	ctx     context.Context
-	cancel  context.CancelFunc
-	wg      sync.WaitGroup
-	tipCh   chan struct{}
+	mu          sync.Mutex
+	peers       map[*peer]struct{}
+	addrs       map[string]time.Time // bilinen dinleyen adresler
+	banned      map[string]time.Time // IP -> bitiş
+	orphans     map[chain.Hash]*chain.Block
+	orphanOrder []chain.Hash // geliş sırası (en eskiyi atmak için)
+	orphanBytes int
+	ctx         context.Context
+	cancel      context.CancelFunc
+	wg          sync.WaitGroup
+	tipCh       chan struct{}
 }
 
 func New(cfg Config) (*Node, error) {
@@ -103,6 +105,11 @@ func (n *Node) Start() error {
 	if n.cfg.Mine && n.cfg.MinerPub == ([32]byte{}) {
 		return errors.New("madencilik için ödül adresi (-miner) gerekli")
 	}
+	if n.cfg.Mine {
+		if err := chain.ValidMinerMsg([]byte(n.cfg.MinerMsg)); err != nil {
+			return err
+		}
+	}
 	if n.cfg.Listen != "" {
 		ln, err := net.Listen("tcp", n.cfg.Listen)
 		if err != nil {
@@ -152,16 +159,34 @@ func (n *Node) AcceptBlock(b *chain.Block) error {
 	return nil
 }
 
+// addOrphan, ebeveyni bilinmeyen bloğu tamponlar; sayı ve toplam bayt sınırlıdır, dolunca en eski atılır.
 func (n *Node) addOrphan(b *chain.Block) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	if len(n.orphans) >= maxOrphans {
-		for k := range n.orphans { // rastgele birini at
-			delete(n.orphans, k)
+	id := b.Header.ID()
+	if _, ok := n.orphans[id]; ok {
+		return
+	}
+	size := b.BodySize()
+	for len(n.orphanOrder) > 0 && (len(n.orphans) >= maxOrphans || n.orphanBytes+size > maxOrphanBytes) {
+		n.dropOrphanLocked(n.orphanOrder[0])
+	}
+	n.orphans[id] = b
+	n.orphanOrder = append(n.orphanOrder, id)
+	n.orphanBytes += size
+}
+
+func (n *Node) dropOrphanLocked(id chain.Hash) {
+	if b, ok := n.orphans[id]; ok {
+		n.orphanBytes -= b.BodySize()
+		delete(n.orphans, id)
+	}
+	for i, x := range n.orphanOrder {
+		if x == id {
+			n.orphanOrder = append(n.orphanOrder[:i], n.orphanOrder[i+1:]...)
 			break
 		}
 	}
-	n.orphans[b.Header.ID()] = b
 }
 
 func (n *Node) tryOrphans(parent chain.Hash) {
@@ -171,7 +196,7 @@ func (n *Node) tryOrphans(parent chain.Hash) {
 		for id, b := range n.orphans {
 			if b.Header.PrevID == parent {
 				next = b
-				delete(n.orphans, id)
+				n.dropOrphanLocked(id)
 				break
 			}
 		}
@@ -414,7 +439,11 @@ func (n *Node) mineLoop() {
 		tipID, _ := n.Chain.Tip()
 		cand, err := n.Chain.NewCandidate(n.Pool.ByFee(), time.Now(), n.cfg.MinerPub, []byte(n.cfg.MinerMsg))
 		if err != nil {
-			time.Sleep(time.Second)
+			n.logf("aday blok kurulamadı: %v", err)
+			select {
+			case <-n.ctx.Done():
+			case <-time.After(5 * time.Second):
+			}
 			continue
 		}
 		deadline := time.Now().Add(30 * time.Second) // zaman ve olayları tazelemek için

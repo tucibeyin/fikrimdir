@@ -51,11 +51,11 @@ func OTSDigest(ots []byte) (Hash, error) {
 
 // VerifyBundle, zincir kanıtını doğrular ve çıpayı bağlar: .ots'un özeti çıpa bloğunun kimliğine eşit olmalıdır.
 // Bitcoin onayının kendisi bu paketin dışında `ots verify` ile (kendi Bitcoin düğümünüz veya gezginle) doğrulanır.
-func VerifyBundle(b *Bundle) (*BundleResult, error) {
+func VerifyBundle(b *Bundle, par *Params) (*BundleResult, error) {
 	if b.Format != BundleFormat {
 		return nil, errors.New("bilinmeyen paket biçimi")
 	}
-	pr, err := VerifyProof(&b.Chain)
+	pr, err := VerifyProof(&b.Chain, par)
 	if err != nil {
 		return nil, err
 	}
@@ -90,14 +90,14 @@ func VerifyBundle(b *Bundle) (*BundleResult, error) {
 }
 
 // VerifyBundleJSON, ham JSON'u ayrıştırıp doğrular (CLI ve WASM ortak girişi).
-func VerifyBundleJSON(raw []byte) (*BundleResult, error) {
+func VerifyBundleJSON(raw []byte, par *Params) (*BundleResult, error) {
 	var b Bundle
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&b); err != nil {
 		return nil, fmt.Errorf("paket okunamadı: %w", err)
 	}
-	return VerifyBundle(&b)
+	return VerifyBundle(&b, par)
 }
 
 // Summary, sonucu insan için tek metin yapar.

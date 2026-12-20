@@ -29,7 +29,7 @@ func TestProofBuildVerify(t *testing.T) {
 	if len(p.Headers) != 4 || p.Leaves != 2 {
 		t.Fatalf("başlık/yaprak sayısı: %d %d", len(p.Headers), p.Leaves)
 	}
-	r, err := VerifyProof(p)
+	r, err := VerifyProof(p, TestParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestProofBuildVerify(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r0, err := VerifyProof(p0); err != nil || r0.Confirms != 0 {
+	if r0, err := VerifyProof(p0, TestParams()); err != nil || r0.Confirms != 0 {
 		t.Fatal("tek başlıklı paket", err)
 	}
 }
@@ -75,7 +75,7 @@ func TestProofRejectsTampering(t *testing.T) {
 	for name, mut := range cases {
 		q := clone()
 		mut(q)
-		if _, err := VerifyProof(q); err == nil {
+		if _, err := VerifyProof(q, TestParams()); err == nil {
 			t.Errorf("%s: bozuk paket kabul edildi", name)
 		}
 	}
@@ -94,5 +94,18 @@ func TestProofBuildLimits(t *testing.T) {
 	}
 	if _, err := c.BuildProof(Hash{1}, 1, 1); err == nil {
 		t.Error("bilinmeyen fikir kabul edildi")
+	}
+}
+
+func TestProofRejectsEasierThanNetworkFloor(t *testing.T) {
+	c, id, _ := proofFixture(t)
+	p, err := c.BuildProof(id, 1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	harder := TestParams()
+	harder.GenesisBits = 0x1f0fffff // ağın en kolay hedefi, paketteki başlık hedefinden zor
+	if _, err := VerifyProof(p, harder); err == nil {
+		t.Fatal("ağın en kolay hedefinden kolay başlık kabul edilmemeli (sahte paket)")
 	}
 }

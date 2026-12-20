@@ -23,7 +23,7 @@ func main() {
 	seeds := flag.String("seeds", "", "virgülle ayrılmış host:port başlangıç eşleri")
 	mine := flag.Bool("mine", false, "madencilik")
 	minerAddr := flag.String("miner", "", "madencilik ödülü adresi (fkm1…); -mine için zorunlu")
-	minerMsg := flag.String("miner-msg", "", "bloklara gömülecek madenci mesajı (≤512 bayt)")
+	minerMsg := flag.String("miner-msg", "", "bloklara gömülecek madenci mesajı (≤256 bayt, UTF-8)")
 	rpc := flag.String("rpc", "127.0.0.1:7718", "RPC adresi (yalnızca yerel)")
 	flag.Parse()
 

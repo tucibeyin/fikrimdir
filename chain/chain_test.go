@@ -331,6 +331,9 @@ func TestRevealAndConservationRules(t *testing.T) {
 	if !fikir.Fikir.Revealed {
 		t.Fatal("açıklandı işaretlenmeli")
 	}
+	if fikir.Fikir.RevealTx == (Hash{}) || fikir.Fikir.RevealHeight != st.Height {
+		t.Fatal("REVEAL kaydının konumu (herkesin okuyabilmesi için) saklanmalı")
+	}
 	// ikinci REVEAL reddedilir
 	if _, _, err := st.ApplyTx(rv(good)); err == nil {
 		t.Fatal("ikinci REVEAL kabul edildi")
@@ -432,14 +435,62 @@ func TestCompactAndDifficulty(t *testing.T) {
 	}
 	// durma kuralı: 3×12×600 sn → ×8 (max ile sınırlı)
 	lower := uint32(0x1f0fffff)
-	st := p.StallBits(lower, 1000, 1000+3*StallInterval)
+	st := p.StallBits(lower, StallInterval, 1000, 1000+3*StallInterval)
 	ts, _ := CompactToBig(st)
 	tl, _ := CompactToBig(lower)
 	if ts.Cmp(new(big.Int).Mul(tl, big.NewInt(7))) < 0 {
 		t.Fatal("durma kuralı hedefi ~8 kat kolaylaştırmalı")
 	}
-	if p.StallBits(lower, 1000, 1000+StallInterval-1) != lower {
+	if p.StallBits(lower, StallInterval, 1000, 1000+StallInterval-1) != lower {
 		t.Fatal("aralık dolmadan değişmemeli")
+	}
+}
+
+// v2 durma kuralı: aralık MaxFutureSeconds'tan büyük olmalı, kolaylaşma sonraki bloğa taşınmamalı.
+func TestStallV2NoRatchet(t *testing.T) {
+	if StallIntervalV2 <= MaxFutureSeconds {
+		t.Fatal("v2 durma aralığı MaxFutureSeconds'tan büyük olmalı (zaman damgasıyla kolaylaştırma)")
+	}
+	p := TestParams()
+	p.GenesisBits = 0x1f0fffff // kolaylaşmaya yer olsun
+	c := New(p)
+	lower := uint32(0x1e0fffff)
+	parent := &cnode{h: Header{Time: 1000, Bits: lower}, base: lower, height: 10}
+	// madencinin ulaşabileceği en ileri zaman damgası (şimdi+MaxFuture) kolaylaştırma sağlamaz
+	if bits, base := c.requiredBits(parent, 11, 1000+MaxFutureSeconds+600); bits != lower || base != lower {
+		t.Fatalf("v2: ileri damga hedefi kolaylaştırmamalı: %08x/%08x", bits, base)
+	}
+	// gerçek durma: hedef bu bloğa kolaylaşır, taban korunur
+	eased, base := c.requiredBits(parent, 11, 1000+StallIntervalV2)
+	if eased == lower || base != lower {
+		t.Fatalf("v2: gerçek durmada kolaylaşma ve sabit taban beklenir: %08x/%08x", eased, base)
+	}
+	// kolaylaşmış bloğun çocuğu tabana döner (kademeli düşürme yok)
+	child := &cnode{h: Header{Time: 1000 + StallIntervalV2, Bits: eased}, base: base, height: 11}
+	if bits, _ := c.requiredBits(child, 12, child.h.Time+600); bits != lower {
+		t.Fatalf("v2: sonraki blok taban hedefe dönmeli: %08x", bits)
+	}
+}
+
+// v1 (yükseklik kapısı öncesi): kolaylaşma kalıcıdır; mevcut zincirin geçerliliği korunur.
+func TestStallV1PersistsBeforeFixHeight(t *testing.T) {
+	p := TestParams()
+	p.GenesisBits = 0x1f0fffff
+	p.StallFixHeight = 100
+	c := New(p)
+	lower := uint32(0x1e0fffff)
+	parent := &cnode{h: Header{Time: 1000, Bits: lower}, base: lower, height: 10}
+	eased, base := c.requiredBits(parent, 11, 1000+StallInterval)
+	if eased == lower || base != eased {
+		t.Fatalf("v1: kolaylaşma kalıcı olmalı: %08x/%08x", eased, base)
+	}
+	child := &cnode{h: Header{Time: 1000 + StallInterval, Bits: eased}, base: base, height: 11}
+	if bits, _ := c.requiredBits(child, 12, child.h.Time+600); bits != eased {
+		t.Fatalf("v1: çocuk kolaylaşmış hedefi sürdürmeli: %08x", bits)
+	}
+	// kapı yüksekliğinde v2 başlar ve taban kolaylaşmış değerden devralınır
+	if bits, base := c.requiredBits(child, 100, child.h.Time+600); bits != eased || base != eased {
+		t.Fatalf("kapı yüksekliği: %08x/%08x", bits, base)
 	}
 }
 

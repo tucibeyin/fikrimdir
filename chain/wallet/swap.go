@@ -173,6 +173,7 @@ func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
 	}
 	var outSum, others uint64
 	gotFikir := false
+	var keep *chain.Record
 	for _, o := range tx.Outputs {
 		outSum += o.Value
 		if o.Owner != buyer {
@@ -180,6 +181,8 @@ func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
 		}
 		if o.Rec.Kind == chain.RecKeep && o.Rec.FikirID == id && o.Owner == buyer {
 			gotFikir = true
+			rec := o.Rec
+			keep = &rec
 		}
 	}
 	switch {
@@ -190,8 +193,34 @@ func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
 	case inSum < outSum || inSum-outSum > b.Fee:
 		return errors.New("işlemin ücreti teklifi aşıyor")
 	}
+	if iv.Fikir != nil && iv.Fikir.Mode == chain.ModePrivate {
+		if err := w.verifyHandoverKey(id, keep, bk); err != nil {
+			return err
+		}
+	}
 	for i := 1; i < len(tx.Inputs); i++ {
 		tx.SignInput(i, w.privs[bk])
+	}
+	return nil
+}
+
+// verifyHandoverKey, PRIVATE devirde satıcının alıcı için sardığı anahtarın içeriği GERÇEKTEN açtığını imzadan önce
+// doğrular (zincir yalnızca sarılı anahtarın sıfır olmadığına bakar; kötü niyetli satıcı çözülemez anahtar verebilir).
+func (w *Wallet) verifyHandoverKey(id chain.Hash, keep *chain.Record, bk int) error {
+	k, err := chain.UnwrapKey(keep.Wrapped, w.privs[bk])
+	if err != nil {
+		return fmt.Errorf("satıcının sardığı anahtar alıcıda açılmıyor: %w", err)
+	}
+	cv, err := w.C.Content(id)
+	if err != nil {
+		return err
+	}
+	ct, err := hex.DecodeString(cv.Content)
+	if err != nil {
+		return errors.New("içerik okunamadı")
+	}
+	if _, _, err := chain.OpenContent(k, ct, hexHash(cv.ContentHash)); err != nil {
+		return fmt.Errorf("satıcının anahtarı fikrin içeriğini açmıyor: %w", err)
 	}
 	return nil
 }

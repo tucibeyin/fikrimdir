@@ -106,9 +106,11 @@ func parseHex32(s string) (h Hash, err error) {
 }
 
 // VerifyProof, paketi bağımsız olarak doğrular: Merkle yolu, başlık zinciri (bağlantı + Argon2id PoW), işlemin fikri
-// taşıması. Düğüme güvenmez. Not: PoW her başlığın KENDİ beyan ettiği hedefe göre denetlenir; hedefin zincir kurallarına
-// uygunluğu (zorluk ayarı) çıpa tarafından, yani Bitcoin zaman kaydıyla bağlanan blok kimliği üzerinden güvenceye alınır.
-func VerifyProof(p *ChainProof) (*ProofResult, error) {
+// taşıması. Düğüme güvenmez. Her başlığın hedefi ağ parametrelerindeki en kolay hedeften (genesis) kolay olamaz; böylece
+// sahte paket kurmanın maliyeti en az gerçek ağın başlık başına işidir. Zorluk ayarının tam doğruluğu ve zincirin kimliği
+// çıpa tarafından (Bitcoin zaman kaydıyla bağlanan blok kimliği) güvenceye alınır: sonuçtaki AnchorID gerçek zincirle
+// karşılaştırılmadıkça paket tek başına "bu zincirde" demek değildir.
+func VerifyProof(p *ChainProof, par *Params) (*ProofResult, error) {
 	if p.Format != ProofFormat {
 		return nil, errors.New("bilinmeyen kanıt biçimi")
 	}
@@ -145,6 +147,9 @@ func VerifyProof(p *ChainProof) (*ProofResult, error) {
 		}
 		if i > 0 && hs[i].PrevID != hs[i-1].ID() {
 			return nil, fmt.Errorf("başlık %d önceki başlığa bağlı değil", i)
+		}
+		if tg, err := CompactToBig(hs[i].Bits); err != nil || tg.Sign() <= 0 || tg.Cmp(par.MaxTarget()) > 0 {
+			return nil, fmt.Errorf("başlık %d hedefi ağın en kolay hedefinden kolay", i)
 		}
 		if !hs[i].MeetsTarget() {
 			return nil, fmt.Errorf("başlık %d işlem gücü hedefini sağlamıyor", i)
