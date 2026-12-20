@@ -15,6 +15,7 @@ MemoryMax=1G
 TimeoutSec=3600
 # yalnızca config etiketi budanır; anchors (Bitcoin çıpa kanıtları) ASLA silinmez. pg etiketi PG kullanılmaya başlayınca eklenir
 ExecStart=/usr/bin/restic forget --tag config --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --keep-yearly 5 --prune
+ExecStart=/usr/bin/restic forget --tag chain --keep-daily 14 --keep-weekly 8 --keep-monthly 6 --prune
 ExecStart=/usr/bin/restic check --read-data-subset=5%
 NoNewPrivileges=true
 ProtectSystem=strict

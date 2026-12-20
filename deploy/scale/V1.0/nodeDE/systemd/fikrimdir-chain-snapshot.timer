@@ -1,0 +1,9 @@
+[Unit]
+Description=fikrimdir zincir anlık görüntüsü (6 saatte bir, tier-1 yedekten 15 dk önce: 00:30 06:30 12:30 18:30 UTC)
+
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

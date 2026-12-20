@@ -1,0 +1,17 @@
+[Unit]
+Description=fikrimdir zincir anlık görüntüsü (nodeDE fkmd /snapshot -> /var/lib/fikrimdir/backup/chain.db)
+After=fkmd.service
+
+[Service]
+Type=oneshot
+User=tucibeyin
+Group=tucibeyin
+ExecStart=/var/www/fikrimdir.com/deploy/scale/V1.0/nodeDE/resources/fikrimdir-chain-snapshot.sh
+Nice=15
+IOSchedulingClass=idle
+TimeoutSec=300
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/fikrimdir

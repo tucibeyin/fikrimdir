@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # fikrimdir-backup-tier2.sh — nodeDE: yeniden üretilemeyen veri -> node2 (append-only restic, WG)
-# tucibeyin olarak çalışır (systemd). Zincir verisi YEDEKLENMEZ: ağın her düğümünde kopyası vardır ve bbolt dosyasının
-# canlı kopyası tutarsız olabilir; node102 zincir veritabanını kendi timer'ıyla (fkmd /snapshot) yedekler. Yedeklenenler:
+# tucibeyin olarak çalışır (systemd). Zincir: canlı bbolt dosyası değil, fkmd /snapshot ile alınan tutarlı kopya yedeklenir
+# (fikrimdir-chain-snapshot.sh); node102 ayrıca kendi kopyasını bağımsız yedekler (host farklı, etiket chain). Yedeklenenler:
 #   anchors  : Bitcoin çıpa kanıtları (.ots), başka yerden üretilemez
+#   chain    : zincir veritabanı anlık görüntüsü (nodeDE fkmd), tier-1 ile aynı dosya
 #   config   : /etc/fikrimdir (secret'lar dahil; restic şifreler)
 # PostgreSQL şu an kullanılmadığı için dump alınmaz; kullanılmaya başlayınca burada pg_dump adımı eklenir.
 set -euo pipefail
@@ -16,6 +17,10 @@ if [[ -d /var/lib/fikrimdir/anchors ]] && [[ -n "$(ls -A /var/lib/fikrimdir/anch
   echo "[tier2] anchors"
   restic backup --tag anchors --host nodeDE /var/lib/fikrimdir/anchors
 fi
+
+echo "[tier2] chain"
+"$HERE/fikrimdir-chain-snapshot.sh"
+restic backup --tag chain --host nodeDE /var/lib/fikrimdir/backup
 
 echo "[tier2] config"
 restic backup --tag config --host nodeDE /etc/fikrimdir \
