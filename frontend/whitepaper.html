@@ -24,7 +24,7 @@
 <nav><a href="whitepaper.html">Whitepaper</a><a href="kurucu-fikir.html">Kurucu fikir</a><a href="explorer.html">Gezgin</a><a href="wallet.html">Cüzdan</a></nav></header>
 <main class="doc">
 <h1 id="fikrimdir-fikirler-icin-esler-aras-bir-kayt-defteri">fikrimdir: Fikirler İçin Eşler Arası Bir Kayıt Defteri</h1>
-<p><strong>Fully</strong> · fikrimdir.com · Taslak 0.5 · 19 Aralık 2026</p>
+<p><strong>Fully</strong> · fikrimdir.com · Taslak 0.6 · 20 Aralık 2026</p>
 <hr />
 <h2 id="ozet">Özet</h2>
 <p>İnsanın bir fikri ifade etme biçimi, bir an için, yazı, görüntü ve sestir: bir şiir, bir şarkı sözü ve ezgisi, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu bit dizileri (metin, bir sayfa görüntü, kısa bir ses) birbirini tamamlayarak anlamı oluşturur; görüntü ve ses isteğe bağlıdır, boş da bırakılabilir. Biz bu ifadenin <strong>kendisini</strong>, bir kuruma ya da otoriteye bağlı kalmadan, yıllar sonra bile gösterilebilecek biçimde dijital dünyaya yazmak istiyoruz. Bunun için fikri (en çok 10 KiB metin, 12 MiB'a kadar bir görsel ya da yaklaşık bir dakikalık klip ve 1 MiB ses) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan HAYAL çıktısıyla birlikte devredilebilir ve satılabilir. Fikir <strong>özel</strong> (şifreli; yalnızca sahibi açar) ya da <strong>açık</strong> yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı bağımsız olarak doğrulanabilir. Protokol ve kurallar belgelenmiştir.</p>
@@ -46,7 +46,7 @@
 <li><strong>Bitcoin çıpası ve taşınabilir kanıt paketi:</strong> küçük bir ağın zayıflığı, defterin Bitcoin'e günlük bağlanmasıyla giderilir; kayıt, tek bir dosyayla bağımsız olarak doğrulanır.</li>
 </ol>
 <p>Sistem, Bitcoin gibi, hiçbir otoriteye dayanmaz ve bir otoritenin tanımasına ihtiyaç duymaz: kayıt, kuralları sağlayan herkesçe doğrulanabilir. Sınırımız da açıktır: defter, bir içeriğin defterde <em>ilk ne zaman yazıldığını</em> ve hangi anahtarın sahibi olduğunu kanıtlar; fikri ilk düşüneni göstermez. HAYAL coininin değeri garanti değildir. Bu sınırlar §12'de ayrıntılıdır. Protokol ve kurallar belgelenmiştir.</p>
-<p>Belgenin geri kalanı şöyle ilerler: §2–§5 defterin çekirdeğini (fikir çıktıları, bloklar, iş kanıtı, ağ ve teşvik), §6–§7 gizliliği ve devri, §8–§9 Bitcoin çıpasını ve kanıt paketini, §10–§11 spam, maliyet ve anahtarları, §12 tehdit modelini ve sınırları anlatır. Parametreler lansman sürümü (protokol sürümü 2) içindir.</p>
+<p>Belgenin geri kalanı iki bölümdür. <strong>Bölüm I</strong> (§2–§12) protokolü anlatır: fikir çıktıları, bloklar, iş kanıtı, ağ ve teşvik (§2–§5), gizlilik ve devir (§6–§7), Bitcoin çıpası ve kanıt paketi (§8–§9), spam, maliyet ve anahtarlar (§10–§11), tehdit modeli ve sınırlar (§12). <strong>Bölüm II</strong> (§13–§22) aynı protokolü matematiksel olarak modeller ve kanıtlar: durum modeli ve değişmezler, iş kanıtı süreci, zorluk ayarı ve canlılık, arz takvimi, çifte harcama olasılığı, çıpanın güvenlik indirgemesi, gizlilik, atomik takas ve depolama ekonomisi. Okuyucu yalnızca protokolü merak ediyorsa Bölüm I yeter. Parametreler lansman sürümü (protokol sürümü 2) içindir.</p>
 <h2 id="2-fikir-cktlar">2. Fikir çıktıları</h2>
 <p>Bitcoin gibi, zincirin yerel coini <strong>HAYAL</strong> bir <strong>çıktı</strong> (UTXO) zinciridir: her işlem önceki çıktıları harcar, yeni çıktılar yaratır. Fark şudur: her çıktı <strong>değer + sahip + isteğe bağlı bir fikir kaydı</strong> taşır.</p>
 <pre><code>çıktı = { değer, sahip (Ed25519 açık anahtar), [fikir kaydı] }
@@ -149,7 +149,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <li><strong>Hashcash:</strong> işlem boyutuna göre 20–24 bitlik küçük bir iş kanıtı (sıradan bir bilgisayarda saniyeler mertebesinde bir hesap); yalnızca <strong>64 KiB'a kadar</strong> işlemlerde geçerlidir. Elinde hiç HAYAL olmayan bir kullanıcı, <strong>girdisiz bir "serbest mint"</strong> ile ilk fikrini yazabilir. Ağa girmenin kapısı budur.</li>
 <li><strong>Ücret:</strong> bayt başına en az 1 tane (1 HAYAL = 10⁸ tane). <strong>64 KiB'tan büyük işlemler (ses ve video içerenler) yalnızca ücretle yazılır</strong>; 12 MB'lık tam bir fikir ≈ 0,12 HAYAL öder. Ücret ödeyen hashcash çözmez.</li>
 </ul>
-<p><strong>Büyüme.</strong> En kötü durumda (bütün bloklar tamamen dolu) defter yılda ≈ 840 GB büyür (günde ≈ 2,3 GB; tam medyalı yaklaşık 190 fikir). Bunu bayt başına ücret ve blok sınırı sınırlar. Bu bilinçli bir sınırdır: defter dünyanın bütün sesini ve görüntüsünü değil, <strong>seçilmiş fikirleri</strong> taşır. Devirler (≈ 300 bayt) ucuzdur. Kaldırma (pruning) kayıtların kalıcılığını bozduğundan arşiv düğümleri her şeyi tutar; düğüm işletme yükünü hafifletmek için ileride budanmış düğüm türü eklenebilir.</p>
+<p><strong>Büyüme.</strong> En kötü durumda (bütün bloklar tamamen dolu) defter yılda ≈ 0,88 TB (≈ 820 GiB) büyür (günde ≈ 2,25 GiB; tam medyalı yaklaşık 190 fikir). Bunu bayt başına ücret ve blok sınırı sınırlar. Bu bilinçli bir sınırdır: defter dünyanın bütün sesini ve görüntüsünü değil, <strong>seçilmiş fikirleri</strong> taşır. Devirler (≈ 300 bayt) ucuzdur. Kaldırma (pruning) kayıtların kalıcılığını bozduğundan arşiv düğümleri her şeyi tutar; düğüm işletme yükünü hafifletmek için ileride budanmış düğüm türü eklenebilir.</p>
 <h2 id="11-anahtarlar-cuzdan-ve-kurtarma">11. Anahtarlar, cüzdan ve kurtarma</h2>
 <p>Kimlik, bir <strong>Ed25519</strong> anahtarıdır. Cüzdan, <strong>24 kelimelik BIP-39</strong> [6] kurtarma ifadesinden SLIP-0010 [7] ile anahtar türetir; aynı anahtardan şifreleme için X25519 çıkar. Adresler <code>fkm1…</code> biçimindedir (Bech32m [8], sağlama toplamlı).</p>
 <p>Cüzdan, tarayıcıda çalışan bir WebAssembly (anahtarlar sayfadan çıkmaz) ya da komut satırı aracı olarak çalışır; <strong>sunucu hiçbir zaman özel anahtarı, kurtarma ifadesini veya çözülmüş özel içeriği görmez</strong>. Kurtarma defterden yapılır: fikrin sarılı anahtarı çıktının içindedir; 24 kelimeyle tüm bakiye ve fikirler bulunur. Kelimeleri kaybeden, fikrine erişimi kaybeder; bunu geri getirecek kimse yoktur.</p>
@@ -164,7 +164,412 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <li><strong>Kaybedilen anahtar kaybedilmiş fikirdir.</strong> Kurtarma ifadesi için merkezi bir geri yükleme yoktur.</li>
 <li><strong>Ağın değeri garanti değildir.</strong> HAYAL coininin değerini piyasa belirler.</li>
 </ol>
-<h2 id="13-sonuc">13. Sonuç</h2>
+<hr />
+<p><strong>Bölüm II: Matematiksel model ve analiz</strong></p>
+<p>Bu bölüm, yukarıda anlatılan protokolün özelliklerini <strong>kanıtlar</strong>. Kanıtlar, protokolün kodlanmış kurallarına (Ek A) ve §13'te sayılan açık varsayımlara dayanır; her teorem hangi varsayıma dayandığını söyler. Kanıtı yalnızca bir eskiz olan ya da bilinen bir sonuca dayanan yerler bunu belirtir. Sayısal değerler belgeyle birlikte yeniden üretilebilir hesaplarla bulunmuştur.</p>
+<h2 id="13-gosterim-varsaymlar-ve-saldrgan-modeli">13. Gösterim, varsayımlar ve saldırgan modeli</h2>
+<p><strong>Gösterim.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Simge</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>H</code></td>
+<td>SHA-256 (etiket ayrımlı kullanılır: <code>H(etiket ‖ …)</code>)</td>
+</tr>
+<tr>
+<td><code>τ</code></td>
+<td>hedef blok süresi = 600 sn</td>
+</tr>
+<tr>
+<td><code>T</code></td>
+<td>blok hedefi (başlıktaki <code>bits</code>'ten çözülür); geçerli blok: <code>Argon2id(başlık) ≤ T</code></td>
+</tr>
+<tr>
+<td><code>W</code></td>
+<td>bir blok için beklenen deneme sayısı (iş), <code>W = 2²⁵⁶ / (T+1)</code></td>
+</tr>
+<tr>
+<td><code>N</code></td>
+<td>yarılanma aralığı = 210.000 blok; <code>S₀</code> = 47.500 HAYAL = 47.500·10⁸ tane</td>
+</tr>
+<tr>
+<td><code>q</code>, <code>p</code></td>
+<td>saldırganın ve dürüst ağın hesaplama gücü oranları, <code>p + q = 1</code></td>
+</tr>
+<tr>
+<td><code>Δ</code></td>
+<td>bir bloğun ağa yayılma gecikmesi</td>
+</tr>
+<tr>
+<td><code>σₙ</code></td>
+<td>ilk <code>n</code> bloğun işlenmesinden sonraki <strong>durum</strong> (§14)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Varsayımlar.</strong> Aşağıdaki sonuçlar şu varsayımlar altında geçerlidir; hiçbiri protokole özgü değildir.</p>
+<ul>
+<li><strong>(V1) SHA-256 çarpışma ve ön-görüntü dirençlidir.</strong> Çarpışma bulmak ≈ 2¹²⁸, ön-görüntü bulmak ≈ 2²⁵⁶ işlem ister. Gizlilik analizinde (§19) <code>H</code> ayrıca <em>rastgele kehanet</em> olarak modellenir.</li>
+<li><strong>(V2) Ed25519 imzaları seçilmiş-mesaj saldırısı altında taklit edilemez (EUF-CMA)</strong> [RFC 8032].</li>
+<li><strong>(V3) XChaCha20-Poly1305 bir AEAD'dir</strong> (IND-CPA gizlilik ve şifreli metin bütünlüğü); 192 bitlik rastgele nonce kullanılır.</li>
+<li><strong>(V4) Argon2id</strong>, iş kanıtı için rastgele kehanet gibi davranır: her deneme bağımsızdır, başarı olasılığı yalnızca hedefe bağlıdır ve deneme maliyeti sabittir (bir çekirdekte ≈ 50 ms, 16 MiB bellek).</li>
+<li><strong>(V5) Eşzamanlılık:</strong> yayılma gecikmesi blok süresinden çok küçüktür (<code>Δ ≪ τ</code>). Bu, Bitcoin analizinin de standart varsayımıdır [1][11].</li>
+<li><strong>(V6) Saldırgan,</strong> toplam hesaplama gücünün <code>q</code> oranına sahiptir, ağı (ağ zamanını) keyfi bozamaz, V1–V4'ü kıramaz; dürüst düğümlerin saatleri doğru zamandan en çok birkaç dakika sapar.</li>
+</ul>
+<p><strong>Hedef.</strong> Bu varsayımlar altında şunlar gösterilir: (i) durum geçişleri fikri ve değeri korur, tek sahip belirler; (ii) iş kanıtı süreci ölçülebilir bir Poisson sürecidir ve zorluk ayarı bunu hedefte tutar; (iii) ağ küçülse bile zincir ilerler (canlılık); (iv) bir saldırganın onaylanmış bir kaydı geri alma olasılığı onay sayısıyla üstel azalır; (v) Bitcoin çıpası eski geçmişin güvenliğini Bitcoin'e indirger; (vi) gizlilik, taahhüt ve atomik takas iddiaları kriptografik ilkellere indirgenir.</p>
+<h2 id="14-durum-modeli-ve-degismezler">14. Durum modeli ve değişmezler</h2>
+<p><strong>Tanım 1 (durum).</strong> Defterin durumu <code>σ = (U, F, h)</code> üçlüsüdür:</p>
+<ul>
+<li><code>U</code>: harcanmamış çıktılar. Her <code>u ∈ U</code> bir <em>çıktı noktası</em> <code>(işlem_kimliği, sıra)</code> ile anılır ve <code>(değer, sahip, kilit, [kayıt])</code> taşır.</li>
+<li><code>F</code>: fikir tablosu. Her fikir kimliği <code>i</code> için <code>F(i) = (sahip, çıktı noktası, mod, sayaç, açıklandı)</code> tutulur. <strong><code>F</code>'nin anahtar kümesi asla küçülmez.</strong></li>
+<li><code>h</code>: yükseklik.</li>
+</ul>
+<p><strong>Tanım 2 (geçiş).</strong> <code>Uygula(σ, tx)</code>, geçerli bir işlemi durum üzerine uygular: girdileri <code>U</code>'dan siler, çıktıları ekler, fikir kayıtlarına göre <code>F</code>'yi günceller. Geçersiz işlem durumu değiştirmez. Bir blok, sıralı işlemlerin uygulanmasıdır; ilk işlem ödül işlemidir (coinbase). Durum <code>σₙ</code>, <strong>yalnızca</strong> ilk <code>n</code> bloğun sırasının işlevidir: aynı blok dizisini işleyen her düğüm aynı <code>σₙ</code>'yi bulur (kural belirleyicidir, rastgelelik ve yerel saat içermez).</p>
+<p><strong>Teorem 1 (fikir korunumu).</strong> Geçerli her işlemde, girdilerin taşıdığı her fikir, çıktılarda <strong>tam olarak bir</strong> çıktıda devam eder; bir fikir yok edilemez ve iki çıktıya bölünemez.</p>
+<p><em>İspat.</em> Kural gereği her çıktı kaydı <code>claimed[i]</code>'yi işaretler ve bir fikri ikinci kez işaretleyen işlem "fikir iki çıktıda" hatasıyla reddedilir (bölünme yok). İşlem sonunda girdilerdeki her fikir için <code>claimed[i]</code> doğru değilse işlem "fikir yok edilemez" hatasıyla reddedilir (yok oluş yok). Geçerli işlem bu iki denetimi de geçtiğinden girdideki fikir kümesi, çıktıdaki devam eden fikir kümesine bire bir eşlenir. ∎</p>
+<p><strong>Sonuç 1 (tek sahip).</strong> Her an, bir fikrin sahibi onu taşıyan harcanmamış çıktının sahibidir ve böyle çıktı tam olarak bir tanedir. Fikri devretmenin tek yolu, o çıktıyı harcamaktır; bu da sahibin Ed25519 imzasını gerektirir (V2). Dolayısıyla V2 altında sahip olmayan biri, sahibin rızası olmadan fikri devredemez, güncelleyemez, açıklayamaz.</p>
+<p><strong>Teorem 2 (kimlik benzersizliği, tekrar oynatılamazlık).</strong> Bir fikir kimliği zincirin tarihinde en çok bir kez yaratılır; yaratıldığı işlem bir daha uygulanamaz.</p>
+<p><em>İspat.</em> <code>fikir_kimliği = H("FKM-FIKIR-1" ‖ işlem_kimliği ‖ çıktı_sırası)</code>. NEW kaydı yalnızca <code>i ∉ F</code> iken geçerlidir ("fikir zaten var" kuralı) ve <code>F</code>'nin anahtar kümesi küçülmediğinden, <code>i</code> bir kez yaratıldıktan sonra sonsuza dek <code>F</code> içindedir. Aynı işlem (girdisiz serbest mint dahil) yeniden uygulanırsa aynı kimliği türetir ve reddedilir. İki farklı <code>(işlem, sıra)</code> çiftinin aynı kimliği vermesi, <code>H</code>'de çarpışma demektir (V1: ≈ 2⁻¹²⁸ olasılıkla). ∎</p>
+<p><em>Not.</em> Bu teorem, girdisiz bir mint işleminin, sahipliği el değiştirdikten sonra bile yeniden oynatılıp geri alınamayacağını söyler (kodda bunu sınayan bir test vardır).</p>
+<p><strong>Teorem 3 (sayaç).</strong> Bir fikrin sayacı, o fikir üzerinde zincirde gerçekleşmiş KEEP, UPDATE ve REVEAL olaylarının sayısına eşittir; NEW'de 0'dır ve hiçbir geçişte azalmaz. Sayaç, zincirin belirleyici bir işlevidir; kimse onu elle değiştiremez.</p>
+<p><em>İspat.</em> Sayaç yalnızca <code>Uygula</code> içinde, fikri taşıyan çıktının her harcanışında <code>bump</code> ile bir artırılır; başka yazma yolu yoktur. <code>σₙ</code> yalnızca blok dizisinin işlevi olduğundan (Tanım 2) sayaç da öyledir. ∎</p>
+<p><strong>Teorem 4 (değer korunumu).</strong> Her normal işlemde <code>Σ girdi değerleri ≥ Σ çıktı değerleri</code>; fark madenci ücretidir. Ödül işleminin değeri tam olarak <code>Ödül(h) + o bloktaki ücretler</code> olmak zorundadır. Hiçbir işlem, harcanabilir toplam değeri, ödül işlemi dışında artıramaz.</p>
+<p><em>İspat.</em> Doğrudan kural: ücret negatif olamaz; ödül işlemi için <code>ApplyCoinbase</code>, değerin <code>Ödül(h) + ücret</code> olduğunu denetler, aksi halde blok reddedilir. ∎</p>
+<p><strong>Sonuç 2 (çifte harcama yok).</strong> Geçerli bir zincirde bir çıktı en çok bir kez harcanır; çünkü harcama çıktıyı <code>U</code>'dan siler ve silinmiş bir çıktıya başvuran işlem "bilinmeyen girdi" ile reddedilir. Çifte harcama ancak <em>iki farklı zincir</em> arasında mümkündür; o da zincir seçimine (§15, §18) bağlı bir olasılık sorunudur, durum modelinin değil.</p>
+<h2 id="15-is-kant-sureci-poisson-modeli">15. İş kanıtı süreci: Poisson modeli</h2>
+<p><strong>Tanım 3.</strong> Bir Argon2id denemesi, hedef <code>T</code> için başarı olasılığı <code>π = (T+1) / 2²⁵⁶</code> olan bağımsız bir Bernoulli denemesidir (V4). <code>W = 1/π</code> beklenen deneme sayısıdır. Mainnet'te başlangıç hedefi <code>W₀ = 63.000</code>'dir.</p>
+<p><strong>Teorem 5 (blok aralığı üsteldir).</strong> Ağın toplam deneme hızı <code>R</code> (deneme/sn) ise sonraki bloğa kadar geçen süre <code>Exp(μ)</code> dağılır, <code>μ = R/W</code>. Beklenen süre <code>W/R</code>'dir; bir <code>t</code> aralığındaki blok sayısı ortalaması <code>μ t</code> olan Poisson dağılır.</p>
+<p><em>İspat.</em> Küçük bir <code>dt</code> aralığında <code>R dt</code> deneme yapılır; hiçbirinin başarılı olmama olasılığı <code>(1−π)^{R dt} → e^{−π R dt}</code> (π ≈ 1,6·10⁻⁵ çok küçüktür). Denemeler bağımsız ve geçmişsiz olduğundan bekleme süresi belleksizdir; belleksiz sürekli dağılım üsteldir. Üstel bekleme sürelerinin toplamı Poisson sayım sürecini verir. ∎</p>
+<p><strong>Sonuç 3.</strong> <code>P(aralık &gt; t) = e^{−μ t}</code>. Hedefte (<code>μ = 1/τ</code>): 10 dakikalık ortalamada blok aralıklarının %36,8'i 10 dakikadan, %13,5'i 20 dakikadan, %0,25'i 1 saatten uzundur. Bu, sistemin hatası değil, iş kanıtının doğasıdır.</p>
+<p><strong>Maliyet.</strong> <code>W₀ = 63.000</code> ve deneme başına ≈ 50 ms ile, 600 sn'lik ortalama için ağın toplam hızı <code>R = W/τ = 105</code> deneme/sn gerekir; bu ≈ <strong>5,25 çekirdek</strong>'tir. Yani lansman zorluğu, sıradan birkaç bilgisayarla sürdürülebilecek biçimde seçilmiştir.</p>
+<p><strong>Teorem 6 (yetim blok oranı).</strong> Yayılma gecikmesi <code>Δ</code> ise bir bloğun, başka bir blokla çakışıp yetim kalma olasılığı <code>1 − e^{−Δ/τ} ≈ Δ/τ</code>'dur.</p>
+<p><em>İspat.</em> Bir blok, <code>Δ</code> süre içinde bir başka blok bulunursa çakışır; Teorem 5'e göre bu olasılık <code>1 − e^{−Δ/τ}</code>'dur. ∎</p>
+<p><em>Örnek:</em> <code>Δ = 2, 10, 30</code> sn için yetim oranı %0,33, %1,65, %4,9. İş kanıtı doğrulaması ≈ 50 ms sürdüğünden doğrulama gecikmesi bu hesapta ihmal edilebilir.</p>
+<h2 id="16-zorluk-ayar-durma-kural-ve-canllk">16. Zorluk ayarı, durma kuralı ve canlılık</h2>
+<p><strong>Zorluk ayarı.</strong> Her 144 blokta bir (<code>h</code> ≡ 0 mod 144) yeni hedef şöyle bulunur. <code>A</code>, önceki 144 bloğun penceresindeki gerçek süredir (ilk ve son blok zaman damgasının farkı, 143 aralık); <code>E = 143·600 = 85.800</code> sn beklenen süredir:</p>
+<pre><code>T' = T · sıkıştır(A, E/4, 4E) / E        (genesis hedefini aşamaz)
+</code></pre>
+<p><strong>Teorem 7 (ayar, ortalama).</strong> Ağın hızı bir pencere boyunca sabit ve sıkıştırma devrede değilse, ayardan sonraki ilk pencerede beklenen blok aralığı <code>τ · 143/142 ≈ 604,2</code> sn'dir.</p>
+<p><em>İspat.</em> <code>A</code>, 143 bağımsız <code>Exp(μ)</code> değişkeninin toplamıdır: <code>A ~ Gama(143, 1/μ)</code>. Yeni iş <code>W' = W·E/A</code> olduğundan yeni ortalama aralık <code>W'/R = (E/A)/μ</code>. Gama dağılımı için <code>E[1/A] = μ/142</code>, dolayısıyla <code>E[(E/A)/μ] = E/142 = 600·143/142</code>. ∎</p>
+<p><em>Yorum.</em> Küçük bir sistematik yavaşlık (%0,7) vardır; Jensen eşitsizliğinden doğar ve Bitcoin'deki (2015 aralığıyla ≈ %0,05) benzeridir. Penceredeki aralık sayısı küçük olduğundan ayar gürültüsü de büyüktür: <code>A</code>'nın göreli standart sapması <code>1/√143 ≈ %8,4</code>'tür.</p>
+<p><strong>Teorem 8 (değişim sınırı).</strong> Tek bir ayarda hedef en çok 4 kat zorlaşır ya da kolaylaşır. Hızı ani olarak <code>f &lt; 1</code> oranına düşen bir ağda, bir sonraki ayara kadar beklenen blok aralığı <code>τ/f</code>'dir; 144 blokluk pencere <code>144 τ/f</code> sürer. (Örnek: <code>f = 0,1</code> iken 10 gün.)</p>
+<p><em>İspat.</em> Sıkıştırma tanımı gereği; ikincisi Teorem 5'ten. ∎</p>
+<p>Bu bekleme, küçük ağlar için kabul edilemez olabilir; bu yüzden <strong>durma kuralı</strong> vardır.</p>
+<p><strong>Durma kuralı (v2).</strong> Bir blok, ebeveyninin zaman damgasından <code>D = 24·600 = 14.400</code> sn (240 dk) ya da daha geç damgalanmışsa, hedefi her tam <code>D</code> aralığı için iki kat kolaylaşır: <code>T_eff = T · 2^{⌊(t − tₚ)/D⌋}</code> (genesis hedefini aşamaz). <strong>Kolaylaşma yalnızca o bloğa uygulanır</strong>; sonraki blok taban hedefe döner.</p>
+<p><strong>Teorem 9 (canlılık).</strong> Ağın, kalibre edildiği hızın <code>f &gt; 0</code> katına düştüğünü varsayalım (<code>μ = f/τ</code>). Ebeveynden sonra <code>s</code> saniye geçmişken blok bulma hızı <code>λ(s) = μ · 2^{⌊s/D⌋}</code>'dir. Hiçbir blok bulunmama olasılığı</p>
+<pre><code>P(bekleme &gt; t) = exp( − μ · [ D·(2ᵏ − 1) + (t − kD)·2ᵏ ] ),   k = ⌊t/D⌋
+</code></pre>
+<p>olur; bu, <code>t</code> büyüdükçe <strong>çift üstel</strong> hızla sıfıra gider. Dolayısıyla her <code>f &gt; 0</code> için beklenen bekleme sonludur: zincir, ağ ne kadar küçülürse küçülsün ilerler.</p>
+<p><em>İspat.</em> Zamana bağlı tehlike hızı <code>λ(s)</code> olan bir süreçte yaşam olasılığı <code>exp(−∫₀ᵗ λ)</code>'dir. <code>λ</code> parçalı sabit olduğundan integral <code>μ[D(1+2+…+2^{k−1}) + (t−kD)2ᵏ]</code> verir. Üstteki <code>2ᵏ</code> terimi <code>t</code> ile üstel büyüdüğünden tüm <code>t</code> için kuyruk yakınsaktır. ∎</p>
+<p><em>Sayısal sonuç</em> (kural dahil, ayar henüz yapılmamışken beklenen blok aralığı):</p>
+<table>
+<thead>
+<tr>
+<th>Ağ hızı (<code>f</code>)</th>
+<th>Kural olmadan</th>
+<th>Kural ile (beklenen)</th>
+<th>Kuralın devreye girme olasılığı (blok başına)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 (normal)</td>
+<td>10 dk</td>
+<td>10 dk</td>
+<td><code>e⁻²⁴ ≈ 3,8·10⁻¹¹</code></td>
+</tr>
+<tr>
+<td>0,5</td>
+<td>20 dk</td>
+<td>20 dk</td>
+<td><code>e⁻¹² ≈ 6·10⁻⁶</code></td>
+</tr>
+<tr>
+<td>0,1</td>
+<td>100 dk</td>
+<td>96 dk</td>
+<td>%9</td>
+</tr>
+<tr>
+<td>0,01</td>
+<td>16,7 saat</td>
+<td>7,7 saat</td>
+<td>%79</td>
+</tr>
+<tr>
+<td>0,001</td>
+<td>6,9 gün</td>
+<td>18,5 saat</td>
+<td>%98</td>
+</tr>
+</tbody>
+</table>
+<p>Normal işleyişte kural <strong>yok denecek kadar nadir</strong> tetiklenir (<code>e⁻²⁴</code>); yalnızca ağın büyük kısmı çekildiğinde devreye girer.</p>
+<p><strong>Teorem 10 (zaman damgasıyla zorluk düşürülemez).</strong> Bir madenci, yalnızca zaman damgasını ileri alarak durma kolaylaşması elde edemez: bir bloğun kolaylaşması için <code>t ≥ tₚ + D</code> gerekir, bloğun kabulü için ise <code>t ≤ şimdi + 7200</code> sn (gelecek sınırı). Bu ikisi birlikte <code>şimdi ≥ tₚ + D − 7200 = tₚ + 7200</code> verir: doğrulayıcının kendi saatine göre ebeveynin damgasından en az <strong>2 saat</strong> geçmiş olmalıdır. Kolaylaşma ayrıca yalnızca o blokta geçerlidir.</p>
+<p><em>İspat.</em> Eşitsizliklerin birleşimi; <code>D &gt; 7200</code> seçimi (<code>D = 14.400</code>) bunu garanti eder. ∎</p>
+<p><em>Not.</em> Eski (v1) kuralda <code>D = 7200</code> idi ve kolaylaşan hedef sonraki bloklara taşınıyordu; bu, zaman damgasını ileri alan bir madencinin zorluğu kademeli düşürmesine izin veriyordu. v2 her iki açığı kapatır (blok 85'te etkinleşti; öncesi eski kuralla doğrulanır). Zaman geri alma saldırısına karşı ayrıca: pencere sınırındaki blok ebeveyninden en çok 600 sn geri damgalanabilir ve her blok önceki 11 bloğun <strong>medyanından</strong> (MTP) kesin büyük damgalanmak zorundadır.</p>
+<h2 id="17-tesvik-arz-ve-takvim">17. Teşvik, arz ve takvim</h2>
+<p><strong>Tanım 4.</strong> <code>Ödül(h) = ⌊S₀ / 2^{⌊h/N⌋}⌋</code> tane (63 yarılanmadan sonra 0). Kurucu payı <code>F₀ = 1.050.000.000</code> HAYAL'dir ve genesis'te dört eşit dilimde kilitlidir: dilim <code>k ∈ {1,2,3,4}</code>, <code>h ≥ 52.500·k</code> yüksekliğinde harcanabilir.</p>
+<p><strong>Teorem 11 (arz üst sınırı).</strong> Zincirdeki toplam HAYAL, hiçbir zaman <code>21.000.000.000</code>'u geçmez. Kesin sınır: blok ödüllerinin toplamı en çok <code>2·N·S₀ = 19,95</code> milyardır; genesis bloğunun ödül işlemi olmadığından ve tam sayı kırpmasından dolayı gerçek toplam bundan <code>47.500,0252</code> HAYAL eksiktir (<code>≈ 20.999.952.500</code> HAYAL).</p>
+<p><em>İspat.</em> Teorem 4'e göre arz yalnızca ödül işlemleriyle artar. Her yarılanma döneminde (<code>N</code> blok) ödül <code>⌊S₀/2ᵏ⌋ ≤ S₀/2ᵏ</code>'dır; toplam
+<code>Σ_{k≥0} N·S₀/2ᵏ = 2·N·S₀</code>.
+<code>N·S₀ = 210.000·47.500 = 9.975.000.000</code> HAYAL, çarpı 2 = <code>19.950.000.000</code>. Genesis'teki kurucu payı <code>1.050.000.000</code> eklenince <code>21.000.000.000</code> bulunur. Tam sayı kırpması her dönemde bir miktar <code>tane</code> eksiltir (toplam 2.520.000 tane = 0,0252 HAYAL) ve yükseklik 0'ın (genesis) ödülü hiç basılmaz (47.500 HAYAL). ∎</p>
+<p><strong>Sonuç 4 (yayılım takvimi).</strong> Yılda ≈ 52.560 blok varsayımıyla blok ödülüyle çıkan toplam miktar (milyar HAYAL):</p>
+<table>
+<thead>
+<tr>
+<th>Yıl</th>
+<th>1</th>
+<th>2</th>
+<th>4</th>
+<th>8</th>
+<th>12</th>
+<th>16</th>
+<th>20</th>
+<th>40</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Birikimli</td>
+<td>2,50</td>
+<td>4,99</td>
+<td>9,98</td>
+<td>14,97</td>
+<td>17,46</td>
+<td>18,71</td>
+<td>19,33</td>
+<td>19,93</td>
+</tr>
+</tbody>
+</table>
+<p>(Kurucu payı ayrıca, 52.500, 105.000, 157.500 ve 210.000. bloklarda açılan dörde bölünmüş 1,05 milyardır.) Yılda çıkan yeni miktar ilk dört yıl ≈ 2,50 milyar, sonraki dört yıl ≈ 1,25 milyar, sonra yarıya düşerek devam eder. Yarılanma, Bitcoin'deki gibi düşen bir yayılım hızı yaratır: yıllık <strong>yeni arz / mevcut arz</strong> oranı monoton azalır.</p>
+<p><strong>Teorem 12 (kilit sertliği).</strong> Kilitli bir kurucu çıktısını, kilit yüksekliğinden önce harcayan hiçbir işlem geçerli blokta yer alamaz.</p>
+<p><em>İspat.</em> <code>Uygula</code>, çıktının harcandığı yüksekliği <code>Kilit</code> ile karşılaştırır ve <code>h &lt; Kilit</code> ise reddeder; kilit çıktının içindedir ve değiştirilemez (çıktı yalnızca harcanarak değişir). ∎</p>
+<p><strong>Madencilik ekonomisi (model, teorem değil).</strong> Bir madencinin deneme başına maliyeti <code>e</code> (elektrik ve donanım amortismanı) ve bir HAYAL'in fiyatı <code>P</code> ise, bir deneme başına beklenen gelir <code>π·P·(Ödül + ücret)</code>'tir. Katılımın serbest olduğu bir dengede, ağ, marjinal madencinin kârı sıfır olana dek büyür:</p>
+<pre><code>P · (Ödül + ücret)  =  W · e         (blok başına sıfır-kâr koşulu)
+</code></pre>
+<p>Sağ taraf bir bloğu bulmanın toplam maliyetidir; sol taraf bloğun getirisidir. Buradan çıkan şey şudur: ağın <strong>güvenlik bütçesi</strong>, blok başına <code>P·(Ödül + ücret)</code>'tir ve fiyat düştükçe iş kanıtı güvenliği (zorluk) de düşer. Bu yüzden küçük bir ağda güvenliğin bir kısmı dışarıdan, Bitcoin çıpasından kiralanır (§18). Dürüst madenciliğin teşvik uyumluluğu konusunda bilinen sonuç şudur: <code>q</code> küçük olduğunda (γ = 0 için <code>q &lt; 1/3</code>) dürüst madencilik bencil madenciliğe (selfish mining) karşı en iyi yanıttır [10]; bu sonucu burada yeniden kanıtlamıyoruz.</p>
+<h2 id="18-guvenlik-analizi-cifte-harcama-ve-bitcoin-cpas">18. Güvenlik analizi: çifte harcama ve Bitcoin çıpası</h2>
+<p><strong>Model.</strong> Bir saldırgan, alıcıya bir işlem gösterir; alıcı <code>z</code> onay bekledikten sonra malı teslim eder. Saldırgan bu sırada gizli bir zincirde aynı çıktıyı kendine harcar ve sonra dürüst zinciri geçmeye çalışır. Her yeni blok bağımsız olarak olasılık <code>p</code> ile dürüst ağdan, <code>q</code> ile saldırgandan gelir (Teorem 5; <code>p + q = 1</code>).</p>
+<p><strong>Teorem 13 (yakalama olasılığı).</strong> Saldırgan dürüst zincirin <code>z</code> blok gerisindeyse ve <code>q &lt; p</code> ise, bir gün onu yakalama olasılığı</p>
+<pre><code>P_yakala(z) = (q/p)^z      ( q ≥ p ise 1 )
+</code></pre>
+<p><em>İspat.</em> Aradaki fark <code>D_n</code> bir rastgele yürüyüştür: dürüst blokta +1 (olasılık <code>p</code>), saldırgan blokta −1 (olasılık <code>q</code>). <code>r</code>, farkın bir kademe azalma olasılığı olsun. İlk adımda ya saldırgan hemen bulur (<code>q</code>) ya da dürüst bulur (<code>p</code>) ve fark bir artar; sonra iki kademe düşmesi gerekir: <code>r = q + p·r²</code>. Kökler <code>r = 1</code> ve <code>r = q/p</code>'dir; <code>q &lt; p</code> iken yürüyüşün sürüklenmesi dürüst tarafa olduğundan geçerli kök küçük olan <code>q/p</code>'dir. <code>z</code> kademe, birbirinden bağımsız <code>z</code> kademenin ardışık düşmesi olduğundan olasılık <code>r^z</code>'dir. <code>q ≥ p</code> ise yürüyüş sıfıra mutlaka döner. ∎</p>
+<p><strong>Teorem 14 (Nakamoto, Poisson incelemesi).</strong> Dürüst ağın <code>z</code> bloğu bulması sırasında saldırganın gizli zincirde yaptığı ilerleme, <code>λ = z·q/p</code> ortalamalı Poisson olarak yaklaşıklanır. Saldırganın sonunda başarılı olma olasılığı</p>
+<pre><code>P(z, q) = 1 − Σ_{k=0}^{z}  e^{−λ} λᵏ / k!  ·  ( 1 − (q/p)^{z−k} )
+</code></pre>
+<p><em>İspat eskizi.</em> Saldırganın <code>k</code> blok bulma olasılığı Poisson'dur; <code>k ≥ z</code> ise zaten yakalamıştır, <code>k &lt; z</code> ise Teorem 13'ten <code>(q/p)^{z−k}</code> ile yakalar. Toplam olasılık kuralı yukarıdaki ifadeyi verir [1]. ∎</p>
+<p><em>Sayısal sonuç.</em> Aşağıda <code>P(z, q)</code> değerleri verilmiştir (bu belgenin hesaplarıyla üretilmiştir; <code>q = 0,1</code>, <code>z = 6</code> için Nakamoto'nun orijinal tablosundaki <code>0,0002428</code> ile örtüşür):</p>
+<table>
+<thead>
+<tr>
+<th><code>q</code> ↓ / <code>z</code> →</th>
+<th>1</th>
+<th>3</th>
+<th>6</th>
+<th>12</th>
+<th>24</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0,10</td>
+<td>0,205</td>
+<td>0,0132</td>
+<td>0,000243</td>
+<td>9·10⁻⁸</td>
+<td>1·10⁻¹⁴</td>
+</tr>
+<tr>
+<td>0,20</td>
+<td>0,416</td>
+<td>0,103</td>
+<td>0,0143</td>
+<td>0,00029</td>
+<td>1,4·10⁻⁷</td>
+</tr>
+<tr>
+<td>0,30</td>
+<td>0,628</td>
+<td>0,325</td>
+<td>0,132</td>
+<td>0,0236</td>
+<td>0,00081</td>
+</tr>
+<tr>
+<td>0,40</td>
+<td>0,829</td>
+<td>0,664</td>
+<td>0,504</td>
+<td>0,306</td>
+<td>0,120</td>
+</tr>
+<tr>
+<td>0,45</td>
+<td>0,920</td>
+<td>0,844</td>
+<td>0,766</td>
+<td>0,651</td>
+<td>0,490</td>
+</tr>
+</tbody>
+</table>
+<p>Başarı olasılığı <code>0,001</code>'in altına düşürmek için gereken onay sayısı: <code>q = 0,10</code> için <code>z = 5</code>, <code>0,20</code> için <code>11</code>, <code>0,30</code> için <code>24</code>, <code>0,40</code> için <code>89</code>. <strong>Yorum:</strong> önerdiğimiz 6 onay, saldırganın ağ gücü %10'a kadar olduğunda güvenli sayılabilir; %30'da yeterli değildir. Çoğunluğu (<code>q ≥ 1/2</code>) elinde tutan bir saldırgan her zaman başarır; iş kanıtı bu durumda hiçbir güvence vermez.</p>
+<p><strong>Küçük ağ gerçeği.</strong> Lansmanda iş gücünün büyük kısmı tek bir tarafın (kurucu) elindedir; yani <code>q</code> küçük olduğunun garantisi <strong>yoktur</strong>. Bu yüzden önceki iki teoremin sonuçlarına tek başına güvenmiyoruz ve ikinci bir katman ekliyoruz.</p>
+<p><strong>Tanım 5 (çıpa).</strong> <code>j</code>'inci çıpa, <code>B = blok_144j</code> kimliğinin OpenTimestamps ile bir Bitcoin işlemine toplanıp <code>β_j</code> Bitcoin bloğuna girmesidir.</p>
+<p><strong>Teorem 15 (çıpa).</strong> V1 altında, <code>β_j</code> Bitcoin zincirinde <code>d</code> blok derinliğinde onaylıysa, <code>B</code>'den (<code>≤ 144j</code>. yükseklik) farklı bir blok <code>B'</code> için geçerli bir çıpa kanıtı üretmek, ya SHA-256'da çarpışma (≈ 2¹²⁸) ya da Bitcoin'i <code>d</code> bloktan derin yeniden yazmak gerektirir. Dolayısıyla çıpalı bir geçmişi, çıpayı kontrol eden bir doğrulayıcıya karşı yeniden yazmanın maliyeti, fikrimdir'in kendi iş gücünden bağımsız olarak, Bitcoin'in güvenliğiyle sınırlıdır: Teorem 13'e göre Bitcoin'in kendi <code>q_BTC</code> oranı için <code>(q_BTC/p_BTC)^d</code>.</p>
+<p><em>İspat.</em> OpenTimestamps kanıtı, <code>B</code>'nin özetinden Bitcoin işlemine ve <code>β_j</code>'nin Merkle köküne uzanan bir <code>H</code> zinciridir. Farklı <code>B'</code> için aynı kanıtı üretmek ya zincirin bir halkasında çarpışma ya da farklı bir Bitcoin bloğunu (farklı içerikle) geçerli kılmak demektir. İkincisi <code>β_j</code>'yi <code>d</code> blok derinden değiştirmeyi gerektirir; olasılığı Teorem 13'ün Bitcoin'e uygulanmasıdır. ∎</p>
+<p><strong>Sonuç 5 (zaman).</strong> <code>B</code>'den önce yazılmış her kayıt, <code>β_j</code>'nin zamanından <strong>önce</strong> var olmuştur (±Bitcoin zaman damgası toleransı, yaklaşık iki saat). Çıpa yalnızca "en geç şu zamanda var" der; "şu zamandan önce yoktu" demez ve çıpadan sonraki son ≤ 144 blok için güvence vermez; o aralıkta güvenlik iş kanıtına (Teorem 13–14) ve 144 blokluk yeniden düzenleme sınırı politikasına dayanır.</p>
+<h2 id="19-gizlilik-taahhut-ve-acklama">19. Gizlilik, taahhüt ve açıklama</h2>
+<p><strong>Tanım 6 (taahhüt).</strong> <code>taahhüt = H("FKM-COMMIT-1" ‖ tuz ‖ metin)</code>, <code>tuz</code> 256 bitlik düzgün rastgele bir değerdir. PRIVATE kayıtta zincire <code>C = nonce ‖ AEAD_K(tuz ‖ metin)</code>, <code>taahhüt</code> ve <code>K</code>'nın sahibin X25519 anahtarına sarılmış hâli yazılır.</p>
+<p><strong>Teorem 16 (bağlayıcılık).</strong> Geçerli bir REVEAL, zincirdeki şifreli içeriğin <strong>tam olarak</strong> açıklanan metne ait olduğunu ve açıklanan metnin, şifreli içeriğin yazıldığı bloktan beri değişmediğini gösterir; aksi, V1 altında <code>H</code>'de çarpışma bulmayı gerektirir.</p>
+<p><em>İspat.</em> REVEAL, düğümlerin <code>K</code> ve <code>tuz</code>'u zincire yazar ve <code>AEAD</code>'in <code>C</code> içeriğini <code>K</code> altında başarıyla çözdüğünü, çözülen <code>(tuz ‖ metin)</code>'in kayıtlı <code>taahhüt</code> ile eşleştiğini denetler. İki farklı <code>(tuz', metin') ≠ (tuz, metin)</code> aynı taahhüdü verirse bu <code>H</code> çarpışmasıdır (V1: olasılık <code>≤ 2⁻¹²⁸</code>). AEAD bütünlüğü (V3), <code>C</code>'nin <code>K</code> altında başka bir düz metne çözülmesini engeller. <code>C</code> ve <code>taahhüt</code> yazıldığı bloğun içinde olduğundan, metin o bloktan sonra değişmemiş, o blokta (ya da öncesinde) var olmuştur. ∎</p>
+<p><strong>Sonuç 6.</strong> Bir fikri PRIVATE yazıp yıllar sonra açıklayan sahip, içeriğin yazıldığı <strong>gün</strong> var olduğunu herkese kanıtlar (zaman, blok ve çıpa üzerinden; Teorem 15). Anahtarın açıklanma tarihi, içeriğin var oluş tarihini etkilemez.</p>
+<p><strong>Teorem 17 (gizlilik).</strong> <code>K</code>'yı ve sahibin anahtarını bilmeyen bir saldırgan, aynı uzunlukta iki seçilmiş metinden hangisinin yazıldığını, aşağıdaki üç terimin toplamından fazla bir avantajla ayırt edemez:</p>
+<pre><code>Avantaj  ≤  Adv_AEAD(XChaCha20-Poly1305)  +  q_H · 2⁻²⁵⁶  +  Adv_CDH(X25519)
+</code></pre>
+<p><em>Eskiz.</em> (i) Şifreli içerik, rastgele ve bağımsız bir <code>K</code> altında AEAD IND-CPA'dır (V3). (ii) Taahhüt <code>H(…‖tuz‖metin)</code>'dir; <code>tuz</code> 256 bit düzgün ve gizli olduğundan, <code>H</code> rastgele kehanet iken taahhüdü metinden ayırt etmek, tuzu tahmin etmek (en çok <code>q_H·2⁻²⁵⁶</code>, <code>q_H</code> kehanet sorgu sayısı) demektir. (iii) <code>K</code>'nın sarılı hâli bir ECIES yapısıdır (kısa ömürlü X25519 + AEAD); gizliliği Hesaplamalı Diffie-Hellman varsayımına indirgenir. Üç bileşen bağımsız anahtar/rastgelelikle kullanıldığından hibrit argümanla avantajlar toplanır. ∎</p>
+<p><strong>Dürüst sınırlar (ispatın kapsamı dışı).</strong> Şifreli içeriğin <strong>uzunluğu</strong> (sabit 72 baytlık ek yük dışında) ve açık not, tasarımı gereği sızar. Gelecekteki kuantum bilgisayarlara karşı Ed25519 ve X25519 güvenli değildir; SHA-256 ve AEAD ise yalnızca güvenlik payı yarıya iner. Şifreli kayıtlar sonsuza dek herkesin elindedir (§12-3).</p>
+<p><strong>Teorem 18 (anahtarsız kurtarma).</strong> Sahibin yalnızca 24 kelimelik tohumu varsa, tüm fikirlerinin <code>K</code> anahtarları zincirdeki çıktılardan belirleyici olarak yeniden üretilir.</p>
+<p><em>İspat.</em> Tohum, SLIP-0010 ile Ed25519 ve X25519 anahtarlarını türetir; her çıktı <code>K</code>'nın sahibe sarılı halini taşır; <code>K = Çöz(sahibin_gizli_X25519, sarılı_anahtar)</code>. Başka hiçbir durum gerekmez. ∎</p>
+<h2 id="20-atomik-takas">20. Atomik takas</h2>
+<p><strong>Teorem 19 (atomiklik).</strong> Bir takas işleminde, satıcının fikir çıktısının devri ile alıcının ödemesi ya birlikte gerçekleşir ya da hiçbiri gerçekleşmez; hiçbir taraf, diğerinin imzasından sonra işlemi değiştiremez.</p>
+<p><em>İspat.</em> (1) <em>Hep ya da hiç:</em> bir işlem, geçerlilik denetimini bir bütün olarak geçer ve durum geçişi tek adımda uygulanır (<code>Uygula</code>, hata durumunda geri alır). (2) <em>Değiştirilemezlik:</em> her imzanın mesajı <code>H("FKM-SIG-2" ‖ ağ ‖ işlem_kimliği ‖ nonce ‖ girdi_sırası)</code>'dır; <code>işlem_kimliği</code> işlemin <strong>tüm</strong> girdilerini ve çıktılarını kapsar. Bir imza atıldıktan sonra herhangi bir girdi veya çıktının değiştirilmesi <code>işlem_kimliği</code>'ni, dolayısıyla imza mesajını değiştirir; V2 altında yeni bir geçerli imza üretilemez. (3) <em>Çaprazlama yok:</em> alan ayrımı etiketi ve ağ kimliği, imzanın başka bir bağlamda (ör. test ağı) yeniden kullanılmasını önler. ∎</p>
+<p><strong>Sonuç 7 (ne garanti edilmez).</strong> Takas, <em>zincirde kayıtlı hakkın</em> devrini garanti eder; satıcının PRIVATE içeriği gerçekten sunduğunu <strong>otomatik</strong> garanti etmez, çünkü düğümler anahtarı bilmeden taahhüdü şifreli metinle karşılaştıramaz (§6). Alıcı cüzdanı, ödemeden önce sarılı anahtarın içeriği açtığını ve taahhütle eşleştiğini denetler (takas tamamlama adımında <code>verifyHandoverKey</code>).</p>
+<h2 id="21-kant-paketi-hafif-dogrulama-ve-depolama-ekonomisi">21. Kanıt paketi, hafif doğrulama ve depolama ekonomisi</h2>
+<p><strong>Teorem 20 (kanıt paketi boyutu ve doğrulama maliyeti).</strong> Bir kanıt paketi, işlem, bir Merkle yolu, en çok 144 başlık ve bir <code>.ots</code> dosyası içerir. Merkle yolu <code>⌈log₂ n⌉·32</code> bayttır (<code>n</code> bloktaki işlem sayısı; 16 MiB'lık bir blokta <code>n ≤ 2¹⁷</code> ⇒ yol ≤ 544 bayt). Başlıklar ≤ <code>144·92 = 13.248</code> bayttır. Doğrulama ≤ 144 Argon2id hesabıdır, yani yaklaşık 7 sn.</p>
+<p><em>İspat.</em> İkili ağaçta yol uzunluğu derinliğe eşittir; başlık boyutu ve sayısı protokol sabitidir; her başlığın iş kanıtı bir Argon2id çağrısıdır (≈ 50 ms). ∎</p>
+<p><strong>Teorem 21 (sağlamlık).</strong> Doğrulayıcı bir paketi kabul ederse, paketteki kayıt ya gerçekten çıpalı zincirdedir ya da saldırgan (V1 altında) şunlardan birini yapmıştır: bir Merkle çarpışması, 144 başlığa kadar iş kanıtını yeniden yapmak (<code>≈ 144·W</code> deneme) ya da Teorem 15'teki Bitcoin yeniden yazımı.</p>
+<p><em>İspat.</em> Kabul, üç denetimin geçmesidir: (a) Merkle yolu başlığın köküne varır (aksi halde <code>H</code>'de çarpışma); (b) başlıklar bağlıdır ve her birinin iş kanıtı kendi hedefini sağlar (aksi halde iş yeniden yapılmış demektir); (c) <code>.ots</code> özeti çıpalı bloğun kimliğine eşittir ve Bitcoin'e varır (Teorem 15). ∎</p>
+<p><strong>Hafif istemci.</strong> Yalnızca başlıkları izleyen bir istemci yılda <code>52.560·92 ≈ 4,84</code> MB indirir.</p>
+<p><strong>Teorem 22 (depolama büyümesi).</strong> Bir blok gövdesi en çok <code>16 MiB</code> olduğundan defter, en kötü durumda günde <code>144·16 MiB ≈ 2,25 GiB</code>, yılda <code>≈ 820 GiB (≈ 0,88 TB)</code> büyür. Normal kullanımda (devir ≈ 300 bayt; metin ≈ 10 KiB) büyüme bunun çok altındadır.</p>
+<p><em>İspat.</em> <code>16 MiB · 144 · 365 = 8,82·10¹¹</code> bayt. ∎</p>
+<p><strong>Spam ekonomisi.</strong> Bir işlemin kabulü için gerekli <strong>hashcash</strong> iş yükü <code>2ᵇ</code> SHA-256 hesabıdır (<code>b = 20</code> bit ≤ 16 KiB işlemlerde, <code>b = 22</code> bit 16–64 KiB işlemlerde); yani ≈ 10⁶ ve ≈ 4·10⁶ hash. Bir CPU bunu saniyeler içinde, bir GPU milisaniyeler içinde yapar. Bu nedenle hashcash güçlü bir spam engeli <strong>değil</strong>, kazara ya da en basit toplu yazımı engelleyen bir giriş eşiğidir. Gerçek üst sınırı iki şey çizer: (i) blok kapasitesi (Teorem 22) ve (ii) 64 KiB üstündeki her işlemin bayt başına en az 1 tane (<code>1 GiB ≈ 10,7 HAYAL</code>) ücret ödemesi. Ücret ödeyen işlemlere madenci politikasıyla öncelik tanınabilir; bu bir konsensüs kuralı değildir.</p>
+<p><em>Depolamanın ekonomik anlamı:</em> bir fikrin ömür boyu saklama bedeli, boyutla doğru orantılı ve sabit bir tabana sahiptir (12 MB ≈ 0,12 HAYAL). HAYAL'in değeri arttıkça fikir başına gerçek maliyet artar; protokol bunu otomatik ayarlamaz (ücret tabanı tane/bayt olarak sabittir). Bu bilinçli bir sadelik tercihidir; ileride bir konsensüs sürümüyle değiştirilebilir.</p>
+<h2 id="22-teoremlerin-ozeti-ve-olcegin-durustlugu">22. Teoremlerin özeti ve ölçeğin dürüstlüğü</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>İddia</th>
+<th>Dayanak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>Fikir korunumu (yok olmaz, bölünmez)</td>
+<td>durum kuralı</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>Fikir kimliği benzersiz, işlem tekrar oynatılamaz</td>
+<td>V1</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>Sayaç belirleyici ve azalmaz</td>
+<td>durum kuralı</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>Değer korunumu; ödül = ödül + ücret</td>
+<td>durum kuralı</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>Blok aralığı üstel, blok sayısı Poisson</td>
+<td>V4</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>Yetim oranı ≈ Δ/τ</td>
+<td>T5, V5</td>
+</tr>
+<tr>
+<td>T7</td>
+<td>Ayardan sonra beklenen aralık 604,2 sn</td>
+<td>Gama dağılımı</td>
+</tr>
+<tr>
+<td>T8</td>
+<td>Ayar başına en çok ×4; ağ çekilirse 144τ/f</td>
+<td>kural</td>
+</tr>
+<tr>
+<td>T9</td>
+<td>Canlılık: çift üstel kuyruk</td>
+<td>T5</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>Zaman damgasıyla zorluk düşürülemez</td>
+<td><code>D &gt; 7200</code></td>
+</tr>
+<tr>
+<td>T11</td>
+<td>Arz ≤ 21 milyar (kesin: ≈ 20.999.952.500)</td>
+<td>T4</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>Kilit sertliği</td>
+<td>durum kuralı</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>Yakalama olasılığı <code>(q/p)^z</code></td>
+<td>yürüyüş analizi</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>Nakamoto Poisson formülü</td>
+<td>T5, T13</td>
+</tr>
+<tr>
+<td>T15</td>
+<td>Çıpa: eski geçmişin güvenliği Bitcoin'e indirgenir</td>
+<td>V1, Bitcoin</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>Taahhüt bağlayıcılığı</td>
+<td>V1, V3</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>Gizlilik</td>
+<td>V3, V1 (RO), CDH</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>Anahtarsız kurtarma</td>
+<td>SLIP-0010</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>Takas atomikliği</td>
+<td>V2, durum kuralı</td>
+</tr>
+<tr>
+<td>T20–21</td>
+<td>Paket boyutu, doğrulama maliyeti, sağlamlık</td>
+<td>V1, T15</td>
+</tr>
+<tr>
+<td>T22</td>
+<td>Depolama büyümesi üst sınırı</td>
+<td>blok sınırı</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ölçeğin dürüstlüğü.</strong> Bu teoremler <em>protokolün</em> doğru çalıştığını gösterir; <em>ağın</em> güvenli olduğunu göstermez. Güvenlik <code>q</code>'ya, yani dürüst hesaplama gücünün oranına bağlıdır ve lansmanda <code>q</code>'nun küçük olduğu <strong>bilinmez</strong>; bu yüzden güvenliğin bir bölümü çıpaya (T15) yüklenmiştir, çıpa da son ≤ 144 bloğu korumaz (Sonuç 5). Beklentilerimizi bu cümlelerle ölçüyoruz: ağ büyüdükçe T13–T14'ün <code>q</code>'su küçülür ve tablolardaki rakamlar fiilen geçerli olur.</p>
+<h2 id="23-sonuc">23. Sonuç</h2>
 <p>Bir ifadenin değeri, çoğu zaman, <em>ne zaman ve hangi elde yazıldığını</em> gösterebilmeye bağlıdır. Burada, bu iki bilgiyi (içerik ve kayıt zamanı) üçüncü bir tarafa ihtiyaç duymadan, iş kanıtıyla korunan ortak bir defterde, sahibinin anahtarıyla kilitleyen; özel ya da açık yazılabilen, devredilebilen, satılabilen ve yıllar sonra bağımsız olarak doğrulanabilen bir sistem önerdik. Defter, ağın kendi güvenliğini Bitcoin'e dayayarak başlar ve katılımcı sayısı arttıkça kendi ayakları üzerinde durur.</p>
 <p>Bu bir başlangıçtır: fikrimdir'deki bitler, bir insanın bir fikri ifade ediş biçiminin, yazının, görüntünün ve sesin, dijital dünyada kaybolmayacak biçimde var olmasının zeminidir.</p>
 <hr />
@@ -241,7 +646,11 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 [5] A. Back, <em>Hashcash: A Denial of Service Counter-Measure</em>, 2002.
 [6] BIP-39, <em>Mnemonic code for generating deterministic keys</em>.
 [7] SLIP-0010, <em>Universal private key derivation from master private key</em>.
-[8] BIP-350, <em>Bech32m</em>; RFC 8032, <em>Ed25519</em>; RFC 8439 / XChaCha20-Poly1305.</p>
+[8] BIP-350, <em>Bech32m</em>; RFC 8032, <em>Ed25519</em>; RFC 8439 / XChaCha20-Poly1305.
+[9] C. Decker, R. Wattenhofer, <em>Information Propagation in the Bitcoin Network</em>, 2013.
+[10] I. Eyal, E. G. Sirer, <em>Majority is not Enough: Bitcoin Mining is Vulnerable</em>, 2014.
+[11] J. Garay, A. Kiayias, N. Leonardos, <em>The Bitcoin Backbone Protocol: Analysis and Applications</em>, 2015.
+[12] M. Rosenfeld, <em>Analysis of Hashrate-Based Double Spending</em>, 2014.</p>
 </main>
 <footer class="foot">&copy; 2026 fikrimdir</footer>
 </body>
