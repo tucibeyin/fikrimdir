@@ -13,6 +13,8 @@ Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 - Genel API'ye `GET /api/v1/fikirler/{id}/text` eklendi (PUBLIC düz metin; PRIVATE 400). Ses/görsel adresleri CSP `media-src 'self'; img-src 'self'` ile tarayıcıda doğrudan oynar.
 - İkinci madenci: şimdilik **yok** (ek madenci merkeziyetsizlik katmaz, yalnız süreklilik; kullanıcı gelince ucuz yedek VPS düşünülür).
 
+- **nodeM** (2026-12-20): dış VPS 62.105.221.41 (Debian 13, 1 vCPU/1 GB+3 GB swap), WG'ye katılmaz; `ssh nodeM`; `/fikrimdir/{data,config,logs}`; kurulum ve sertleştirme tamam (script `deploy/scale/V1.0/scripts/nodeM_firstboot.sh`). Amaç: dışarıdan katılım testi + ayrı ödül adresi + ilk harici hesap. **Sıradaki:** fkmd'yi nodeD'de derleyip nodeM'e kur (`-seeds 31.56.7.48:7717`), yeni cüzdan üret, madenciyi o adrese aç, harici hesapla fikir yaz, Telegram "ilk kez görünen adres"i gör. HAYAL transferi ödüller 100 blok olgunlaşınca (zincir 33. blokta idi).
+
 ## Kalan işler (öncelik sırasıyla)
 1. (yapıldı) Ses UPDATE'i bloğa girdi.
 2. (yapıldı 2026-12-20) **fikrimdir-agent** nodeMonitor'de: blok durması (3 sa), transfer, yeni fikir/adres, API ve eş uyarıları Telegram `@fikrimdir_bot`'a gider. Ayrıntı `01_architecture.md` §10. Token sohbet kaydına düştü; kullanıcı kararı: **yenilenmeyecek** (tekrar önerme).

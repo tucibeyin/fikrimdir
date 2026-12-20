@@ -27,6 +27,7 @@ fikrimdir, kullanıcıların fikirlerini paylaştığı ve fikirlerin **blockcha
 | **node2** | 10.10.0.2 | 135.125.223.43 | OVH Saarbrücken | 8 çekirdek, 31 GB RAM, 2×3.6 TB HDD RAID-1 | Tier-2 offsite yedek (teqlif'in prod node'u, paylaşımlı) |
 | **nodeD** | 10.10.0.104 ✅ | 5.181.177.32 | nodeDE/node102 ile aynı sağlayıcı | 3 vCPU Xeon Gold 6122, 4 GB RAM + 2 GB swap, 59 GB NVMe, Debian 13, KVM | **Madenci / veri işleme (compute node'u)**: yalnızca CPU, dışarı bağlanır, port açmaz (§6.10). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | 10.10.0.99 | 94.16.105.135 | Netcup | — | Prometheus, Loki, Uptime Kuma |
+| **nodeM** ✅ | — (WG dışı) | 62.105.221.41 | — | 1 vCPU, 1 GB RAM + 3 GB swap, 20 GB disk, Debian 13 | **Dış (WG'ye katılmayan) madenci ve ilk harici hesap**: dışarıdan biri gibi halka açık seed'e (`31.56.7.48:7717`) bağlanır. Ayrı ödül adresi. Dizin `/fikrimdir/{data,config,logs}`. Kurulum `scripts/nodeM_firstboot.sh` (root girişi/parola girişi kapalı, yalnız 22/tcp). `ssh nodeM`. |
 | 2gAI | — | — | — | — | WG üzerinden node'lara erişen yönetim ajanı |
 
 **Paylaşım gerçeği (✅):**
