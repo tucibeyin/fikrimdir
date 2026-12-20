@@ -22,7 +22,7 @@ Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 - **Kullanıcıya not (teqlif):** `/project/teqlif/config/alertmanager.yml` diskte geçersiz (`2gai` alıcısında `__2GAI_...` yer tutucusu); teqlif sahibi gerçek bot değerleriyle düzeltmeli, yoksa yeniden başlatmada Alertmanager açılmaz. teqlif Prometheus'u nodeDE/node102/nodeD'yi de kazıyor, o alarmlar teqlif botuna gidiyor (sonra karar).
 - **Temizlik kuralı (2026-12-20):** her kurulum/betik işi bitince kendi geçici dosyalarını (`/tmp`, `~/` kopyaları, eski unit/dizin kalıntıları) siler; sudo gerektirenler kurulum betiğinin içinde temizlenir.
 
-- **Merkezi makine botu (2026-12-20, kullanıcı kararı):** tüm makinelerin durumu tek bir nodeMonitor botunda (proje sorunları değil). Dosyalar hazır (`nodeMonitor/hub/`, `install_hub.sh`); bekleyen: kullanıcı BotFather'dan botu açıp token verecek, `~/nodemonitor-hub-install/env` ile kurulum, ardından fikrimdir yığınında `install_monitor.sh` yeniden çalışır (makine alarmları oradan kalkar). teqlif'e dokunulmaz.
+- **Merkezi makine botu (✅ 2026-12-20):** `nodemonitor-hub` (Prometheus 9092 + Alertmanager 9096, bot `@node_nodeMonitor_bot`, token/chat `NODEMONITOR_TG_*` yerel `secrets.env`'de) 17 makinenin tamamı up; fikrimdir yığını yalnız `AgentStale` taşır; teqlif'e dokunulmadı. Kurulum paketleri silindi.
 
 ## Kalan işler (öncelik sırasıyla)
 1. (yapıldı) Ses UPDATE'i bloğa girdi.
