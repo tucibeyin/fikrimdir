@@ -84,6 +84,8 @@ Sabit adlar: API `127.0.0.1:8210`, servisler `fikrimdir-api`, `fkmd` (zincir nod
 4. Yalnızca nginx yapılandırması değiştiyse: nginx-fikrimdir.conf canlı dosyaya yansıtılır (yedek alınarak, `nginx -t` sonrası reload)
 ```
 
+**Belge sayfaları:** `docs/*.tr.md` değişince `python3 docs/build_site.py` (gerek: `pip install markdown`) çalıştırılır; `frontend/whitepaper.html`, `kurucu-fikir.html` ve ham `.md` kopyaları commit'e girer. `llms.txt`, `robots.txt`, `sitemap.xml` elle güncellenir. Repo özeldir; sitede açık kaynak iddiası ve kaynak bağlantısı olmaz.
+
 **nginx kökü `frontend/`'dir:** nodeDE'de webroot (`/var/www/fikrimdir.com`) bir git checkout'udur, nginx yalnızca `frontend/` klasörünü sunar. Canlı nginx'te `fikrimdir-frontend-v1` işaretçisi yoksa nodeDE'de `git pull` veya `fikrimdir-restart` çalıştırılmaz (backend/, deploy/, *.md internetten okunur hale gelir). Detay: `01_architecture.md` §9-7 ve §19.
 
 **SCP YASAK.** İstisnalar: (1) git'e girmeyen secret'lar, bunlar `scripts/sync_secrets.sh` ile ssh borusundan taşınır, ekrana yazılmaz ve diske inmez; (2) node2'de repo klonu olmadığı için `node2/systemd/*` unit'leri, commit edilmiş halleriyle `setup_node2_offsite.sh` tarafından kurulur. Config dosyaları repodan `git pull` ile gelir. Canlı config'de secret varsa dosya baştan yazılmaz, `sed` ile yalnızca değişen satır güncellenir.
