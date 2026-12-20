@@ -8,7 +8,7 @@ Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 - **nodeD madencisi tek çekirdekte kalır** (`CPUQuota=100%`, `Nice=10`): kullanıcının kalıcı kararı. Blok süresi uzun dalgalanır (27 dk+); 2 saat blok gelmezse protokol durma kuralı hedefi kolaylaştırır.
 - Kurucu fikir zincirde: PUBLIC, kimlik `6b6de156436f3a0b8e18d5ce0298215791fd6fd6bef64d4d5eca923933fdadc6` (4. blok). Metin `docs/kurucu-fikir.tr.md`.
 - **Ses güncellemesi tamamlandı (2026-12-20, ≈blok 5–17 arası):** kurucu fikir artık sesli (53.102 bayt Ogg/Opus, zincirdeki dosya gönderilenle birebir), sayaç 1. Zincir yüksekliği 17'ye ilerledi (tek çekirdekle bloklar 5–35 dk aralıkla geliyor).
-- Kurucu cüzdan: tek cüzdan, hem kurucu payı (1,05 milyar HAYAL, kilitli: 52.500·k. blokta açılır) hem madenci ödül adresi. Bilgiler yerel `deploy/scale/V1.0/secrets.env` (`FKM_WALLET_*`), dosya `~/.fkm/wallet.json`. Kullanıcı 24 kelimeyi ve parolayı yedekledi (2026-12-19).
+- Kurucu cüzdan: tek cüzdan, hem kurucu payı (1,05 milyar HAYAL, kilitli: 52.500·k. blokta açılır) hem madenci ödül adresi. Bilgiler yerel `deploy/scale/V1.0/secrets.env` (`FKM_WALLET_*`), dosya `~/.fkm/wallet.json`. Kullanıcı 24 kelimeyi ve parolayı yedekledi (2026-12-19). Çevrimdışı yedek de alındı (2026-12-20); **`secrets.env` içindeki `FKM_WALLET_*` silinmeyecek, orada kalacak (kullanıcı kararı).**
 
 - Genel API'ye `GET /api/v1/fikirler/{id}/text` eklendi (PUBLIC düz metin; PRIVATE 400). Ses/görsel adresleri CSP `media-src 'self'; img-src 'self'` ile tarayıcıda doğrudan oynar.
 - İkinci madenci: şimdilik **yok** (ek madenci merkeziyetsizlik katmaz, yalnız süreklilik; kullanıcı gelince ucuz yedek VPS düşünülür).
