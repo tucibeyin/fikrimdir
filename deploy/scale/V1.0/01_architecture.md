@@ -126,7 +126,7 @@ Kural: **node102 ve node2 internete açık servis çalıştırmaz.** Kullanıcı
 | P2P portu | TCP **7717** (node RPC: yalnızca `127.0.0.1:7718`) |
 | Özet / imza | SHA-256 (alan ayrımlı etiketler) / Ed25519 (katı) |
 | Blok PoW | **Argon2id** (t=1, m=16 MiB, p=1, tuz `fikrimdir-pow-v1`), CPU ve bellek dostu |
-| Blok süresi / zorluk | 600 sn; 144 blokta bir, ×4/÷4 sınırlı; durma kuralı (v2, blok 250'den: 24×600 sn → o bloğa hedef 2× kolay, sonraki bloğa taşınmaz) |
+| Blok süresi / zorluk | 600 sn; 144 blokta bir, ×4/÷4 sınırlı; durma kuralı (v2, blok 85'ten: 24×600 sn → o bloğa hedef 2× kolay, sonraki bloğa taşınmaz) |
 | Başlangıç zorluğu | ≈ **63.000 hash/blok** (nodeD 3 vCPU ≈ 105 H/s); genesis'te sabitlenir, yeniden ayarlanır |
 | Blok gövdesi | **16 MiB** (uyarlanabilir sınır önerisi: medyan×2, taban 16 MiB, tavan 128 MiB; henüz uygulanmadı) |
 | HAYAL | birim 10⁸ tane; blok ödülü **47.500 HAYAL**, her **210.000** blokta yarılanma (blok ödülüyle çıkan 19,95 milyar); **kurucu payı 1,05 milyar (%5)** genesis'te dört kilitli çıktı (her biri 262,5 milyon; 52.500, 105.000, 157.500 ve 210.000. blokta harcanabilir; adres genesis özetine girer); üst sınır **21 milyar HAYAL** |
@@ -268,7 +268,7 @@ Eski tasarımın `ledger`, `witness`, `blob` bileşenleri ve anahtarları **kald
 | Şifreli içeriğin yolda değiştirilmesi | Payload işlem kimliğine dahildir (txid gövdeyi kapsar), AEAD'de `content_hash` AAD | 0 |
 | Zaman damgası oyunları | Son 11 bloğun medyanı (MTP) ve +2 saat sınırı (Bitcoin) | 0 |
 | Time-warp saldırısı | Pencere tam 144 blok (143 aralık) ve pencere başında zaman ≥ ebeveyn−600 sn (Bitcoin BIP-94) | 0 |
-| Zorluk salınımı | Ayar ×4 / ÷4 ile sınırlı (Bitcoin), durma kuralı yalnızca kolaylaştırır ve genesis hedefini aşamaz; **v2 (blok `MainnetStallFixHeight`=250 ve sonrası):** aralık 24×600 sn (> `MaxFutureSeconds` 2 sa; madenci zaman damgasıyla kolaylaştıramaz) ve kolaylaşma yalnız o bloğa uygulanır, taban hedef (`cnode.base`) çocuğa taşınır (kademeli zorluk düşürme saldırısı kapalı). Önceki bloklar v1 kuralıyla doğrulanır (geçmiş geçerli kalır). Tüm düğümler 250'den önce güncellenmelidir | 0 |
+| Zorluk salınımı | Ayar ×4 / ÷4 ile sınırlı (Bitcoin), durma kuralı yalnızca kolaylaştırır ve genesis hedefini aşamaz; **v2 (blok `MainnetStallFixHeight`=85 ve sonrası):** aralık 24×600 sn (> `MaxFutureSeconds` 2 sa; madenci zaman damgasıyla kolaylaştıramaz) ve kolaylaşma yalnız o bloğa uygulanır, taban hedef (`cnode.base`) çocuğa taşınır (kademeli zorluk düşürme saldırısı kapalı). Önceki bloklar v1 kuralıyla doğrulanır (geçmiş geçerli kalır). Tüm düğümler 85'ten önce güncellenmelidir | 0 |
 | Başlık seliyle DoS | Önce ucuz kontroller (sürüm, yükseklik, zaman, bits, boyut, Merkle), pahalı Argon2id sonra (Bitcoin headers-first) | 0 |
 | Derin yeniden yazma | Node politikası: 144 bloktan derin reorg reddedilir; çıpalı blok kontrol noktası (Zcash/Komodo dPoW fikri) | 0 |
 | Spam | Boyutla artan hashcash (20–24 bit, ≤ 64 KiB) **veya** ücret ≥ 1 tane/bayt (Bitcoin asgari ücret mantığı); blok ≤ 16 MiB; 64 KiB üstü yalnız ücretle | 0 |
@@ -699,7 +699,7 @@ Toplu inceleme sonucu düzeltilenler (`chain/`; testler `go test ./... -race` no
 
 | # | Bulgu | Düzeltme |
 |---|-------|----------|
-| 1 | Madenci zaman damgasıyla (şimdi+2 sa) durma kuralını tetikleyip hedefi kademeli düşürebilirdi (kolaylaşma sonraki bloklara taşınıyordu) | **Konsensüs (sert çatal, blok 250):** `StallIntervalV2` > `MaxFutureSeconds`, kolaylaşma yalnız o bloğa; taban hedef çocuğa taşınır. `Params.StallFixHeight` (mainnet `MainnetStallFixHeight`=250, test ağı 0) |
+| 1 | Madenci zaman damgasıyla (şimdi+2 sa) durma kuralını tetikleyip hedefi kademeli düşürebilirdi (kolaylaşma sonraki bloklara taşınıyordu) | **Konsensüs (sert çatal, blok 85):** `StallIntervalV2` > `MaxFutureSeconds`, kolaylaşma yalnız o bloğa; taban hedef çocuğa taşınır. `Params.StallFixHeight` (mainnet `MainnetStallFixHeight`=85, test ağı 0) |
 | 2 | Cüzdan kurucu payının kilitli çıktılarını para girdisi seçiyordu (kurucu cüzdan ödeme yapamıyordu) | RPC `lock` alanı; `Coin.SpendableAt` (kilit + COINBASE olgunluğu); `fkm balance` harcanabilir toplamı ve kilitleri gösterir |
 | 3 | Yetim bloklar doğrulamasız tamponlanıyordu (bellek DoS) | `Chain.CheckOrphan` (sürüm, hedef ≤ genesis hedefi, zaman, kendi hedefine PoW); tampon sayı (100) ve toplam bayt (48 MiB) sınırlı, en eski atılır |
 | 4 | İçerik deposu: mempool/aday kuruluşu bile fsync yapıyor, `Put` hatası yutuluyordu | `overlayContent` ile kuru çalıştırma kalıcı depoya yazmaz; blok içeriği tek toplu yazım (`BatchContentStore`); `Put` hatası `ErrStorage` olarak yayılır, blok geçersiz işaretlenmez ve yeniden denenebilir; mempool doluluğu pahalı doğrulamadan önce denetlenir |
@@ -709,4 +709,4 @@ Toplu inceleme sonucu düzeltilenler (`chain/`; testler `go test ./... -race` no
 | 8 | Açıklanmış PRIVATE fikri sahibi olmayan okuyamıyordu | `FikirInfo.RevealTx/Out/Height`; RPC `/content` `reveal_key`; `Wallet.Show` anahtarı herkese açık REVEAL'dan alır |
 | 9 | UPDATE/Transfer/Reveal 64 KiB üstünde boşuna hashcash üretiyor; takasta alıcı çözülemez anahtar alabiliyordu | `build` boyut sınırını önceden bildirir (`-fee` ister); `Finish` PRIVATE devirde sarılı anahtarın içeriği açtığını imzadan önce doğrular |
 
-**Dağıtım notu:** #1 sert çataldır. Tüm düğümler (nodeDE, node102, nodeD, nodeM ve dış katılımcılar) blok 250'den ÖNCE yeni `fkmd` ikilisine geçmelidir; geçmeyen düğüm 250'den sonra ayrı zincirde kalır. Önce seed'ler, sonra madenciler (CLAUDE.md "Sık komutlar"). #2, #5, #8, #9 yalnız istemci/RPC tarafıdır, #3, #4, #6, #7 düğüm yerelidir (konsensüsü değiştirmez).
+**Dağıtım notu:** #1 sert çataldır. Tüm düğümler (nodeDE, node102, nodeD, nodeM ve dış katılımcılar) blok 85'ten ÖNCE yeni `fkmd` ikilisine geçmelidir; geçmeyen düğüm 85'den sonra ayrı zincirde kalır. Önce seed'ler, sonra madenciler (CLAUDE.md "Sık komutlar"). #2, #5, #8, #9 yalnız istemci/RPC tarafıdır, #3, #4, #6, #7 düğüm yerelidir (konsensüsü değiştirmez).

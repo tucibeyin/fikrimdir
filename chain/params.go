@@ -67,7 +67,7 @@ func Subsidy(height uint32) uint64 {
 
 // MainnetStallFixHeight, durma kuralı düzeltmesinin (v2) mainnet'te başladığı yüksekliktir. Bu yükseklikten önceki
 // bloklar v1 kuralıyla doğrulanır; böylece mevcut zincir geçerli kalır. Tüm düğümler bu yükseklikten önce güncellenmelidir.
-const MainnetStallFixHeight = 250
+const MainnetStallFixHeight = 85
 
 // Ağ parametreleri (spec §6.1).
 const (
