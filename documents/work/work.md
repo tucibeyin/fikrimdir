@@ -7,11 +7,11 @@ Son güncelleme: 2026-12-19. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 - Roller: nodeDE ön yüz + API + seed1; node102 seed2 + arşiv veri (`/mnt/data/fikrimdir/chain`) + günlük restic yedeği → node2; nodeD madenci; node2 offsite restic.
 - **nodeD madencisi tek çekirdekte kalır** (`CPUQuota=100%`, `Nice=10`): kullanıcının kalıcı kararı. Blok süresi uzun dalgalanır (27 dk+); 2 saat blok gelmezse protokol durma kuralı hedefi kolaylaştırır.
 - Kurucu fikir zincirde: PUBLIC, kimlik `6b6de156436f3a0b8e18d5ce0298215791fd6fd6bef64d4d5eca923933fdadc6` (4. blok). Metin `docs/kurucu-fikir.tr.md`.
-- **Bekleyen işlem:** kurucu fikre ses ekleyen UPDATE (`abe69013ddef59cd13365d2cd455e3f6fe13e1ea75e912d967b445f35da7b833`, `fully.mp3` → Ogg/Opus mono 32 kbps 53 KB, kapak resmi atıldı) mempool'da, sıradaki bloğu bekliyor. Girince kontrol et: `https://fikrimdir.com/api/v1/fikirler/6b6de156…/audio` ve sayaç 1 olmalı. Mempool'dan düşer ve girmezse işlem yeniden gönderilir (aşağıda komut).
+- **Ses güncellemesi tamamlandı (2026-12-20, ≈blok 5–17 arası):** kurucu fikir artık sesli (53.102 bayt Ogg/Opus, zincirdeki dosya gönderilenle birebir), sayaç 1. Zincir yüksekliği 17'ye ilerledi (tek çekirdekle bloklar 5–35 dk aralıkla geliyor).
 - Kurucu cüzdan: tek cüzdan, hem kurucu payı (1,05 milyar HAYAL, kilitli: 52.500·k. blokta açılır) hem madenci ödül adresi. Bilgiler yerel `deploy/scale/V1.0/secrets.env` (`FKM_WALLET_*`), dosya `~/.fkm/wallet.json`. Kullanıcı 24 kelimeyi ve parolayı yedekledi (2026-12-19).
 
 ## Kalan işler (öncelik sırasıyla)
-1. Ses UPDATE'inin bloğa girdiğini doğrula; bildir.
+1. (yapıldı) Ses UPDATE'i bloğa girdi.
 2. nodeMonitor'a "blok yüksekliği uzun süre artmadı" uyarısı (öneri; kullanıcı henüz onaylamadı).
 3. Gezgine zincir sayacı ve fikir araması (`frontend/explorer.html`; API'de `counter` var).
 4. Whitepaper (`docs/whitepaper.tr.md`, taslak 0.5): eksik bölümler: ekonomi, kullanım senaryoları, saldırı olasılıkları; başlık ve slogan kullanıcıyla olgunlaştırılacak.
