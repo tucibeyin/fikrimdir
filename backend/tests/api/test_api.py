@@ -103,3 +103,16 @@ async def test_video_clip_served_from_visual_field(client, gateway):
     gif = b"GIF89a" + bytes(10)
     gateway.image = gif
     assert (await client.get(f"/api/v1/fikirler/{H}/image")).headers["content-type"] == "image/gif"
+
+
+async def test_public_text_served_as_plain_text(client, gateway):
+    r = await client.get(f"/api/v1/fikirler/{H}/text")
+    assert r.status_code == 200 and r.content == b"icerik"
+    assert r.headers["content-type"].startswith("text/plain")
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
+async def test_private_text_not_served(client, gateway):
+    gateway.payload = gateway.payload.model_copy(update={"mode": "private"})
+    r = await client.get(f"/api/v1/fikirler/{H}/text")
+    assert r.status_code == 400

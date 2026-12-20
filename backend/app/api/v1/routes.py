@@ -75,6 +75,19 @@ async def fikir_content(
     return await svc.fikir_content(fikir_id)
 
 
+@router.get("/fikirler/{fikir_id}/text", dependencies=reads, response_class=Response)
+async def fikir_text(fikir_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
+    """PUBLIC fikrin metni (düz UTF-8). PRIVATE fikrin metni şifrelidir; cüzdanla çözülür."""
+    p = await svc.fikir_payload(fikir_id)
+    if p.mode != "public":
+        raise InvalidInputError("metin şifreli; cüzdanla çözülür")
+    return Response(
+        p.content, media_type="text/plain; charset=utf-8",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300",
+                 "Content-Security-Policy": "default-src 'none'"},
+    )
+
+
 @router.get("/fikirler/{fikir_id}/image", dependencies=reads, response_class=Response)
 async def fikir_image(fikir_id: str = Path(max_length=64), svc: ChainService = Depends(get_chain_service)) -> Response:
     """Yalnızca açık (PUBLIC veya REVEAL edilmiş) fikrin görseli. PRIVATE şifreli bayt sunulmaz."""
