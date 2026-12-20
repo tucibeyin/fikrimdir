@@ -45,7 +45,7 @@ Mimari bir karar değiştiğinde **aynı değişiklikte** `01_architecture.md` v
 | node2 | `ssh node2` | 10.10.0.2 | Tier-2 offsite yedek (RAID-1). **teqlif prod node'u** |
 | nodeD | `ssh nodeD` | 10.10.0.104 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | `ssh nodeMonitor` | 10.10.0.99 | İzleme |
-| nodeM | `ssh nodeM` | 10.10.0.110 (WG spoke; genel 62.105.221.41) | Dış madenci + ilk harici hesap (`/fikrimdir/`, kod `/www/fikrimdir`). nodeM→nodeMonitor erişimi bilinçli KAPALI (ufw deny out on wg0) |
+| nodeM | `ssh nodeM` | 10.10.0.110 (WG spoke; genel 62.105.221.41) | Dış madenci (`CPUQuota=200%`) + **ikinci halka açık seed** (7717/tcp) + ilk harici hesap. Veri `/fikrimdir/{data,config,logs}`, kod `/www/fikrimdir` (salt okunur deploy key). **nodeM→nodeMonitor erişimi bilinçli KAPALI** (`ufw deny out on wg0`) |
 
 **node101 teqlif'indir.** fikrimdir ile ilgisi yoktur, buna dokunulmaz.
 Repo yolu nodeDE'de `/var/www/fikrimdir.com`.
@@ -97,12 +97,16 @@ nodeDE, node102 ve node2 **paylaşımlıdır**. Başka projeler (nazar, vetaris,
 4. WG config'ine ve ufw'ye dokunan işlemde önce mevcut durum kaydedilir, değişiklikten sonra tünel ve nodeMonitor erişimi doğrulanır.
 5. **node2 teqlif prod'udur.** Orada yalnızca `/project/2g/backups/fikrimdir-restic` ve onaylı fikrimdir servisi bulunur. teqlif, mail ve diğer yedek dizinlerine dokunulmaz. Yedek işleri `ionice -c3` / `Nice=19` ile çalışır.
 6. Yedek depolarında **silme yetkisi nodeDE'ye verilmez.** Prune ve check işleri depo node'unda yerelde çalışır.
+7. **nodeM paylaşımlı değildir** (yalnız fikrimdir; kullanıcının dış VPS'i). Yine de: nodeM→nodeMonitor yönü kapalı kalır (`ufw deny out on wg0` kuralı silinmez, WG'de nodeM'e başka peer eklenmez); sshd sertleştirmesi (root ve parola ssh kapalı) bozulmaz; halka açık portlar yalnız 22 ve 7717.
+8. **nodeMonitor'de sudo parolalıdır:** orada yazma gerektiren her adım için script `~/` altına kopyalanır, **kullanıcı** `sudo bash` ile çalıştırır (ajan sudo parolasını bilmez ve atlatmaya çalışmaz). Örnek: `nodeMonitor/install.sh`, `scripts/nodeMonitor_add_nodeM.sh`.
 
 ---
 
 ## Scriptler
 
-Tüm `scripts/*.sh` **varsayılan olarak dry-run**'dır, `--apply` olmadan hiçbir şey değiştirmez. Önce dry-run çıktısı kullanıcıya gösterilir, onaydan sonra `--apply` çalıştırılır. Yeni script aynı kalıbı (`_common.sh`: `step`, `parse_apply`) kullanır. Silme komutlarında değişken her zaman `${VAR:?}` ile korunur.
+Tüm `scripts/*.sh` **varsayılan olarak dry-run**'dır, `--apply` olmadan hiçbir şey değiştirmez. Önce dry-run çıktısı kullanıcıya gösterilir, onaydan sonra `--apply` çalıştırılır. Yeni script aynı kalıbı (`_common.sh`: `step`, `parse_apply`) kullanır.
+
+**nodeM scriptleri** (`scripts/`, nodeM'de root; `ssh nodeM 'sudo bash -s -- [--apply]' < script`): `nodeM_firstboot.sh` (hostname, `tucibeyin`+`2gai` şifresiz sudo, 3 GB swap, btop/curl, `/fikrimdir`, ufw; sshd sertleştirmesi ayrı adım), `nodeM_secure.sh` (WG spoke, ufw yön kuralı, node_exporter, crowdsec), `nodeM_miner.sh <fkm1…> <ikili>` (fkmd + halka açık seed). nodeMonitor tarafı: `scripts/nodeMonitor_add_nodeM.sh` (kullanıcı çalıştırır). Telegram izleyici: `nodeMonitor/` (`agent.py`, `fikrimdir-agent.service`, `install.sh`). Silme komutlarında değişken her zaman `${VAR:?}` ile korunur.
 
 ---
 
@@ -111,6 +115,7 @@ Tüm `scripts/*.sh` **varsayılan olarak dry-run**'dır, `--apply` olmadan hiçb
 - Secret içeren dosyaları (`secrets.env`, `.env`, `restic.env`) okurken değerleri **maskele** ve maskeleme deseni `PASS`, `PASSWORD`, `KEY`, `TOKEN`, `SECRET` içeren **tüm** anahtarları kapsasın. Kısmi eşleşmeye güvenme (`REST_PASS` kolayca kaçar).
 - Secret'ı sohbet çıktısına, commit mesajına veya log'a yazma. Sızarsa kullanıcıya hemen bildir ve parolanın yenilenmesini öner.
 - Yeni anahtarlar `from=<kaynak IP>` ve `restrict` seçenekleriyle sınırlandırılır.
+- Yeni cüzdan üretirken kurtarma ifadesi **ekrana ve sohbete yazılmaz**: `fkm new` çıktısı geçici dosyaya alınır, adres ayıklanır, parola ve 24 kelime doğrudan yerel `secrets.env`'ye yazılır, geçici dosya `shred` edilir (nodeM ödül cüzdanı `FKM_NODEM_*`, harici hesap `FKM_USER1_*` böyle üretildi). Kullanıcı sohbete token/parola yapıştırırsa hemen `secrets.env`'ye taşı, değerleri tekrar yazma.
 
 ---
 
@@ -146,6 +151,8 @@ Doküman ve commit mesajları **Türkçe**dir. Commit biçimi mevcut geçmiştek
 
 **Canlıda (2026-12-19, v2):** mainnet (genesis `chain/mainnet.go`, kimlik `69b4282e…`, Bitcoin ref. 980800; değiştirilemez, `mainnet.go` sabitlerine dokunulmaz). nodeDE: nginx + FastAPI `/api/v1` + `/api/rpc/*` + fkmd seed1 (public 7717). node102: fkmd seed2 + arşiv veri `/mnt/data/fikrimdir/chain` + günlük restic yedeği (node2). nodeD: madenci. nodeMonitor izler. Tarayıcı cüzdanı (`wallet.html`, WASM), gezgin, kanıt paketi (`/api/v1/fikirler/{id}/proof`), kurucu fikir (PUBLIC) zincirde. PG ve Redis nodeDE'de kurulu ama kullanılmıyor (YAGNI).
 
-**Açık işler:** uyarlanabilir blok sınırı (hard fork; talep doğunca), PG/Redis için gerçek kullanım, gezginde sayaç ve arama, whitepaper eksik bölümleri, kurucu fikre ses eklenmesi (UPDATE). **Kurucu cüzdanın 24 kelimesi çevrimdışı yedeklenmelidir** (yerel `secrets.env`, `FKM_WALLET_*`).
+**2026-12-20 eklemeleri:** (1) **fikrimdir-agent** nodeMonitor'de (`nodeMonitor/`): genel API'yi 60 sn'de bir okur, Telegram `@fikrimdir_bot`'a bildirir (blok 3 saat gelmezse, API/eş sorunu, transfer, yeni fikir/güncelleme/açma, ilk kez görünen adres); gerçek olayla doğrulandı. (2) **nodeM** dış VPS: ikinci madenci (`CPUQuota=200%`) ve ikinci halka açık seed `62.105.221.41:7717`; WG yalnız nodeMonitor'e tek yönlü (§18.4 `01_architecture.md`); crowdsec, node_exporter, root/parola ssh kapalı; kod `/www/fikrimdir`. (3) Genel API: `GET /api/v1/fikirler/{id}/text` (PUBLIC düz metin), ses/görsel adresleri tarayıcıda doğrudan oynar. (4) İlk harici hesap (`FKM_USER1_*`) runik metinli PUBLIC fikir yazdı (blok 35). (5) Kurucu fikir sesli, takma ad **Fully** (Fuli değişikliği reddedildi, zincir sıfırlanmadı). Dış katılım: `fkmd -net mainnet -data <dizin> -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717` (madenci için `-mine -miner <fkm1…>`).
+
+**Açık işler:** uyarlanabilir blok sınırı (hard fork; talep doğunca), PG/Redis için gerçek kullanım, gezginde sayaç ve arama, whitepaper eksik bölümleri. İlk HAYAL transferi testi (ödüller 100 blok olgunlaşınca), Prometheus'a nodeM hedefi (nodeMonitor'de onaylı), nodeM RAM artışı sağlayıcı panelinde (içeriden hâlâ ≈1 GB). **Kurucu cüzdanın 24 kelimesi çevrimdışı yedeklenmelidir** (yerel `secrets.env`, `FKM_WALLET_*`).
 
 **Sık komutlar:** testler yalnız nodeD'de (`~/chain-dev`, `go test ./... -race`, ≈5 dk); WASM: `scripts/build_wasm.sh --apply`; site/API: `scripts/setup_api_nodeDE.sh --apply`; fkmd ikilisi nodeD'de derlenip ssh borusuyla her node'a (`sha256` doğrulamalı) kurulur, önce seed'ler, sonra madenci. Yerel CLI: nodeD'de `GOOS=darwin GOARCH=arm64 go build ./cmd/fkm`, `FKM_PASSPHRASE` ortam değişkeni, `-rpc https://fikrimdir.com/api/rpc`.

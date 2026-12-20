@@ -57,6 +57,19 @@ nodes:
     layout: /project/fikrimdir/{data,config,logs}   # node1/node2 düzeni
     services:
       fkmd: {unit: fkmd, mining: true, p2p_listen: null, connects_to: ["10.10.0.21:7717", "10.10.0.102:7717"], rpc_listen: "127.0.0.1:7718"}
+  nodeM:
+    role: external-miner-and-second-public-seed   # WG spoke, internete açık VPS; kararlar 01_architecture.md §18.4
+    wg_ip: 10.10.0.110
+    public_ip: 62.105.221.41
+    ssh: {alias: nodeM, user: tucibeyin, key: "~/.ssh/nodeM"}
+    hardware: "3 vCPU Xeon Gold 6122, ~1 GB RAM + 3 GB swap, 20 GB disk, Debian 13"
+    layout: {data: /fikrimdir/data, config: /fikrimdir/config, logs: /fikrimdir/logs, code: /www/fikrimdir}   # kod: GitHub deploy key (salt okunur)
+    wg_peers: [nodeMonitor]      # tek peer; nodeMonitor -> nodeM evet, nodeM -> nodeMonitor HAYIR (ufw deny out on wg0)
+    services:
+      fkmd: {unit: fkmd, mining: true, cpu_quota: "200%", memory_max: 600M, p2p_listen: "0.0.0.0:7717", connects_to: ["31.56.7.48:7717"], rpc_listen: "127.0.0.1:7718", role: seed3-public, status: live}
+      node_exporter: {listen: "10.10.0.110:9100", reachable_from: ["10.10.0.99"]}
+      crowdsec: {lapi: "127.0.0.1:8080", bouncer: nftables}
+    public_ports: ["22/tcp (anahtar)", "7717/tcp (fkmd seed)"]
   nodeMonitor:
     role: monitoring-and-2gai-bridge   # 2gAI servisi tüm node'lara WG üzerinden erişir
     wg_ip: 10.10.0.99
@@ -68,6 +81,7 @@ wireguard:
   groups:
     teqlif: [node1, node2, node3, node4, node5, node6, nodeData, node101]   # teqlif'e dokunulmaz
     projects: [nodeDE, node102, node103, nodeEU, nodeUSA, nodeAMS]          # kendi içinde tam mesh
+    spokes_only_monitor: [nodeM]   # tek peer nodeMonitor, tek yönlü (01_architecture.md §18.4); nodeD ayrıca nodeDE ve node102 ile eşlidir
   bridges: [nodeMonitor, node2]   # her gruba ve birbirine eşli; WG görünürlüğü ufw erişimi demek DEĞİLDİR
   invariants:
     - "nodeMonitor (10.10.0.99) erişimi (2gAI SSH, Prometheus, Loki 3100, gossip 19100) hiçbir değişiklikle kesilmez"

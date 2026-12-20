@@ -21,4 +21,15 @@ Bir A4 metin (≤10 KiB) + isteğe bağlı ≈1 dk ses (≤1 MiB) + isteğe bağ
 2. `deploy/scale/V1.0/01_architecture.md` → ayrıntılı mimari, protokol, node rolleri, yedek, deploy.
 3. Geliştirme lokalde yapılır, `git push`, node'larda `git pull`. Go testleri yalnız nodeD'de; backend: `pytest`, `ruff`.
 
+## Ağa katılmak (dışarıdan)
+Zincir izinsizdir: herkes bir düğüm çalıştırabilir. Halka açık seed'ler: `31.56.7.48:7717` (nodeDE) ve `62.105.221.41:7717` (nodeM).
+```
+fkmd -net mainnet -data ./veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717
+# madencilik için ekle: -mine -miner <fkm1… ödül adresi>   (özel anahtar düğümde bulunmaz)
+```
+Cüzdan: `fkm new` (24 kelime; ekrana yazılır, kimseyle paylaşmayın) ve tarayıcıda `wallet.html`. Fikir yazmak ücret istemez (küçük iş kanıtı yeter; 64 KiB üstü işlem ücret öder).
+
+## Altyapı (özet)
+nodeDE (site, API, seed1) · node102 (seed2, arşiv, yedek) · nodeD (madenci, tek çekirdek) · **nodeM (dış madenci + seed3, WG'ye tek yönlü bağlı)** · nodeMonitor (izleme + Telegram bildirimi `fikrimdir-agent`) · node2 (offsite yedek). Ayrıntı: `deploy/scale/V1.0/01_architecture.md`.
+
 Secret'lar (cüzdan, restic parolaları) repoda yoktur; yerelde `deploy/scale/V1.0/secrets.env` (git'e girmez).
