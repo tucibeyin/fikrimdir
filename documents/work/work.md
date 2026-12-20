@@ -1,6 +1,6 @@
 # fikrimdir — park notu (work.md)
 
-Son güncelleme: 2026-12-19. Yeni oturumda **önce bu dosyayı, sonra** `deploy/scale/V1.0/CLAUDE.md` ("Durum ve Devam Rehberi") ve `README.md` okunur.
+Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/scale/V1.0/CLAUDE.md` ("Durum ve Devam Rehberi") ve `README.md` okunur.
 
 ## Nerede kaldık
 - Mainnet v2 canlı: genesis `69b4282e…` (13:25 UTC, Bitcoin 980800). Coin **HAYAL**, takma ad **Fully**, site fikrimdir.com. Coin/protokol adlarında "IDEA/idea" kalmadı (protokol etiketi `FKM-FIKIR-1`, API `/api/v1/fikirler`).
@@ -10,9 +10,12 @@ Son güncelleme: 2026-12-19. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 - **Ses güncellemesi tamamlandı (2026-12-20, ≈blok 5–17 arası):** kurucu fikir artık sesli (53.102 bayt Ogg/Opus, zincirdeki dosya gönderilenle birebir), sayaç 1. Zincir yüksekliği 17'ye ilerledi (tek çekirdekle bloklar 5–35 dk aralıkla geliyor).
 - Kurucu cüzdan: tek cüzdan, hem kurucu payı (1,05 milyar HAYAL, kilitli: 52.500·k. blokta açılır) hem madenci ödül adresi. Bilgiler yerel `deploy/scale/V1.0/secrets.env` (`FKM_WALLET_*`), dosya `~/.fkm/wallet.json`. Kullanıcı 24 kelimeyi ve parolayı yedekledi (2026-12-19).
 
+- Genel API'ye `GET /api/v1/fikirler/{id}/text` eklendi (PUBLIC düz metin; PRIVATE 400). Ses/görsel adresleri CSP `media-src 'self'; img-src 'self'` ile tarayıcıda doğrudan oynar.
+- İkinci madenci: şimdilik **yok** (ek madenci merkeziyetsizlik katmaz, yalnız süreklilik; kullanıcı gelince ucuz yedek VPS düşünülür).
+
 ## Kalan işler (öncelik sırasıyla)
 1. (yapıldı) Ses UPDATE'i bloğa girdi.
-2. nodeMonitor'a "blok yüksekliği uzun süre artmadı" uyarısı (öneri; kullanıcı henüz onaylamadı).
+2. (yapıldı 2026-12-20) **fikrimdir-agent** nodeMonitor'de: blok durması (3 sa), transfer, yeni fikir/adres, API ve eş uyarıları Telegram `@fikrimdir_bot`'a gider. Ayrıntı `01_architecture.md` §10. Kalan: BotFather'da `/revoke` ile token yenile (token sohbet kaydına düştü), sonra `secrets.env` ve nodeMonitor `/etc/fikrimdir-agent/env` güncelle, `sudo systemctl restart fikrimdir-agent`.
 3. Gezgine zincir sayacı ve fikir araması (`frontend/explorer.html`; API'de `counter` var).
 4. Whitepaper (`docs/whitepaper.tr.md`, taslak 0.5): eksik bölümler: ekonomi, kullanım senaryoları, saldırı olasılıkları; başlık ve slogan kullanıcıyla olgunlaştırılacak.
 5. Uyarlanabilir blok sınırı (medyan×2, taban 16 MiB, tavan 128 MiB): önerildi, **onaylanmadı**; hard fork; talep doğunca. Şu an yapılmaz.

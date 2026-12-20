@@ -370,7 +370,11 @@ Doğrulandı: ilk yedek alındı, geri yükleme tatbikatı (`restore latest` →
 
 ## 10. İzleme
 
-nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https://fikrimdir.com`). fikrimdir için ek metrikler (🔲):
+nodeMonitor mevcut kalıpla izler: node_exporter, promtail, Uptime Kuma (`https://fikrimdir.com`).
+
+**fikrimdir-agent (✅ 2026-12-20, nodeMonitor):** zinciri DIŞARIDAN, genel API'den (`https://fikrimdir.com/api/v1`) 60 sn'de bir okuyup Telegram botuna (`@fikrimdir_bot`) bildirir. Bekçi izlediği makinede durmasın diye nodeMonitor'dedir (teqlif-agent kalıbı; ona dokunmaz). Bildirimler: blok 3 saat gelmezse uyarı ve düzelme; API erişilemez (3 ardışık hata); nodeDE eşsiz (5 ölçüm); yük. geri gitme; her zincire giren transfer; yeni fikir, güncelleme, devir, açma; ilk kez görünen adres ("yeni cüzdan" zincirde gözlenemez: cüzdan yerelde üretilir). Kaynak: `deploy/scale/V1.0/nodeMonitor/` (`agent.py` yalnız standart kütüphane, `fikrimdir-agent.service`, `install.sh`). Kurulu yer: `/opt/fikrimdir-agent/`, durum `/var/lib/fikrimdir-agent/state.json`, sır `/etc/fikrimdir-agent/env` (0640 root:fikrimdir-agent; `FKM_TG_BOT_TOKEN`, `FKM_TG_CHAT_ID`; repoda yok, yerelde `secrets.env`). nodeMonitor'de sudo parola ister: kurulum `install.sh` ile kullanıcı tarafından yapılır. Yeniden kurulum: dosyaları `~/fikrimdir-agent-install/` içine kopyala + `env` ekle, `sudo bash install.sh`.
+
+fikrimdir için ek metrikler (🔲):
 - Son başarılı yedek zamanı (tier-1, tier-2)
 - Damga kuyruğu uzunluğu ve en eski bekleyen kayıt yaşı
 - nodeDE ve node102 `fkmd` arasındaki blok yüksekliği farkı (height gap), eş sayısı, mempool boyutu
