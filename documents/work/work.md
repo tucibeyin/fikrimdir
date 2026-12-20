@@ -24,6 +24,7 @@ Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 
 - **Merkezi makine botu (✅ 2026-12-20):** `nodemonitor-hub` (Prometheus 9092 + Alertmanager 9096, bot `@node_nodeMonitor_bot`, token/chat `NODEMONITOR_TG_*` yerel `secrets.env`'de) 17 makinenin tamamı up; fikrimdir yığını yalnız `AgentStale` taşır; teqlif'e dokunulmadı. Kurulum paketleri silindi.
 - **Klasör düzeni (2026-12-20, kullanıcı kararı):** node'a özel her şey o node'un klasöründe (`nodeD/`, `nodeM/`, `nodeDE/`, `node2/`, `nodeMonitor/`); `scripts/` yalnız ortak araçlar. nodeD/nodeM betikleri taşındı, yollar ve belgeler güncellendi.
+- **Toplu kod incelemesi düzeltmeleri (2026-12-20, commit 654acfd):** 9 bulgu düzeltildi, testler geçti (nodeD, -race). **DAĞITIM BEKLİYOR:** yeni `fkmd` ikilisi nodeDE, node102, nodeD, nodeM'e kurulmalı; #1 (durma kuralı v2) sert çataldır ve **blok 250'den önce** tüm düğümlerde olmalı (kurulum anında yükseklik 71; blok ≈10 dk). Önce seed'ler (nodeDE, node102), sonra nodeM, nodeD; her kurulumda sha256 doğrulaması ve `10.10.0.99:3100` probu. WASM cüzdan da yeniden derlenmeli (`scripts/build_wasm.sh --apply`; `verifyBundle` artık ağ parametresi alır).
 
 ## Kalan işler (öncelik sırasıyla)
 1. (yapıldı) Ses UPDATE'i bloğa girdi.
