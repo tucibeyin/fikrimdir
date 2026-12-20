@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fikrimdir: Fikirler İçin Eşler Arası Bir Kayıt Defteri — fikrimdir</title>
+<meta name="description" content="İnsanın bir fikri ifade etme biçimi, bir an için, yazı, görüntü ve sestir: bir şiir, bir şarkı sözü ve ezgisi, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu bit dizile">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="assets/doc.css">
+</head>
+<body>
+<header class="top"><a href="/">fikrim<b>dir</b></a>
+<nav><a href="whitepaper.html">Whitepaper</a><a href="kurucu-fikir.html">Kurucu fikir</a><a href="explorer.html">Gezgin</a><a href="wallet.html">Cüzdan</a></nav></header>
+<main class="doc">
+<h1 id="fikrimdir-fikirler-icin-esler-aras-bir-kayt-defteri">fikrimdir: Fikirler İçin Eşler Arası Bir Kayıt Defteri</h1>
+<p><strong>Fully</strong> · fikrimdir.com · Taslak 0.5 · 19 Aralık 2026</p>
+<hr />
+<h2 id="ozet">Özet</h2>
+<p>İnsanın bir fikri ifade etme biçimi, bir an için, yazı, görüntü ve sestir: bir şiir, bir şarkı sözü ve ezgisi, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu bit dizileri (metin, bir sayfa görüntü, kısa bir ses) birbirini tamamlayarak anlamı oluşturur; görüntü ve ses isteğe bağlıdır, boş da bırakılabilir. Biz bu ifadenin <strong>kendisini</strong>, bir kuruma ya da otoriteye bağlı kalmadan, yıllar sonra bile gösterilebilecek biçimde dijital dünyaya yazmak istiyoruz. Bunun için fikri (en çok 10 KiB metin, 12 MiB'a kadar bir görsel ya da yaklaşık bir dakikalık klip ve 1 MiB ses) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan HAYAL çıktısıyla birlikte devredilebilir ve satılabilir. Fikir <strong>özel</strong> (şifreli; yalnızca sahibi açar) ya da <strong>açık</strong> yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı bağımsız olarak doğrulanabilir. Protokol ve kurallar belgelenmiştir.</p>
+<hr />
+<h2 id="1-giris">1. Giriş</h2>
+<p>İnsanlık fikirlerini hep bir şeyle ifade etti: bir söz, bir ezgi, bir resim, bir çizim, bir tarif. Dijital çağda bunların hepsi ortak bir özelliği paylaşır: <strong>bit'tir</strong>. Bir fikrin bir insandaki anlık ifadesi, bir <strong>metin</strong> (bir şiir, bir şarkı sözü, bir açıklama, bir buluşun anlatımı) ve ona eşlik eden <strong>bir sayfa görüntüden</strong> (bir fotoğraf, bir çizim, bir şema) ve <strong>kısa bir sesten</strong> (bir ezgi, bir okuyuş, bir kayıt) oluşur. Bunlar birbirini tamamlar: gerçek dünyadan bir fotoğraf, onu anlatan birkaç cümleyle bir anlam bütünü olur; bir şiir, okunuşuyla tamamlanır. Görüntü ve ses gerekmiyorsa boş bırakılabilir; yalnızca metin de bir fikirdir.</p>
+<p>Bu ifadeyi, ne zaman ve kimin elinde olduğuyla birlikte, bir gün göstermek isteyebiliriz. Bugünkü yollar üç gruba ayrılır ve her birinin zayıf bir noktası vardır.</p>
+<ul>
+<li><strong>Kurumsal kayıt</strong> (noter, tescil ofisi, platform): kayıt, kurumun varlığına, iyi niyetine ve arşivinin ömrüne bağlıdır. Kurum kapanabilir, hata yapabilir, baskı görebilir, erişimi kapatabilir; onay vermek de reddetmek de onun elindedir.</li>
+<li><strong>Kendi elimizdeki kayıtlar</strong> (dosya tarihi, e-posta, bulut belgesi): tarih, sahibin ya da servisin beyanıdır ve sonradan değiştirilebilir.</li>
+<li><strong>Yalnızca özet (hash) damgalayan zaman damgası servisleri:</strong> zamanı iyi kanıtlar, ama içerik başka bir yerde durur. O kaybolursa elde anlamsız bir özet kalır; devir ve gizlilik yönetimi de yoktur.</li>
+</ul>
+<p>Bitcoin [1], paranın el değiştirmesinden güvenilir üçüncü tarafı çıkardı: kimsenin izni gerekmez, kimsenin onayı beklenmez, kural herkes için aynıdır. Biz aynı yöntemi bir fikrin en yalın biçimine uyguluyoruz: <strong>bir fikir, bir metin, bir sayfa görüntü ve kısa bir sesten oluşan bir bit dizisidir.</strong> Bu diziyi ortak bir defterin içine yazarsak içerik, sahiplik ve zaman tek bir yerde, tek bir kuralla durur; defter kimsenin mülkiyetinde olmadığı için, onu başlatan kurum kapansa da kayıt kalır.</p>
+<p>Bu belgenin katkıları şunlardır:</p>
+<ol>
+<li><strong>Fikrin kendisi defterdedir</strong>, yalnızca özeti değil: metin, görüntü ve ses işlemin içinde, kalıcıdır.</li>
+<li><strong>Özel ya da açık yazım ve sonradan açıklama:</strong> özel kayıt şifreli durur; sahibi dilediği an, içeriğin <em>o gün</em> yazılmış olduğunu herkese doğrulatarak açıklayabilir.</li>
+<li><strong>Devir ve atomik satış:</strong> fikir, onu taşıyan çıktıyla el değiştirir; fikir ve ödeme aynı işlemde, aracısız gerçekleşir.</li>
+<li><strong>Bitcoin çıpası ve taşınabilir kanıt paketi:</strong> küçük bir ağın zayıflığı, defterin Bitcoin'e günlük bağlanmasıyla giderilir; kayıt, tek bir dosyayla bağımsız olarak doğrulanır.</li>
+</ol>
+<p>Sistem, Bitcoin gibi, hiçbir otoriteye dayanmaz ve bir otoritenin tanımasına ihtiyaç duymaz: kayıt, kuralları sağlayan herkesçe doğrulanabilir. Sınırımız da açıktır: defter, bir içeriğin defterde <em>ilk ne zaman yazıldığını</em> ve hangi anahtarın sahibi olduğunu kanıtlar; fikri ilk düşüneni göstermez. HAYAL coininin değeri garanti değildir. Bu sınırlar §12'de ayrıntılıdır. Protokol ve kurallar belgelenmiştir.</p>
+<p>Belgenin geri kalanı şöyle ilerler: §2–§5 defterin çekirdeğini (fikir çıktıları, bloklar, iş kanıtı, ağ ve teşvik), §6–§7 gizliliği ve devri, §8–§9 Bitcoin çıpasını ve kanıt paketini, §10–§11 spam, maliyet ve anahtarları, §12 tehdit modelini ve sınırları anlatır. Parametreler lansman sürümü (protokol sürümü 2) içindir.</p>
+<h2 id="2-fikir-cktlar">2. Fikir çıktıları</h2>
+<p>Bitcoin gibi, zincirin yerel coini <strong>HAYAL</strong> bir <strong>çıktı</strong> (UTXO) zinciridir: her işlem önceki çıktıları harcar, yeni çıktılar yaratır. Fark şudur: her çıktı <strong>değer + sahip + isteğe bağlı bir fikir kaydı</strong> taşır.</p>
+<pre><code>çıktı = { değer, sahip (Ed25519 açık anahtar), [fikir kaydı] }
+</code></pre>
+<p>Bir fikir kaydı dört türdendir:</p>
+<table>
+<thead>
+<tr>
+<th>Tür</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>NEW</strong></td>
+<td>Yeni bir fikri ilk kez yazar. İçerik (not + metin + görüntü + ses) işlemin içindedir.</td>
+</tr>
+<tr>
+<td><strong>KEEP</strong></td>
+<td>Fikir aynen devam eder. Çıktı el değiştirirken (devir) kullanılır.</td>
+</tr>
+<tr>
+<td><strong>UPDATE</strong></td>
+<td>Fikrin yeni bir sürümünü yazar; eski sürümler zincirde kalır, güncel olan en son sürümdür.</td>
+</tr>
+<tr>
+<td><strong>REVEAL</strong></td>
+<td>Özel bir fikri herkese açar (bkz. §6).</td>
+</tr>
+</tbody>
+</table>
+<p>Bir fikre ilk yazımda, değişmeyecek bir kimlik verilir:</p>
+<pre><code>fikir_kimliği = SHA-256(&quot;FKM-FIKIR-1&quot; ‖ işlem_kimliği ‖ çıktı_sırası)
+</code></pre>
+<p><strong>Fikir korunumu:</strong> girdilerdeki her fikir, çıktılarda tam olarak bir yerde devam etmek zorundadır. Bir fikir yok edilemez, ikiye bölünemez, aynı kimlik ikinci kez yaratılamaz. Böylece fikrin sahibi her an tek ve tartışmasızdır: onu taşıyan çıktının sahibi.</p>
+<p><strong>Sınırlar.</strong> Bir fikir, en çok üç parçadan oluşur: düz metin ≤ <strong>10 KiB</strong> (UTF-8; sıkı yazılmış tam bir A4 sayfası), ses ≤ <strong>1 MiB</strong> (yaklaşık bir dakikalık kaliteli ses) ve görüntü alanı ≤ <strong>12 MiB</strong> (tek bir görüntü ya da yaklaşık bir dakikalık 1080p klip); açık not ≤ 512 bayt. Metin boş bırakılamaz, görüntü ve ses bırakılabilir. Bu sınırlar bilinçlidir: bir fikrin anlık ifadesini (söz, ses ve görüntü) taşır. Daha büyük çalışmalar (bir kitap, bir kaynak kod ağacı, uzun metrajlı bir film) kendi yerinde durur; defterde onların <strong>özeti ve tanıtım sayfası</strong> yazılır.</p>
+<p><strong>Başvurular.</strong> Bir fikir, zincirde zaten var olan en çok 16 başka fikre <strong>başvurabilir</strong> (<code>refs</code>). Böylece fikirler birleşir: bir film, bir dizi, bir kısa film, bir portre, bir ticari fikir; kendisi birçok fikrin bileşimi olabilir. Başvurulan fikrin sahibi olmak gerekmez; başvuru bir bağdır, sahiplik vermez. Yinelenen, kendine ya da zincirde olmayan bir fikre başvuru geçersizdir.</p>
+<p><strong>Sayaç.</strong> Her fikrin zincirde tutulan bir <strong>sayacı</strong> vardır: fikir yeni yazıldığında 0'dır; her devirde, güncellemede ve açıklamada kural gereği bir artar. Sayacı kimse elle değiştiremez. (Fikrin görüntülenmesi ya da dinlenmesi zincire yazılmaz; bunlar defterin bilemediği olaylardır.)</p>
+<p>Görüntü alanı, cüzdan düzeyinde tek bir görüntü yerine <strong>yaklaşık bir dakikalık bir klip</strong> (WebM; AV1/VP9) de taşıyabilir. 1080p bir dakika, AV1 ile yaklaşık 11 MB tutar. Böylece bir fikir <strong>metin, görüntü (ya da kare dizisi) ve ses</strong> olarak, bir insanın dünyayı algıladığı biçime yakın bir bütünlükte yazılabilir. Zincir görüntünün, klibin ve sesin ne olduğuna bakmaz, yalnızca uzunluklarını sınırlar. <strong>Ses</strong>: cüzdan düzeyinde Ogg kabındaki <strong>Opus</strong> (açık bir standart, RFC 6716) ve en ilkel biçim olarak <strong>WAV</strong> kabul edilir. Biçim ve çözünürlük önerisi (1080p, WebP/AV1, üstveri temizlenmiş) cüzdana aittir; bu sayede defterin bir görüntü çözücü kütüphanenin güvenlik açıklarından etkilenmesi önlenir. Tam medyalı tipik bir fikir yaklaşık 12 MB tutar.</p>
+<h2 id="3-zaman-damgas-defteri-bloklar">3. Zaman damgası defteri: bloklar</h2>
+<p>Çıktıları sıraya koymak ve çifte harcamayı engellemek için Bitcoin'deki çözümü kullanırız: işlemler <strong>bloklarda</strong> toplanır, her blok bir öncekinin kimliğine bağlanır, blok başlığı işlemlerin Merkle kökünü [2] taşır.</p>
+<pre><code>başlık (92 bayt): sürüm | yükseklik | önceki_blok | merkle_kökü | zaman | zorluk | nonce
+blok_kimliği   = SHA-256(başlık)
+</code></pre>
+<p>İşlemlerin Merkle ağacı RFC 6962/9162 biçimindedir: yaprak ve düğümler farklı önek alır, tek kalan düğüm çoğaltılmaz. Bu, bir işlemin bir blokta olduğunu yalnızca birkaç yüz baytlık bir denetim yoluyla göstermeyi mümkün kılar (§9).</p>
+<p>Bir bloğun gövdesi en çok 16 MiB'dir; hedef blok süresi 10 dakikadır. Zorluk 144 blokta bir ayarlanır (bir seferde en çok dört kat); ağ aniden küçülürse, bir önceki bloktan sonra 240 dakika geçmişse (her tam 240 dakika için) o bloğun hedefi yarı zorluğa iner (durma kuralı). Kolaylaşma yalnız o bloğa uygulanır, sonraki blok taban hedefe döner; aralık, blok zaman damgasının gelecekte olabileceği 2 saatlik sınırdan uzun seçilmiştir, böylece bir madenci zaman damgasıyla zorluğu düşüremez.</p>
+<h2 id="4-is-kant">4. İş kanıtı</h2>
+<p>Bir blok, başlığının <strong>Argon2id</strong> [3] özetinin zorluk hedefinin altında olmasıyla geçerlidir:</p>
+<pre><code>Argon2id(başlık; tuz=&quot;fikrimdir-pow-v1&quot;, t=1, m=16 MiB, p=1) ≤ hedef
+</code></pre>
+<p>Argon2id bellek-yoğun bir işlevdir: her deneme 16 MiB bellek ister. Bunu bilinçli olarak seçtik: amaç, birkaç özel donanım sahibinin değil, sıradan bilgisayar sahiplerinin de madencilik yapabildiği bir ağdır. Parametreler kasten hafiftir (bir deneme ≈ 50 ms); defterin güvenliğini bu parametrelere tek başına yüklemeyiz, ikinci bir katmanla (§8, Bitcoin çıpası) tamamlarız. Lansman zorluğu blok başına ≈ 63.000 denemedir ve kodlanmıştır.</p>
+<p>En iyi zincir, kümülatif işi en çok olandır. Bu node'larda ek bir <strong>politika</strong> olarak, 144 bloktan derin bir yeniden düzenleme (reorg) reddedilir; bu bir konsensüs kuralı değil, kendi node'unuzun kendini koruma ayarıdır.</p>
+<h2 id="5-ag-ve-tesvik">5. Ağ ve teşvik</h2>
+<p>Ağ Bitcoin'inkine benzer şekilde işler:</p>
+<ol>
+<li>Yeni işlemler tüm düğümlere yayılır.</li>
+<li>Her madenci, geçerli işlemleri bir bloğa toplar ve iş kanıtı arar.</li>
+<li>Bulan, bloğu yayar; düğümler bloğu yalnızca tüm işlemler geçerliyse kabul eder.</li>
+<li>Düğümler, kabul ettikleri bloğun üzerine yeni blok aramaya geçerek onu onaylar.</li>
+</ol>
+<p>Kimse ağın "sahibi" değildir. fikrimdir.com yalnızca ağın ilk seed düğümü, ilk madencisi, web cüzdanı ve gezgini olarak başlar; herkes kendi düğümünü, cüzdanını ve madencisini çalıştırabilir.</p>
+<p><strong>Teşvik.</strong> Her bloğun ilk işlemi (coinbase) madenciye yeni HAYAL basar: <strong>47.500 HAYAL</strong>, her 210.000 blokta (≈ 4 yıl) yarıya iner. Toplam arz <strong>21 milyar HAYAL</strong>'ı geçmez: bunun 19,95 milyarı blok ödülüyle çıkar, <strong>1,05 milyarı (%5) kurucu payıdır</strong>. Kurucu payı genesis bloğunda açıkça yazılıdır, tek bir adrese aittir ve dört eşit dilimde <strong>kilitlidir</strong>: her dilim, 52.500, 105.000, 157.500 ve 210.000. blokta (yaklaşık yılda bir) harcanabilir hale gelir. Genesis'te başka coin yoktur. Ödüller 100 blok sonra harcanabilir. Madenciye ayrıca işlemlerin ücretleri gider. HAYAL'in değerini piyasa belirler; protokol hiçbir fiyata (dolar dahil) güvenmez ve değer vaadinde bulunmaz.</p>
+<h2 id="6-gizlilik-taahhut-ve-acklama">6. Gizlilik, taahhüt ve açıklama</h2>
+<p>Her fikir sürümü iki moddan biriyle yazılır.</p>
+<p><strong>PUBLIC.</strong> Metin açık yazılır, herkes okur. <code>içerik_özeti = SHA-256(metin)</code>.</p>
+<p><strong>PRIVATE (varsayılan).</strong> Metin, rastgele bir içerik anahtarı <code>K</code> ile <strong>XChaCha20-Poly1305</strong> ile şifrelenir. Zincirde yalnızca şifreli bayt, bir <strong>taahhüt</strong> ve sahibine sarılı <code>K</code> bulunur:</p>
+<pre><code>taahhüt       = SHA-256(&quot;FKM-COMMIT-1&quot; ‖ tuz ‖ metin)
+şifreli_içerik = nonce ‖ XChaCha20-Poly1305(K, tuz ‖ metin)
+sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
+</code></pre>
+<p>Görüntü ve ses, <code>K</code>'dan türetilmiş ayrı anahtarlarla şifrelenir. Sarılı anahtar da çıktının içinde durduğu için, <strong>fikrin sahibi yalnızca kurtarma ifadesiyle</strong> (24 kelime) fikrin tamamına, hiçbir sunucuya veya dosyaya ihtiyaç duymadan ulaşır.</p>
+<p><strong>Açık not.</strong> İsteğe bağlı, ≤ 512 bayt, PRIVATE'ta da açıktır: bir alıcıya "bu bir bildiri taslağıdır, kategorisi şudur" demenizi, içeriği açmadan sağlar.</p>
+<p><strong>REVEAL.</strong> Sahip, özel bir fikri <strong>geri dönüşsüz</strong> olarak herkese açabilir. İşlem <code>K</code>'yı ve tuzu zincire yazar; düğümler <code>taahhüt</code> ile şifrelenmiş içeriğin birbirini tuttuğunu doğrular. Böylece şu iş akışı mümkün olur: fikri özel yazın, tarihi zincire işlenmiş olsun; ilerde gerektiğinde (bir başvuru, bir anlaşmazlık, bir yayın) açıklayın ve herkes, içeriğin <em>o gün</em> yazılmış olduğunu doğrulasın.</p>
+<p><strong>Dürüst sınır.</strong> Düğümler, PRIVATE içerikte taahhüdün şifreli metinle uyumunu kendileri doğrulayamaz (anahtarı bilmezler); bu doğrulama REVEAL anında yapılır. Bir alıcı, özel fikri satın almadan önce cüzdanıyla taahhüdü kontrol eder.</p>
+<h2 id="7-devir-ve-atomik-alsveris">7. Devir ve atomik alışveriş</h2>
+<p>Bir fikrin devri, onu taşıyan çıktının yeni bir sahibe harcanmasıdır. PRIVATE fikirde işlem, <code>K</code>'yı yeni sahibin anahtarına yeniden sarar; eski sahibin sarılı anahtarı çıktıdan düşer. Fikir kıt bir şey değildir: satıcı fikri bilmeye devam eder. Devredilen şey, <strong>zincirde kayıtlı hak ve öncelik tarihidir</strong>; bunun ötesinde bir anlamı taraflar kendi aralarında (sözleşmeyle) belirler.</p>
+<p><strong>Atomik alışveriş.</strong> Bir işlem birden çok sahibin girdisini birleştirebilir ve her sahip yalnızca kendi girdisini imzalar. Satıcının fikir çıktısı ile alıcının HAYAL çıktıları aynı işlemde yer alır: ya hepsi geçer ya hiçbiri. Akış üç adımdır: alıcı bir <strong>teklif</strong> hazırlar; satıcı işlemi kurup fikir girdisini imzalar (PRIVATE'ta anahtarı alıcıya sarar); alıcı işlemin teklifine uyduğunu denetler (fazla ödeme yok, fikir gerçekten kendisine geliyor), kendi girdilerini imzalar ve yayar. Ne satıcı ödenmeden fikri vermiş, ne alıcı fikri almadan ödemiş olur. Aracı, emanetçi gerekmez.</p>
+<h2 id="8-bitcoin-cpas">8. Bitcoin çıpası</h2>
+<p>Küçük bir ağda iş kanıtı tek başına zayıftır: birkaç madencili bir ağda çoğunluğu alan biri geçmişi yeniden yazabilir. Bunu gizlemek yerine ikinci bir güvence katmanı ekliyoruz.</p>
+<p>Her <strong>144 blokta bir</strong> (yaklaşık günde bir) defterin o blok kimliği <strong>OpenTimestamps</strong> [4] aracılığıyla Bitcoin'e damgalanır. 32 baytlık bir özet, takvim sunucuları aracılığıyla bir Bitcoin işlemine toplanır ve birkaç saat içinde Bitcoin zincirine sabitlenir. Sonuç, bu bloğun (ve dolayısıyla önceki tüm blokların) <strong>o Bitcoin bloğundan daha geç olmadığının</strong> kanıtıdır. Bu kanıt, onu doğrulamak isteyen herkesin kendi Bitcoin düğümüyle bağımsız denetleyebileceği bir <code>.ots</code> dosyasıdır; bize güvenmenizi gerektirmez.</p>
+<p>Bu iki şeyi sağlar:</p>
+<ol>
+<li><strong>Zaman:</strong> blok başlığındaki zaman damgası madenci beyanıdır (Bitcoin'deki gibi gevşektir). Güçlü zaman kanıtı, kaydın bağlandığı çıpalı blok üzerinden Bitcoin'den gelir.</li>
+<li><strong>Yeniden yazmaya direnç:</strong> çıpalı bloğu içermeyen bir geçmiş, Bitcoin'in iş gücünü yenmedikçe geçersiz sayılır. Defterin bu noktaya kadar olan geçmişi için güvenlik, defterin kendi küçük iş gücünden değil Bitcoin'den kiralanır.</li>
+</ol>
+<p>Çıpa konsensüs değil politikadır: güvenlik duvarıdır, ama ağı belirleyen kural değildir.</p>
+<h2 id="9-kant-paketi-ve-basitlestirilmis-dogrulama">9. Kanıt paketi ve basitleştirilmiş doğrulama</h2>
+<p>Bir kaydı doğrulamak için tüm zinciri indirmek gerekmez. <strong>Kanıt paketi</strong>, tek bir JSON dosyasıdır:</p>
+<ul>
+<li>kaydı taşıyan <strong>ham işlem</strong>,</li>
+<li>işlemin blokta bulunduğunu gösteren <strong>Merkle denetim yolu</strong>,</li>
+<li>o bloktan en yakın çıpalı bloğa kadar <strong>blok başlıkları</strong> (her biri 92 bayt; en çok 144),</li>
+<li>çıpalı bloğun <strong>Bitcoin damgası</strong> (<code>.ots</code>).</li>
+</ul>
+<p>Doğrulayıcı (ağa ve bize ihtiyaç duymaz) şunları denetler: işlem gerçekten bu fikri taşıyor; Merkle yolu ilk başlığın köküne varıyor; başlıklar birbirine bağlı ve her birinin Argon2id iş kanıtı kendi hedefini sağlıyor; <code>.ots</code> dosyasının damgaladığı özet çıpalı bloğun kimliğine eşit. Son adım, Bitcoin'deki onayın kendisidir ve bağımsız bir <code>ots verify</code> ile yapılır.</p>
+<p>Paket, sahibinin elindeki taşınabilir bir <strong>kayıt belgesidir</strong>: fikrimdir.com kapansa bile, defter başka düğümlerde yaşadığı sürece ve paket elinizdeyse, kaydınızı kanıtlayabilirsiniz. Hafif istemciler yalnızca başlıkları izler: yılda yaklaşık 5 MB.</p>
+<h2 id="10-spam-ve-maliyet">10. Spam ve maliyet</h2>
+<p>Defterde yazı yazmak bedavaysa defter çöp doldurulur; ücret zorunluysa HAYAL'i olmayan yeni biri giremez. Bu iki ucu şöyle dengeliyoruz: bir işlem <strong>hashcash [5] kanıtı veya ücret</strong> taşır; biri yeter.</p>
+<ul>
+<li><strong>Hashcash:</strong> işlem boyutuna göre 20–24 bitlik küçük bir iş kanıtı (sıradan bir bilgisayarda saniyeler mertebesinde bir hesap); yalnızca <strong>64 KiB'a kadar</strong> işlemlerde geçerlidir. Elinde hiç HAYAL olmayan bir kullanıcı, <strong>girdisiz bir "serbest mint"</strong> ile ilk fikrini yazabilir. Ağa girmenin kapısı budur.</li>
+<li><strong>Ücret:</strong> bayt başına en az 1 tane (1 HAYAL = 10⁸ tane). <strong>64 KiB'tan büyük işlemler (ses ve video içerenler) yalnızca ücretle yazılır</strong>; 12 MB'lık tam bir fikir ≈ 0,12 HAYAL öder. Ücret ödeyen hashcash çözmez.</li>
+</ul>
+<p><strong>Büyüme.</strong> En kötü durumda (bütün bloklar tamamen dolu) defter yılda ≈ 840 GB büyür (günde ≈ 2,3 GB; tam medyalı yaklaşık 190 fikir). Bunu bayt başına ücret ve blok sınırı sınırlar. Bu bilinçli bir sınırdır: defter dünyanın bütün sesini ve görüntüsünü değil, <strong>seçilmiş fikirleri</strong> taşır. Devirler (≈ 300 bayt) ucuzdur. Kaldırma (pruning) kayıtların kalıcılığını bozduğundan arşiv düğümleri her şeyi tutar; düğüm işletme yükünü hafifletmek için ileride budanmış düğüm türü eklenebilir.</p>
+<h2 id="11-anahtarlar-cuzdan-ve-kurtarma">11. Anahtarlar, cüzdan ve kurtarma</h2>
+<p>Kimlik, bir <strong>Ed25519</strong> anahtarıdır. Cüzdan, <strong>24 kelimelik BIP-39</strong> [6] kurtarma ifadesinden SLIP-0010 [7] ile anahtar türetir; aynı anahtardan şifreleme için X25519 çıkar. Adresler <code>fkm1…</code> biçimindedir (Bech32m [8], sağlama toplamlı).</p>
+<p>Cüzdan, tarayıcıda çalışan bir WebAssembly (anahtarlar sayfadan çıkmaz) ya da komut satırı aracı olarak çalışır; <strong>sunucu hiçbir zaman özel anahtarı, kurtarma ifadesini veya çözülmüş özel içeriği görmez</strong>. Kurtarma defterden yapılır: fikrin sarılı anahtarı çıktının içindedir; 24 kelimeyle tüm bakiye ve fikirler bulunur. Kelimeleri kaybeden, fikrine erişimi kaybeder; bunu geri getirecek kimse yoktur.</p>
+<h2 id="12-tehdit-modeli-ve-ack-snrlar">12. Tehdit modeli ve açık sınırlar</h2>
+<p>Bir kayıt defteri, hangi iddiaları <strong>yapmadığını</strong> da açıkça söylemelidir.</p>
+<ol>
+<li><strong>Öncelik, ilk kaydedeni gösterir; ilk düşüneni değil.</strong> Defter, bir içeriğin defterde ilk kez <em>ne zaman yazıldığını</em> ve hangi anahtarın sahibi olduğunu kanıtlar. Sizin kaydınızdan sonra aynı içeriği yazan biri öncelik kazanamaz; ama fikri sizden duyan ya da başka bir yerde okuyan biri, siz yazmadan önce onu buraya yazabilir. Bu yüzden değerli ve henüz paylaşılmamış fikirlerin <strong>özel</strong> yazılması ve sızıntıdan önce kaydedilmesi önerilir.</li>
+<li><strong>Otoriteye bağlı değildir; otoriteden bir şey de vaat etmez.</strong> Bitcoin'in bir devletin parası olmadığı gibi, bu defter de bir kurumun tescili değildir: hiçbir makamın onayına ihtiyaç duymaz ve hiçbir makamın onayını vaat etmez. Ürettiği şey <strong>kayıtlı sahiplik ve zaman kaydıdır</strong>; bunun bir ortamda ne kadar ağırlık taşıdığına o ortam karar verir.</li>
+<li><strong>Kalıcılık iki yönlüdür.</strong> Yazılan şey silinemez. PUBLIC içerik sonsuza dek herkese açıktır; PRIVATE içerik şifrelidir ama şifreli hâliyle sonsuza dek herkesin elindedir. Bugünün şifrelemesi gelecekte kırılırsa şifreli kayıtlar açılabilir. Gerçekten çok uzun ömürlü sırlar için içeriğin kendisini değil, özetini yazmak daha güvenlidir.</li>
+<li><strong>Küçük ağ riski.</strong> Lansmanda ağ tek bir madenci (kurucu) ve iki seed düğümüyle başlar. Bu durumda defterin güvenliği esas olarak Bitcoin çıpasına dayanır (§8); çıpadan önceki son 144 blok iş kanıtı bakımından zayıftır. Önemli devir ve ödemeler için 6 onay beklenmesi önerilir. Madenci sayısı arttıkça bu sınır gevşer.</li>
+<li><strong>Zaman.</strong> Blok zamanı madenci beyanıdır; güçlü kanıt çıpalı bloktan gelir, bu da günlük bir çözünürlüktür.</li>
+<li><strong>Kaybedilen anahtar kaybedilmiş fikirdir.</strong> Kurtarma ifadesi için merkezi bir geri yükleme yoktur.</li>
+<li><strong>Ağın değeri garanti değildir.</strong> HAYAL coininin değerini piyasa belirler.</li>
+</ol>
+<h2 id="13-sonuc">13. Sonuç</h2>
+<p>Bir ifadenin değeri, çoğu zaman, <em>ne zaman ve hangi elde yazıldığını</em> gösterebilmeye bağlıdır. Burada, bu iki bilgiyi (içerik ve kayıt zamanı) üçüncü bir tarafa ihtiyaç duymadan, iş kanıtıyla korunan ortak bir defterde, sahibinin anahtarıyla kilitleyen; özel ya da açık yazılabilen, devredilebilen, satılabilen ve yıllar sonra bağımsız olarak doğrulanabilen bir sistem önerdik. Defter, ağın kendi güvenliğini Bitcoin'e dayayarak başlar ve katılımcı sayısı arttıkça kendi ayakları üzerinde durur.</p>
+<p>Bu bir başlangıçtır: fikrimdir'deki bitler, bir insanın bir fikri ifade ediş biçiminin, yazının, görüntünün ve sesin, dijital dünyada kaybolmayacak biçimde var olmasının zeminidir.</p>
+<hr />
+<h2 id="ek-a-protokol-parametreleri-surum-2">Ek A. Protokol parametreleri (sürüm 2)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ağ</td>
+<td>mainnet, ağ kimliği <code>FKMD</code>; P2P TCP 7717</td>
+</tr>
+<tr>
+<td>İmza / özet</td>
+<td>Ed25519 / SHA-256 (etiket ayrımlı)</td>
+</tr>
+<tr>
+<td>Blok iş kanıtı</td>
+<td>Argon2id, t=1, m=16 MiB, p=1</td>
+</tr>
+<tr>
+<td>Blok süresi</td>
+<td>hedef 600 sn; zorluk 144 blokta bir (en çok ×4 / ÷4); durma kuralı 24×600 sn (yalnız o bloğa)</td>
+</tr>
+<tr>
+<td>Blok gövdesi</td>
+<td>≤ 16 MiB</td>
+</tr>
+<tr>
+<td>Madenci ödülü</td>
+<td>47.500 HAYAL, her 210.000 blokta yarılanır; üst sınır 21 milyar HAYAL; %5 kurucu payı genesis'te kilitli (dört dilim, yaklaşık yılda bir açılır)</td>
+</tr>
+<tr>
+<td>Coinbase olgunlaşma</td>
+<td>100 blok</td>
+</tr>
+<tr>
+<td>Fikir</td>
+<td>metin ≤ 10 KiB UTF-8; açık not ≤ 512 bayt; görüntü/klip ≤ 12 MiB; ses ≤ 1 MiB; ≤ 16 başvuru; sayaç uint64</td>
+</tr>
+<tr>
+<td>İşlem</td>
+<td>≤ 12 MiB + 1 MiB + 96 KiB; ≤ 128 girdi; ≤ 64 çıktı</td>
+</tr>
+<tr>
+<td>Spam kuralı</td>
+<td>≤ 64 KiB: hashcash (20–24 bit) <strong>veya</strong> ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret</td>
+</tr>
+<tr>
+<td>Onay</td>
+<td>1 = bloğa girdi; 6 = kesin (devir ve ödeme için önerilir)</td>
+</tr>
+<tr>
+<td>Çıpa</td>
+<td>her 144 blokta bir, OpenTimestamps (Bitcoin)</td>
+</tr>
+<tr>
+<td>Adres / kurtarma</td>
+<td>Bech32m <code>fkm1…</code> / BIP-39 24 kelime, SLIP-0010 <code>m/7717'/0'/i'</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="ek-b-genesis">Ek B. Genesis</h2>
+<p>Genesis bloğu <strong>19 Aralık 2026</strong>'da sabitlenmiştir. Bloğun mesajı, 170 baytlık bir cümledir (zincirin kendisinde okunur); Bitcoin referansı olarak <strong>980800. blok</strong> ve hash'i (<code>0000000000000000000081946f9e07170e4be595c861e9ebcff4dd60c4690fde</code>) içerilir. Bitcoin blok hash'i önceden bilinemeyeceği için, zincirin bu tarihten önce kurulamayacağının kanıtıdır. Genesis'te yalnızca kurucu payı vardır (arzın %5'i, dört dilimde kilitli). Genesis blok kimliği: <code>69b4282eaead7c1a852c877b1d4f368e78a18fb1eb78baadcc16e63877c5238e</code>.</p>
+<h2 id="kaynaklar">Kaynaklar</h2>
+<p>[1] S. Nakamoto, <em>Bitcoin: A Peer-to-Peer Electronic Cash System</em>, 2008.
+[2] RFC 6962 / RFC 9162, <em>Certificate Transparency</em> (Merkle ağacı ve denetim yolları).
+[3] RFC 9106, <em>Argon2 Memory-Hard Function</em>.
+[4] <em>OpenTimestamps</em>, Peter Todd, opentimestamps.org.
+[5] A. Back, <em>Hashcash: A Denial of Service Counter-Measure</em>, 2002.
+[6] BIP-39, <em>Mnemonic code for generating deterministic keys</em>.
+[7] SLIP-0010, <em>Universal private key derivation from master private key</em>.
+[8] BIP-350, <em>Bech32m</em>; RFC 8032, <em>Ed25519</em>; RFC 8439 / XChaCha20-Poly1305.</p>
+</main>
+<footer class="foot">&copy; 2026 fikrimdir</footer>
+</body>
+</html>

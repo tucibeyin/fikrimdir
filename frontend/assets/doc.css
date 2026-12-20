@@ -1,0 +1,15 @@
+:root{color-scheme:light dark}
+body{margin:0;font:17px/1.7 "Source Serif 4",Georgia,serif;color:#1e293b;background:#fff}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 20px;border-bottom:1px solid #e2e8f0;font-family:system-ui,sans-serif}
+.top a{color:#0f2a43;text-decoration:none;font-weight:700}.top b{color:#0d9488}
+.top nav a{font-weight:500;margin-left:16px;font-size:14px;color:#475569}
+.doc{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+.doc h1{font-family:system-ui,sans-serif;color:#0f2a43;line-height:1.25}
+.doc h2,.doc h3{font-family:system-ui,sans-serif;color:#0f2a43;margin-top:2em}
+.doc a{color:#0d9488}.doc code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:.9em}
+.doc pre{background:#0f2a43;color:#e2e8f0;padding:14px;border-radius:8px;overflow:auto}.doc pre code{background:none}
+.doc table{border-collapse:collapse;width:100%;font:14px/1.5 system-ui,sans-serif;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left;vertical-align:top}.doc th{background:#f8fafc}
+.doc hr{border:0;border-top:1px solid #e2e8f0;margin:2em 0}
+.foot{text-align:center;color:#94a3b8;font:13px system-ui,sans-serif;padding:24px}
+@media(prefers-color-scheme:dark){body{background:#0a1f33;color:#cbd5e1}.top{border-color:#1e4268}.top a,.doc h1,.doc h2,.doc h3{color:#e2e8f0}.doc code{background:#173553}.doc th{background:#173553}.doc th,.doc td{border-color:#1e4268}.doc hr{border-color:#1e4268}}

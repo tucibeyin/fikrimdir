@@ -17,14 +17,18 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="fikrimdir">
     <meta property="og:title" content="fikrimdir — Fikirler için zincir">
-    <meta property="og:description" content="Fikrini zincire yaz, anahtarında tut, istersen devret. İzinsiz, açık kaynak mantığıyla çalışan bir fikir defteri.">
+    <meta property="og:description" content="Fikrini zincire yaz, anahtarında tut, istersen devret. İzinsiz, proof-of-work tabanlı bir fikir defteri.">
     <meta property="og:url" content="https://fikrimdir.com/">
     <meta property="og:locale" content="tr_TR">
+    <meta property="og:image" content="https://fikrimdir.com/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="fikrimdir — Fikirler için zincir">
     <meta name="twitter:description" content="Fikirler için izinsiz, PoW tabanlı zincir.">
+    <meta name="twitter:image" content="https://fikrimdir.com/og.png">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -97,11 +101,14 @@
                 <a href="#nasil" class="hover:text-brand-600 transition-colors">Nasıl Çalışır</a>
                 <a href="#ozellikler" class="hover:text-brand-600 transition-colors">Özellikler</a>
                 <a href="#fikir" class="hover:text-brand-600 transition-colors">HAYAL</a>
+                <a href="#madencilik" class="hover:text-brand-600 transition-colors">Madencilik</a>
                 <a href="#guvenlik" class="hover:text-brand-600 transition-colors">Güvenlik</a>
+                <a href="#belgeler" class="hover:text-brand-600 transition-colors">Belgeler</a>
                 <a href="#sss" class="hover:text-brand-600 transition-colors">SSS</a>
             </nav>
 
             <div class="hidden lg:flex items-center space-x-3">
+                <a href="wallet.html" class="text-sm font-semibold text-brand-700 border border-brand-600 hover:bg-brand-50 px-5 py-2.5 rounded-xl transition-all">Cüzdan</a>
                 <a href="explorer.html" class="text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 px-5 py-2.5 rounded-xl shadow-lg shadow-brand-500/30 transition-all">Zinciri Keşfet</a>
             </div>
 
@@ -114,8 +121,11 @@
             <a href="#nasil" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Nasıl Çalışır</a>
             <a href="#ozellikler" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Özellikler</a>
             <a href="#fikir" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">HAYAL</a>
+            <a href="#madencilik" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Madencilik</a>
             <a href="#guvenlik" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Güvenlik</a>
+            <a href="#belgeler" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Belgeler</a>
             <a href="#sss" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">SSS</a>
+            <a href="wallet.html" class="block mt-3 text-center font-semibold text-brand-700 border border-brand-600 px-5 py-3 rounded-xl">Cüzdan</a>
             <a href="explorer.html" class="block mt-3 text-center font-semibold text-white bg-brand-600 hover:bg-brand-700 px-5 py-3 rounded-xl">Zinciri Keşfet</a>
         </div>
     </header>
@@ -136,7 +146,7 @@
 
                 <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
                     Fikirler için bir zincir.<br>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">Ölümsüz, devredilebilir.</span>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">Kalıcı, devredilebilir.</span>
                 </h1>
 
                 <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed font-serif">
@@ -145,12 +155,13 @@
                 </p>
 
                 <div class="mt-8 flex flex-col sm:flex-row gap-4">
-                    <a href="explorer.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
+                    <a href="wallet.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
+                        <i class="fa-solid fa-wallet"></i> Cüzdanı Aç
+                    </a>
+                    <a href="explorer.html" class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-8 py-4 rounded-xl transition-all text-lg">
                         <i class="fa-solid fa-cubes"></i> Zinciri Keşfet
                     </a>
-                    <a href="#nasil" class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-8 py-4 rounded-xl transition-all text-lg">
-                        Nasıl Çalışır? <i class="fa-solid fa-arrow-down"></i>
-                    </a>
+                    
                 </div>
 
                 <!-- Canlı zincir sayaçları (assets/js/main.js, /api/v1/chain/status) -->
@@ -175,7 +186,7 @@
                 <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
                     <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
                     <h3 class="mt-5 text-xl font-semibold text-navy-800">1. Cüzdanını oluştur</h3>
-                    <p class="mt-3 text-slate-600">24 kelimelik kurtarma ifadesi anahtarını üretir. Hesap, e-posta, parola yok; kimliğin anahtarındır.</p>
+                    <p class="mt-3 text-slate-600">24 kelimelik kurtarma ifadesi anahtarını üretir. Hesap ya da e-posta yok; kimliğin anahtarındır. <a class="text-brand-600 underline" href="wallet.html">Tarayıcı cüzdanı</a> anahtarı yalnızca bu tarayıcıda tutar.</p>
                 </div>
                 <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
                     <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-lines"></i></div>
@@ -203,7 +214,7 @@
                 <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-right-left text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Devret ve sat</h3><p class="mt-2 text-slate-300 text-sm">Fikir bir çıktıdır; HAYAL ile karşılığında atomik takas yapılır. Para ve fikir aynı işlemde el değiştirir.</p></div>
                 <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-image text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Metin ve görsel birlikte</h3><p class="mt-2 text-slate-300 text-sm">Görsel de zincirdedir. Ayrı bir depoya ya da bir şirketin sunucusuna bağımlı değilsin.</p></div>
                 <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-network-wired text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">İzinsiz ağ</h3><p class="mt-2 text-slate-300 text-sm">Herkes düğüm çalıştırabilir, herkes madencilik yapabilir. fikrimdir.com ağın sahibi değil, ilk düğümüdür.</p></div>
-                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-brands fa-bitcoin text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Bitcoin çıpası <span class="text-xs font-normal text-amber-300">(planlanıyor)</span></h3><p class="mt-2 text-slate-300 text-sm">Zincirin durumunun düzenli olarak Bitcoin'e çıpalanması (OpenTimestamps) hazırlanıyor; geçmiş böylece ayrıca güvence altına alınacak.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-brands fa-bitcoin text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Bitcoin çıpası <span class="text-xs font-normal text-amber-300">(ilk damga blok 144'te)</span></h3><p class="mt-2 text-slate-300 text-sm">Her 144 blokta bir (yaklaşık günde bir) zincirin durumu OpenTimestamps ile Bitcoin'e damgalanır; geçmiş böylece ayrıca güvence altına alınır. Sistem hazır, ilk damga blok 144'te atılacak.</p></div>
             </div>
         </div>
     </section>
@@ -212,7 +223,7 @@
     <section id="fikir" class="py-24 bg-white">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">HAYAL coin</h2>
-            <p class="mt-4 text-slate-600 text-lg font-serif">Zinciri güvende tutan madencilerin ödülü HAYAL'dir. Fikir yazmak için fikir, fikri taşımak için hayal. Bitcoin gibi sınırlı ve önceden dağıtılmamıştır; değerini piyasa belirler, biz belirlemeyiz.</p>
+            <p class="mt-4 text-slate-600 text-lg font-serif">Zinciri güvende tutan madencilerin ödülü HAYAL'dir. Fikir yazmak için fikir, fikri taşımak için hayal. Arz sınırlıdır: %5'i kurucuya ayrılmış ve 4 yıl boyunca kilitlidir, kalanı yalnızca madencilikle çıkar. Değerini piyasa belirler, biz belirlemeyiz.</p>
             <dl class="mt-10 grid sm:grid-cols-2 gap-4">
                 <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Toplam arz</dt><dd class="text-2xl font-bold text-navy-800">21 milyar HAYAL</dd></div>
                 <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Başlangıç blok ödülü</dt><dd class="text-2xl font-bold text-navy-800">47.500 HAYAL</dd></div>
@@ -238,6 +249,30 @@
         </div>
     </section>
 
+    <!-- ================= MADENCİLİK ================= -->
+    <section id="madencilik" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Madencilik ve ilk HAYAL</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">HAYAL'in tek kaynağı bloklardır. Bir blok bulan madenci, blok ödülünü (şu an 47.500 HAYAL) kendi adresine alır. Ödül, 100 blok sonra harcanabilir olur.</p>
+            <ul class="mt-6 space-y-3 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Argon2id her denemede 16 MiB bellek ister; ekran kartı ya da özel donanım avantaj sağlamaz.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Küçük bir fikir (metin ve küçük görsel) HAYAL gerektirmez. Ses ve klip için küçük bir ücret gerekir.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-hourglass-half text-amber-500 mt-1"></i><span>Madenci ve düğüm yazılımının (<code>fkmd</code>) indirme sayfası henüz hazır değil. Hazır olunca buradan duyurulacak.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= BELGELER ================= -->
+    <section id="belgeler" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Belgeler</h2>
+            <div class="mt-8 grid sm:grid-cols-2 gap-6">
+                <a href="whitepaper.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Whitepaper</h3><p class="mt-1 text-sm text-slate-600">Protokol, iş kanıtı, gizlilik, devir, Bitcoin çıpası ve sınırlar. Tüm kurallar burada.</p></a>
+                <a href="kurucu-fikir.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-lightbulb text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Kurucu fikir</h3><p class="mt-1 text-sm text-slate-600">fikrimdir'in neden kurulduğu, ilk fikirle birlikte.</p></a>
+            </div>
+        </div>
+    </section>
+
     <!-- ================= SSS ================= -->
     <section id="sss" class="py-24 bg-white">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -245,9 +280,9 @@
             <div class="mt-10 space-y-4">
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Fikrimi herkes görebilir mi?</summary><p class="mt-3 text-slate-600">Varsayılan PRIVATE'tır: zincirde yalnızca şifreli hâli durur, çözmek için sende olan anahtar gerekir. PUBLIC seçersen herkes okur. PRIVATE bir fikri istediğin an REVEAL ile açabilirsin, geri kapatamazsın.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Zincire yazmak ücretli mi?</summary><p class="mt-3 text-slate-600">Küçük bir fikri (metin ve küçük bir görsel, 64 KiB'a kadar) yazmak için HAYAL gerekmez; küçük bir proof-of-work çözülür. Ses ve video gibi büyük ortamlar bayta göre HAYAL ücreti ister (örneğin 12 MB ≈ 0,12 HAYAL), çünkü her düğüm bunu sonsuza dek saklar.</p></details>
-                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Cüzdanı nereden alırım?</summary><p class="mt-3 text-slate-600">Cüzdan (<code>fkm</code>) şu an komut satırı aracıdır. Tarayıcı cüzdanı planlanıyor. Zinciri ve adreslerini şimdiden <a class="text-brand-600 underline" href="explorer.html">gezginden</a> izleyebilirsin.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Cüzdanı nereden alırım?</summary><p class="mt-3 text-slate-600">Ayrı bir kurulum gerekmez: <a class="text-brand-600 underline" href="wallet.html">tarayıcı cüzdanı</a> bu sitede çalışır. Anahtarların tarayıcından çıkmaz; imza ve şifreleme sayfadaki WebAssembly'de yapılır. Zinciri ve adresleri <a class="text-brand-600 underline" href="explorer.html">gezginden</a> izleyebilirsin.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">fikrimdir.com kapanırsa ne olur?</summary><p class="mt-3 text-slate-600">Hiçbir şey kaybolmaz: zincir, düğümleri çalıştıran herkesin makinesinde kopyalanır. Site yalnızca ağın bir penceresidir.</p></details>
-                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Madencilik yapabilir miyim?</summary><p class="mt-3 text-slate-600">Evet, ağ izinsizdir. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemciyle katılabilirsin.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Madencilik yapabilir miyim?</summary><p class="mt-3 text-slate-600">Evet, ağ izinsizdir: kimsenin iznine gerek yok. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter. Madenci yazılımının indirme sayfası hazırlanıyor; ayrıntı aşağıda "Madencilik" bölümünde.</p></details>
             </div>
         </div>
     </section>
@@ -255,7 +290,7 @@
     <!-- ================= CTA ================= -->
     <section class="py-20 bg-gradient-to-r from-brand-600 to-violet-600">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Fikirler ölümsüzdür</h2>
+            <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Fikirler kalıcıdır</h2>
             <p class="mt-4 text-brand-50 text-lg">Zincir canlı. İlk bloklar yazıldı, kurucu fikir zincirde.</p>
             <a href="explorer.html" class="inline-flex items-center gap-2 mt-8 bg-white text-brand-700 font-semibold px-8 py-4 rounded-xl shadow-xl transition-all hover:scale-105">
                 <i class="fa-solid fa-cubes"></i> Zinciri Keşfet
@@ -272,7 +307,9 @@
                     <span class="text-lg font-bold text-white">fikrim<span class="text-brand-400">dir</span></span>
                 </div>
                 <nav class="flex items-center gap-6">
+                    <a href="wallet.html" class="hover:text-brand-400 transition-colors">Cüzdan</a>
                     <a href="explorer.html" class="hover:text-brand-400 transition-colors">Gezgin</a>
+                    <a href="whitepaper.html" class="hover:text-brand-400 transition-colors">Whitepaper</a>
                     <a href="#fikir" class="hover:text-brand-400 transition-colors">HAYAL</a>
                     <a href="#sss" class="hover:text-brand-400 transition-colors">SSS</a>
                 </nav>

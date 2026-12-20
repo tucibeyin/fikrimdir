@@ -6,7 +6,7 @@
 
 ## Özet
 
-İnsanın bir fikri ifade etme biçimi, bir an için, yazı, görüntü ve sestir: bir şiir, bir şarkı sözü ve ezgisi, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu bit dizileri (metin, bir sayfa görüntü, kısa bir ses) birbirini tamamlayarak anlamı oluşturur; görüntü ve ses isteğe bağlıdır, boş da bırakılabilir. Biz bu ifadenin **kendisini**, bir kuruma ya da otoriteye bağlı kalmadan, yıllar sonra bile gösterilebilecek biçimde dijital dünyaya yazmak istiyoruz. Bunun için fikri (en çok 10 KiB metin, bir sayfa görüntü ve 256 KiB ses) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan HAYAL çıktısıyla birlikte devredilebilir ve satılabilir. Fikir **özel** (şifreli; yalnızca sahibi açar) ya da **açık** yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı bağımsız olarak doğrulanabilir. Hem kod hem yapı açıktır.
+İnsanın bir fikri ifade etme biçimi, bir an için, yazı, görüntü ve sestir: bir şiir, bir şarkı sözü ve ezgisi, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu bit dizileri (metin, bir sayfa görüntü, kısa bir ses) birbirini tamamlayarak anlamı oluşturur; görüntü ve ses isteğe bağlıdır, boş da bırakılabilir. Biz bu ifadenin **kendisini**, bir kuruma ya da otoriteye bağlı kalmadan, yıllar sonra bile gösterilebilecek biçimde dijital dünyaya yazmak istiyoruz. Bunun için fikri (en çok 10 KiB metin, 12 MiB'a kadar bir görsel ya da yaklaşık bir dakikalık klip ve 1 MiB ses) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan HAYAL çıktısıyla birlikte devredilebilir ve satılabilir. Fikir **özel** (şifreli; yalnızca sahibi açar) ya da **açık** yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı bağımsız olarak doğrulanabilir. Protokol ve kurallar belgelenmiştir.
 
 ---
 
@@ -29,7 +29,7 @@ Bu belgenin katkıları şunlardır:
 3. **Devir ve atomik satış:** fikir, onu taşıyan çıktıyla el değiştirir; fikir ve ödeme aynı işlemde, aracısız gerçekleşir.
 4. **Bitcoin çıpası ve taşınabilir kanıt paketi:** küçük bir ağın zayıflığı, defterin Bitcoin'e günlük bağlanmasıyla giderilir; kayıt, tek bir dosyayla bağımsız olarak doğrulanır.
 
-Sistem, Bitcoin gibi, hiçbir otoriteye dayanmaz ve bir otoritenin tanımasına ihtiyaç duymaz: kayıt, kuralları sağlayan herkesçe doğrulanabilir. Sınırımız da açıktır: defter, bir içeriğin defterde *ilk ne zaman yazıldığını* ve hangi anahtarın sahibi olduğunu kanıtlar; fikri ilk düşüneni göstermez. HAYAL coininin değeri garanti değildir. Bu sınırlar §12'de ayrıntılıdır. Kod ve protokol açıktır.
+Sistem, Bitcoin gibi, hiçbir otoriteye dayanmaz ve bir otoritenin tanımasına ihtiyaç duymaz: kayıt, kuralları sağlayan herkesçe doğrulanabilir. Sınırımız da açıktır: defter, bir içeriğin defterde *ilk ne zaman yazıldığını* ve hangi anahtarın sahibi olduğunu kanıtlar; fikri ilk düşüneni göstermez. HAYAL coininin değeri garanti değildir. Bu sınırlar §12'de ayrıntılıdır. Protokol ve kurallar belgelenmiştir.
 
 Belgenin geri kalanı şöyle ilerler: §2–§5 defterin çekirdeğini (fikir çıktıları, bloklar, iş kanıtı, ağ ve teşvik), §6–§7 gizliliği ve devri, §8–§9 Bitcoin çıpasını ve kanıt paketini, §10–§11 spam, maliyet ve anahtarları, §12 tehdit modelini ve sınırları anlatır. Parametreler lansman sürümü (protokol sürümü 2) içindir.
 
@@ -154,7 +154,7 @@ Bir kaydı doğrulamak için tüm zinciri indirmek gerekmez. **Kanıt paketi**, 
 - o bloktan en yakın çıpalı bloğa kadar **blok başlıkları** (her biri 92 bayt; en çok 144),
 - çıpalı bloğun **Bitcoin damgası** (`.ots`).
 
-Doğrulayıcı (açık kaynak, ağa ve bize ihtiyaç duymaz) şunları denetler: işlem gerçekten bu fikri taşıyor; Merkle yolu ilk başlığın köküne varıyor; başlıklar birbirine bağlı ve her birinin Argon2id iş kanıtı kendi hedefini sağlıyor; `.ots` dosyasının damgaladığı özet çıpalı bloğun kimliğine eşit. Son adım, Bitcoin'deki onayın kendisidir ve bağımsız bir `ots verify` ile yapılır.
+Doğrulayıcı (ağa ve bize ihtiyaç duymaz) şunları denetler: işlem gerçekten bu fikri taşıyor; Merkle yolu ilk başlığın köküne varıyor; başlıklar birbirine bağlı ve her birinin Argon2id iş kanıtı kendi hedefini sağlıyor; `.ots` dosyasının damgaladığı özet çıpalı bloğun kimliğine eşit. Son adım, Bitcoin'deki onayın kendisidir ve bağımsız bir `ots verify` ile yapılır.
 
 Paket, sahibinin elindeki taşınabilir bir **kayıt belgesidir**: fikrimdir.com kapansa bile, defter başka düğümlerde yaşadığı sürece ve paket elinizdeyse, kaydınızı kanıtlayabilirsiniz. Hafif istemciler yalnızca başlıkları izler: yılda yaklaşık 5 MB.
 
