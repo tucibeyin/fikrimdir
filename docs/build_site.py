@@ -41,7 +41,7 @@ TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
 <header class="top"><a href="/">fikrim<b>dir</b></a>
-<nav><a href="whitepaper.html">Whitepaper</a><a href="kurucu-fikir.html">Kurucu fikir</a><a href="explorer.html">Gezgin</a><a href="wallet.html">Cüzdan</a></nav></header>
+<nav><a href="whitepaper.html">Whitepaper</a><a href="kurucu-fikir.html">Kurucu fikir</a><a href="explorer.html">Gezgin</a></nav></header>
 <main class="doc">
 {body}
 </main>

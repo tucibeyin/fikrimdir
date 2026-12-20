@@ -14,7 +14,7 @@
     <meta name="theme-color" content="#0f2a43">
 
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com/", "inLanguage": "tr", "description": "Fikirlerin (metin, görüntü, ses ve kısa video) herkese açık veya şifreli olarak zincire yazıldığı, izinsiz proof-of-work defteri. Coin: HAYAL."}</script>
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Fikrimi herkes görebilir mi?", "acceptedAnswer": {"@type": "Answer", "text": "Varsayılan PRIVATE'tır: zincirde yalnızca şifreli hâli durur, çözmek için sahibinin anahtarı gerekir. PUBLIC seçilirse herkes okur. PRIVATE bir fikir REVEAL ile istendiği an açılabilir, geri kapatılamaz."}}, {"@type": "Question", "name": "Zincire yazmak ücretli mi?", "acceptedAnswer": {"@type": "Answer", "text": "Küçük bir fikri (metin ve küçük bir görsel, 64 KiB'a kadar) yazmak için HAYAL gerekmez; küçük bir proof-of-work çözülür. Ses ve video gibi büyük ortamlar bayta göre HAYAL ücreti ister."}}, {"@type": "Question", "name": "Cüzdanı nereden alırım?", "acceptedAnswer": {"@type": "Answer", "text": "Ayrı kurulum gerekmez: fikrimdir.com/wallet.html adresindeki tarayıcı cüzdanı anahtarları yalnızca tarayıcıda tutar."}}, {"@type": "Question", "name": "fikrimdir.com kapanırsa ne olur?", "acceptedAnswer": {"@type": "Answer", "text": "Zincir, düğümleri çalıştıran herkesin makinesinde kopyalanır. Site yalnızca ağın bir penceresidir."}}, {"@type": "Question", "name": "Madencilik yapabilir miyim?", "acceptedAnswer": {"@type": "Answer", "text": "Ağ izinsizdir. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter."}}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Fikrimi herkes görebilir mi?", "acceptedAnswer": {"@type": "Answer", "text": "Varsayılan PRIVATE'tır: zincirde yalnızca şifreli hâli durur, çözmek için sahibinin anahtarı gerekir. PUBLIC seçilirse herkes okur. PRIVATE bir fikir REVEAL ile istendiği an açılabilir, geri kapatılamaz."}}, {"@type": "Question", "name": "Zincire yazmak ücretli mi?", "acceptedAnswer": {"@type": "Answer", "text": "Küçük bir fikri (metin ve küçük bir görsel, 64 KiB'a kadar) yazmak için HAYAL gerekmez; küçük bir proof-of-work çözülür. Ses ve video gibi büyük ortamlar bayta göre HAYAL ücreti ister."}}, {"@type": "Question", "name": "Cüzdanı nereden alırım?", "acceptedAnswer": {"@type": "Answer", "text": "Cüzdan ve fikir paylaşım alanı hazırlanıyor; henüz herkese açık değil."}}, {"@type": "Question", "name": "fikrimdir.com kapanırsa ne olur?", "acceptedAnswer": {"@type": "Answer", "text": "Zincir, düğümleri çalıştıran herkesin makinesinde kopyalanır. Site yalnızca ağın bir penceresidir."}}, {"@type": "Question", "name": "Madencilik yapabilir miyim?", "acceptedAnswer": {"@type": "Answer", "text": "Ağ izinsizdir. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter."}}]}</script>
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -114,7 +114,6 @@
             </nav>
 
             <div class="hidden lg:flex items-center space-x-3">
-                <a href="wallet.html" class="text-sm font-semibold text-brand-700 border border-brand-600 hover:bg-brand-50 px-5 py-2.5 rounded-xl transition-all">Cüzdan</a>
                 <a href="explorer.html" class="text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 px-5 py-2.5 rounded-xl shadow-lg shadow-brand-500/30 transition-all">Zinciri Keşfet</a>
             </div>
 
@@ -131,7 +130,6 @@
             <a href="#guvenlik" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Güvenlik</a>
             <a href="#belgeler" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">Belgeler</a>
             <a href="#sss" class="block py-2.5 text-slate-700 font-medium hover:text-brand-600">SSS</a>
-            <a href="wallet.html" class="block mt-3 text-center font-semibold text-brand-700 border border-brand-600 px-5 py-3 rounded-xl">Cüzdan</a>
             <a href="explorer.html" class="block mt-3 text-center font-semibold text-white bg-brand-600 hover:bg-brand-700 px-5 py-3 rounded-xl">Zinciri Keşfet</a>
         </div>
     </header>
@@ -162,10 +160,7 @@
                 </p>
 
                 <div class="mt-8 flex flex-col sm:flex-row gap-4">
-                    <a href="wallet.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
-                        <i class="fa-solid fa-wallet"></i> Cüzdanı Aç
-                    </a>
-                    <a href="explorer.html" class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-8 py-4 rounded-xl transition-all text-lg">
+                    <a href="explorer.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
                         <i class="fa-solid fa-cubes"></i> Zinciri Keşfet
                     </a>
                     
@@ -193,7 +188,7 @@
                 <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
                     <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
                     <h3 class="mt-5 text-xl font-semibold text-navy-800">1. Cüzdanını oluştur</h3>
-                    <p class="mt-3 text-slate-600">24 kelimelik kurtarma ifadesi anahtarını üretir. Hesap ya da e-posta yok; kimliğin anahtarındır. <a class="text-brand-600 underline" href="wallet.html">Tarayıcı cüzdanı</a> anahtarı yalnızca bu tarayıcıda tutar.</p>
+                    <p class="mt-3 text-slate-600">24 kelimelik kurtarma ifadesi anahtarını üretir. Hesap ya da e-posta yok; kimliğin anahtarındır. Tarayıcı cüzdanı anahtarı yalnızca bu tarayıcıda tutacak (hazırlanıyor).</p>
                 </div>
                 <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
                     <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-lines"></i></div>
@@ -287,7 +282,7 @@
             <div class="mt-10 space-y-4">
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Fikrimi herkes görebilir mi?</summary><p class="mt-3 text-slate-600">Varsayılan PRIVATE'tır: zincirde yalnızca şifreli hâli durur, çözmek için sende olan anahtar gerekir. PUBLIC seçersen herkes okur. PRIVATE bir fikri istediğin an REVEAL ile açabilirsin, geri kapatamazsın.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Zincire yazmak ücretli mi?</summary><p class="mt-3 text-slate-600">Küçük bir fikri (metin ve küçük bir görsel, 64 KiB'a kadar) yazmak için HAYAL gerekmez; küçük bir proof-of-work çözülür. Ses ve video gibi büyük ortamlar bayta göre HAYAL ücreti ister (örneğin 12 MB ≈ 0,12 HAYAL), çünkü her düğüm bunu sonsuza dek saklar.</p></details>
-                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Cüzdanı nereden alırım?</summary><p class="mt-3 text-slate-600">Ayrı bir kurulum gerekmez: <a class="text-brand-600 underline" href="wallet.html">tarayıcı cüzdanı</a> bu sitede çalışır. Anahtarların tarayıcından çıkmaz; imza ve şifreleme sayfadaki WebAssembly'de yapılır. Zinciri ve adresleri <a class="text-brand-600 underline" href="explorer.html">gezginden</a> izleyebilirsin.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Cüzdanı nereden alırım?</summary><p class="mt-3 text-slate-600">Cüzdan ve fikir paylaşım alanı hazırlanıyor; henüz herkese açık değil. Şimdilik zinciri ve adresleri <a class="text-brand-600 underline" href="explorer.html">gezginden</a> izleyebilirsin.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">fikrimdir.com kapanırsa ne olur?</summary><p class="mt-3 text-slate-600">Hiçbir şey kaybolmaz: zincir, düğümleri çalıştıran herkesin makinesinde kopyalanır. Site yalnızca ağın bir penceresidir.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Madencilik yapabilir miyim?</summary><p class="mt-3 text-slate-600">Evet, ağ izinsizdir: kimsenin iznine gerek yok. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter. Madenci yazılımının indirme sayfası hazırlanıyor; ayrıntı aşağıda "Madencilik" bölümünde.</p></details>
             </div>
@@ -316,7 +311,6 @@
                     <span class="text-lg font-bold text-white">fikrim<span class="text-brand-400">dir</span></span>
                 </div>
                 <nav class="flex items-center gap-6">
-                    <a href="wallet.html" class="hover:text-brand-400 transition-colors">Cüzdan</a>
                     <a href="explorer.html" class="hover:text-brand-400 transition-colors">Gezgin</a>
                     <a href="whitepaper.html" class="hover:text-brand-400 transition-colors">Whitepaper</a>
                     <a href="#fikir" class="hover:text-brand-400 transition-colors">HAYAL</a>
