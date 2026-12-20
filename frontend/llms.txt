@@ -1,0 +1,24 @@
+# fikrimdir
+
+> fikrimdir, fikirlerin (metin, görüntü, ses ve kısa video) herkese açık (PUBLIC) ya da şifreli (PRIVATE) olarak zincire yazıldığı, izinsiz (permissionless) bir proof-of-work defteridir. Coin adı HAYAL, kurucu takma adı Fully. Sistem yalnızca "kayıtlı sahiplik ve zaman kaydı" üretir; yasal patent, telif ya da mülkiyet devri yerine geçmez.
+
+Temel olgular:
+- Zincir: sıfırdan yazılmış UTXO modeli, Argon2id (bellek-zor) proof-of-work, hedef blok süresi 10 dakika. Mainnet canlı.
+- HAYAL: toplam arz 21 milyar, başlangıç blok ödülü 47.500, her 210.000 blokta yarılanır; arzın %5'i kurucuya ayrılmış ve 4 dilimde kilitlidir.
+- Fikir: en çok 10 KiB metin, 12 MiB'a kadar görsel ya da yaklaşık 1 dk klip, 1 MiB ses. PRIVATE fikir şifreli yazılır, REVEAL ile geri alınamaz biçimde açılabilir; fikirler HAYAL ile atomik takasla devredilebilir.
+- Her fikrin zincir sayacı vardır (devir, güncelleme, açma sayısı).
+- Anahtarlar kullanıcıda kalır: tarayıcı cüzdanı imza ve şifrelemeyi WebAssembly ile yerelde yapar.
+- Zincirin durumu her 144 blokta bir OpenTimestamps ile Bitcoin'e damgalanır (ilk damga blok 144'te).
+
+## Belgeler
+- [Whitepaper (HTML)](https://fikrimdir.com/whitepaper.html): protokolün tam anlatımı. Ham metin: [whitepaper.md](https://fikrimdir.com/whitepaper.md)
+- [Kurucu fikir](https://fikrimdir.com/kurucu-fikir.html): projenin neden kurulduğu. Ham metin: [kurucu-fikir.md](https://fikrimdir.com/kurucu-fikir.md)
+
+## Araçlar
+- [Ana sayfa](https://fikrimdir.com/): özet, SSS, madencilik
+- [Zincir gezgini](https://fikrimdir.com/explorer.html): bloklar, adresler, fikir sorgulama (salt okunur)
+- [Tarayıcı cüzdanı](https://fikrimdir.com/wallet.html): fikir yaz, devret, HAYAL gönder
+
+## Dikkat
+- Bu bir yatırım tavsiyesi değildir; HAYAL'in değeri garanti değildir.
+- Dil: Türkçe.
