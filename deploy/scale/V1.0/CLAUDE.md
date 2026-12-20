@@ -162,4 +162,6 @@ Doküman ve commit mesajları **Türkçe**dir. Commit biçimi mevcut geçmiştek
 
 **Açık işler:** uyarlanabilir blok sınırı (hard fork; talep doğunca), PG/Redis için gerçek kullanım, gezginde sayaç ve arama, whitepaper eksik bölümleri. İlk HAYAL transferi testi (ödüller 100 blok olgunlaşınca), Grafana'da fikrimdir panosu (isteğe bağlı). **Kurucu cüzdanın 24 kelimesi çevrimdışı yedeklenmelidir** (yerel `secrets.env`, `FKM_WALLET_*`).
 
+**Derleme kuralı (kullanıcı kararı):** TÜM derlemeler (fkmd, fkm, WASM, testler) nodeD'de yapılır ve oradan dağıtılır; yerelde yalnız kod yazılır. Yerel `fkm` CLI nodeD'de `GOOS=darwin GOARCH=arm64` ile derlenip `~/.fkm/bin/fkm` olarak indirilir (özet doğrulamalı). fkmd ikilisi nodeD'den ilgili düğüme (sha256 doğrulamalı) kurulur.
+
 **Sık komutlar:** testler yalnız nodeD'de (`~/chain-dev`, `go test ./... -race`, ≈5 dk); WASM: `scripts/build_wasm.sh --apply`; site/API: `scripts/setup_api_nodeDE.sh --apply`; fkmd ikilisi nodeD'de derlenip ssh borusuyla her node'a (`sha256` doğrulamalı) kurulur, önce seed'ler, sonra madenci. Yerel CLI: nodeD'de `GOOS=darwin GOARCH=arm64 go build ./cmd/fkm`, `FKM_PASSPHRASE` ortam değişkeni, `-rpc https://fikrimdir.com/api/rpc`.
