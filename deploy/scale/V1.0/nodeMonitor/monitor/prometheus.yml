@@ -1,0 +1,28 @@
+# fikrimdir-prometheus: YALNIZ fikrimdir hedefleri (teqlif-prometheus'tan bağımsız; projeler karışmaz).
+# Kurulu yer: /etc/fikrimdir-monitor/prometheus.yml (nodeMonitor/install_monitor.sh). Dinler: 127.0.0.1:9091
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels: { project: fikrimdir }
+
+rule_files:
+  - /etc/fikrimdir-monitor/alert_rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['127.0.0.1:9095']   # fikrimdir-alertmanager
+
+scrape_configs:
+  # node_exporter (WG üzerinden; nodeMonitor → düğüm yönü, ufw yalnız 10.10.0.99'a açık)
+  - job_name: 'nodeDE'
+    static_configs: [{ targets: ['10.10.0.21:9100'],  labels: { node: nodeDE,   role: web-api-seed1 } }]
+  - job_name: 'node102'
+    static_configs: [{ targets: ['10.10.0.102:9100'], labels: { node: node102,  role: seed2-archive-backup } }]
+  - job_name: 'nodeD'
+    static_configs: [{ targets: ['10.10.0.104:9100'], labels: { node: nodeD,    role: miner } }]
+  - job_name: 'nodeM'
+    static_configs: [{ targets: ['10.10.0.110:9100'], labels: { node: nodeM,    role: miner-seed } }]
+  # zincir metrikleri: fikrimdir-agent (yerel)
+  - job_name: 'fikrimdir-chain'
+    static_configs: [{ targets: ['127.0.0.1:9477'],   labels: { node: fikrimdir-agent, role: chain-watcher } }]

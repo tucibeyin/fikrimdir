@@ -1,0 +1,24 @@
+# fikrimdir-alertmanager: tek alıcı, fikrimdir botu. __CHAT_ID__ kurulumda /etc/fikrimdir-agent/env'den doldurulur
+# (doldurulmamış kalırsa kurulum DURUR). Token dosyadan okunur (yapılandırmada değer yok). Dinler: 127.0.0.1:9095, kümeleme kapalı.
+global:
+  resolve_timeout: 5m
+route:
+  receiver: telegram_fikrimdir
+  group_by: ['alertname', 'node']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+receivers:
+  - name: telegram_fikrimdir
+    telegram_configs:
+      - bot_token_file: /etc/fikrimdir-monitor/bot_token
+        chat_id: __CHAT_ID__
+        parse_mode: HTML
+        message: |
+          {{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} fikrimdir: {{ .CommonLabels.alertname }}
+          {{ range .Alerts }}{{ .Annotations.description }}
+          {{ end }}
+inhibit_rules:
+  - source_matchers: [alertname="NodeDown"]
+    target_matchers: [severity="warning"]
+    equal: ['node']

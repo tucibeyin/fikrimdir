@@ -1,13 +1,12 @@
 #!/bin/bash
 # nodeMonitor'de root olarak çalıştırılır (tekrar çalıştırılabilir): sudo bash ~/fikrimdir-agent-install/install.sh
-# Dizinde bulunması gerekenler: agent.py metrics.py fikrimdir-agent.service prometheus.d/fikrimdir.yml; ilk kurulumda ayrıca env.
-# Yalnız EKLER/GÜNCELLER: /opt/fikrimdir-agent, /etc/fikrimdir-agent, fikrimdir-agent.service, sistem kullanıcısı, Prometheus hedef dosyası.
+# Dizinde bulunması gerekenler: agent.py metrics.py fikrimdir-agent.service; ilk kurulumda ayrıca env.
+# Yalnız EKLER/GÜNCELLER: /opt/fikrimdir-agent, /etc/fikrimdir-agent, fikrimdir-agent.service, sistem kullanıcısı.
 set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 id fikrimdir-agent >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin fikrimdir-agent
-install -d -m 0755 /opt/fikrimdir-agent /opt/fikrimdir-agent/prometheus.d
+install -d -m 0755 /opt/fikrimdir-agent
 install -m 0644 "$D/agent.py" "$D/metrics.py" /opt/fikrimdir-agent/
-install -m 0644 "$D/prometheus.d/fikrimdir.yml" /opt/fikrimdir-agent/prometheus.d/fikrimdir.yml
 install -m 0644 "$D/fikrimdir-agent.service" /etc/systemd/system/fikrimdir-agent.service
 install -d -m 0750 -o root -g fikrimdir-agent /etc/fikrimdir-agent
 if [[ -f "$D/env" ]]; then   # yalnız ilk kurulumda (token); sonra mevcut env korunur

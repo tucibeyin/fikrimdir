@@ -1,0 +1,23 @@
+[Unit]
+Description=fikrimdir Alertmanager (fikrimdir botu; teqlif-alertmanager'dan bağımsız)
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=fikrimdir-agent
+Group=fikrimdir-agent
+StateDirectory=fikrimdir-monitor
+ExecStart=/usr/local/bin/alertmanager \
+  --config.file=/etc/fikrimdir-monitor/alertmanager.yml \
+  --storage.path=/var/lib/fikrimdir-monitor/alertmanager \
+  --web.listen-address=127.0.0.1:9095 --cluster.listen-address=
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10s
+Nice=10
+MemoryMax=100M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target
