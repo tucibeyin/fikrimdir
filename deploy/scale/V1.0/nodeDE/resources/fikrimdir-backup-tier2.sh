@@ -15,15 +15,15 @@ t2_open; t2_ensure_repo
 
 if [[ -d /var/lib/fikrimdir/anchors ]] && [[ -n "$(ls -A /var/lib/fikrimdir/anchors 2>/dev/null)" ]]; then
   echo "[tier2] anchors"
-  restic backup --tag anchors --host nodeDE /var/lib/fikrimdir/anchors
+  restic backup --skip-if-unchanged --tag anchors --host nodeDE /var/lib/fikrimdir/anchors
 fi
 
 echo "[tier2] chain"
 "$HERE/fikrimdir-chain-snapshot.sh"
-restic backup --tag chain --host nodeDE /var/lib/fikrimdir/backup
+restic backup --skip-if-unchanged --tag chain --host nodeDE /var/lib/fikrimdir/backup
 
 echo "[tier2] config"
-restic backup --tag config --host nodeDE /etc/fikrimdir \
+restic backup --skip-if-unchanged --tag config --host nodeDE /etc/fikrimdir \
   --exclude /etc/fikrimdir/offsite-rest.pass --exclude /etc/fikrimdir/offsite-restic.pass \
   --exclude /etc/fikrimdir/nginx-fikrimdir.com.bak
 echo "[tier2] OK $(date -Iseconds)"
