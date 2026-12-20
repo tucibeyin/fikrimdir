@@ -1,0 +1,38 @@
+# nodeM promtail: Loki'ye YALNIZ HATA SEVİYESİ log iter (nodeMonitor 10.10.0.99:3100, tenant teqlif; nodeMonitor Loki'si ortaktır).
+# Kural: nodeM→nodeMonitor yönü kapalıdır; tek istisna 10.10.0.99:3100/tcp (bkz. 01_architecture.md §18.4).
+# Hata tanımı: (1) journal önceliği 0–3 (emerg|alert|crit|err), (2) fkmd düz metin log'u olduğundan hata kelime kalıbı.
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 9080
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 0
+positions:
+  filename: /var/lib/promtail/positions.yaml
+clients:
+  - url: http://10.10.0.99:3100/loki/api/v1/push
+    tenant_id: teqlif
+    timeout: 30s
+scrape_configs:
+  - job_name: journal-errors
+    journal:
+      max_age: 12h
+      labels:
+        job: systemd-journal
+        node: nodeM
+        project: fikrimdir
+    relabel_configs:
+      - source_labels: [__journal__systemd_unit]
+        target_label: unit
+      - source_labels: [__journal_priority]
+        target_label: prio          # 0 emerg, 1 alert, 2 crit, 3 err, 4 warning, 5 notice, 6 info, 7 debug
+    pipeline_stages:
+      # fkmd (düz metin): hata kelimesi içermeyen satırları at
+      - match:
+          selector: '{unit="fkmd.service"} !~ "(?i)(hata|error|panic|fatal|fail|başarısız|geçersiz|reddedil|yasak|ceza|zaman aşımı|timeout)"'
+          action: drop
+          drop_counter_reason: fkmd_not_error
+      # diğer birimler: önceliği err'den hafif olanları at
+      - match:
+          selector: '{unit!="fkmd.service", prio!~"[0-3]"}'
+          action: drop
+          drop_counter_reason: below_error

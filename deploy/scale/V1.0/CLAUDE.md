@@ -97,7 +97,7 @@ nodeDE, node102 ve node2 **paylaşımlıdır**. Başka projeler (nazar, vetaris,
 4. WG config'ine ve ufw'ye dokunan işlemde önce mevcut durum kaydedilir, değişiklikten sonra tünel ve nodeMonitor erişimi doğrulanır.
 5. **node2 teqlif prod'udur.** Orada yalnızca `/project/2g/backups/fikrimdir-restic` ve onaylı fikrimdir servisi bulunur. teqlif, mail ve diğer yedek dizinlerine dokunulmaz. Yedek işleri `ionice -c3` / `Nice=19` ile çalışır.
 6. Yedek depolarında **silme yetkisi nodeDE'ye verilmez.** Prune ve check işleri depo node'unda yerelde çalışır.
-7. **nodeM paylaşımlı değildir** (yalnız fikrimdir; kullanıcının dış VPS'i). Yine de: nodeM→nodeMonitor yönü kapalı kalır (`ufw deny out on wg0` kuralı silinmez, WG'de nodeM'e başka peer eklenmez); sshd sertleştirmesi (root ve parola ssh kapalı) bozulmaz; halka açık portlar yalnız 22 ve 7717.
+7. **nodeM paylaşımlı değildir** (yalnız fikrimdir; kullanıcının dış VPS'i). Yine de: nodeM→nodeMonitor yönü **yalnız Loki push (10.10.0.99:3100/tcp)** ile açıktır, geri kalanı kapalı kalır: nodeM'de `ufw deny out on wg0` ve **nodeMonitor'de** `10.10.0.110` için allow 3100 + deny (blanket kuraldan önce) silinmez/gevşetilmez, WG'de nodeM'e başka peer eklenmez; **nodeM'e dışarıdan parola/root ssh denemesi yapılmaz** (crowdsec 4 saat banlar; ban olursa `ssh -J nodeD nodeM` ve `cscli decisions delete --ip <ip>`); sshd sertleştirmesi (root ve parola ssh kapalı) bozulmaz; halka açık portlar yalnız 22 ve 7717.
 8. **nodeMonitor'de sudo parolalıdır:** orada yazma gerektiren her adım için script `~/` altına kopyalanır, **kullanıcı** `sudo bash` ile çalıştırır (ajan sudo parolasını bilmez ve atlatmaya çalışmaz). Örnek: `nodeMonitor/install.sh`, `scripts/nodeMonitor_add_nodeM.sh`.
 
 ---

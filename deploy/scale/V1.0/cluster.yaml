@@ -64,10 +64,11 @@ nodes:
     ssh: {alias: nodeM, user: tucibeyin, key: "~/.ssh/nodeM"}
     hardware: "3 vCPU Xeon Gold 6122, ~1 GB RAM + 3 GB swap, 20 GB disk, Debian 13"
     layout: {data: /fikrimdir/data, config: /fikrimdir/config, logs: /fikrimdir/logs, code: /www/fikrimdir}   # kod: GitHub deploy key (salt okunur)
-    wg_peers: [nodeMonitor]      # tek peer; nodeMonitor -> nodeM evet, nodeM -> nodeMonitor HAYIR (ufw deny out on wg0)
+    wg_peers: [nodeMonitor]      # tek peer; nodeMonitor -> nodeM evet; nodeM -> nodeMonitor YALNIZ 3100/tcp Loki push (iki katman: nodeM ufw out + nodeMonitor ufw in allow+deny)
     services:
       fkmd: {unit: fkmd, mining: true, cpu_quota: "200%", memory_max: 600M, p2p_listen: "0.0.0.0:7717", connects_to: ["31.56.7.48:7717"], rpc_listen: "127.0.0.1:7718", role: seed3-public, status: live}
-      node_exporter: {listen: "10.10.0.110:9100", reachable_from: ["10.10.0.99"]}
+      node_exporter: {listen: "10.10.0.110:9100", reachable_from: ["10.10.0.99"], prometheus_job: nodeM}
+      promtail: {to: "10.10.0.99:3100", tenant: teqlif, level: "yalniz hata (prio 0-3 + fkmd hata kalibi)", config: deploy/scale/V1.0/nodeM/promtail.yml}
       crowdsec: {lapi: "127.0.0.1:8080", bouncer: nftables}
     public_ports: ["22/tcp (anahtar)", "7717/tcp (fkmd seed)"]
   nodeMonitor:
