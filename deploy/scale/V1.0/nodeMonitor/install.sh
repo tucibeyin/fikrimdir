@@ -6,6 +6,7 @@ set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 id fikrimdir-agent >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin fikrimdir-agent
 install -d -m 0755 /opt/fikrimdir-agent
+rm -rf /opt/fikrimdir-agent/prometheus.d   # eski (geri alınmış) Prometheus-include yaklaşımının kalıntısı
 install -m 0644 "$D/agent.py" "$D/metrics.py" /opt/fikrimdir-agent/
 install -m 0644 "$D/fikrimdir-agent.service" /etc/systemd/system/fikrimdir-agent.service
 install -d -m 0750 -o root -g fikrimdir-agent /etc/fikrimdir-agent
