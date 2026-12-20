@@ -23,6 +23,7 @@ Son güncelleme: 2026-12-20. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 - **Temizlik kuralı (2026-12-20):** her kurulum/betik işi bitince kendi geçici dosyalarını (`/tmp`, `~/` kopyaları, eski unit/dizin kalıntıları) siler; sudo gerektirenler kurulum betiğinin içinde temizlenir.
 
 - **Merkezi makine botu (✅ 2026-12-20):** `nodemonitor-hub` (Prometheus 9092 + Alertmanager 9096, bot `@node_nodeMonitor_bot`, token/chat `NODEMONITOR_TG_*` yerel `secrets.env`'de) 17 makinenin tamamı up; fikrimdir yığını yalnız `AgentStale` taşır; teqlif'e dokunulmadı. Kurulum paketleri silindi.
+- **Klasör düzeni (2026-12-20, kullanıcı kararı):** node'a özel her şey o node'un klasöründe (`nodeD/`, `nodeM/`, `nodeDE/`, `node2/`, `nodeMonitor/`); `scripts/` yalnız ortak araçlar. nodeD/nodeM betikleri taşındı, yollar ve belgeler güncellendi.
 
 ## Kalan işler (öncelik sırasıyla)
 1. (yapıldı) Ses UPDATE'i bloğa girdi.

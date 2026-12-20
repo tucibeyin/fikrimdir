@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nodeM_miner.sh — nodeM'de fkmd madencisi + İKİNCİ HALKA AÇIK SEED (0.0.0.0:7717, nodeDE kalıbı). nodeM'de root çalışır.
-# Kullanım: ssh nodeM 'sudo bash -s -- fkm1…(ödül adresi) /tmp/fkmd.new' < scripts/nodeM_miner.sh
+# Kullanım: ssh nodeM 'sudo bash -s -- fkm1…(ödül adresi) /tmp/fkmd.new' < nodeM/nodeM_miner.sh
 # CPU %200 (3 vCPU makinede 2 çekirdek, kullanıcı kararı), MemoryMax=600M. Halka açık tek port 7717/tcp (+22 ssh).
 set -euo pipefail
 ADDR=${1:?ödül adresi}; BIN=${2:?ikili yolu}

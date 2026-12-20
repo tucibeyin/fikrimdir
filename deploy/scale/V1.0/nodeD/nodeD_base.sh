@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nodeD_base.sh — nodeD temel ayarları: 2 GB swap, swappiness, LLMNR/mDNS kapatma, ufw (varsayılan reddet, yalnız 22/tcp)
-# Kullanım (yerelden): ssh nodeD 'sudo bash -s -- [--apply]' < scripts/nodeD_base.sh      Varsayılan DRY-RUN.
+# Kullanım (yerelden): ssh nodeD 'sudo bash -s -- [--apply]' < nodeD/nodeD_base.sh      Varsayılan DRY-RUN.
 # Sonra eklenecekler (ayrı adım): WG peer'i için 51820/udp ve servis portları.
 set -euo pipefail
 APPLY=0; [[ "${1:-}" == "--apply" ]] && APPLY=1

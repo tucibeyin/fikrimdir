@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nodeM_sshd.sh — nodeM ssh sertleştirmesi (root ve parola girişi KAPALI, yalnız anahtar). nodeM'de root çalışır:
-#   ssh nodeM 'sudo bash -s' < scripts/nodeM_sshd.sh
+#   ssh nodeM 'sudo bash -s' < nodeM/nodeM_sshd.sh
 # Sağlayıcının root/parola AÇAN dosyaları (00-deluxhost-root-password.conf, 50-cloud-init.conf) etkisizleştirilir, özgünleri
 # *.fikrimdir-orig olarak saklanır; ayar dosya sırasına güvenmez. UYARI: parola girişini DIŞARIDAN denemek crowdsec'i tetikler
 # (ssh-bf, 4 saat ban); test için tek deneme yeter, ban gerekirse `ssh -J nodeD nodeM` ile girip `cscli decisions delete --ip <ip>`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # nodeM_secure.sh — nodeM'i nodeDE kalıbına getirir: crowdsec (+nftables bouncer), WG spoke (yalnız nodeMonitor peer'i),
 # node_exporter (yalnız WG adresinde, yalnız nodeMonitor'e açık), WG üzerinden ÇIKIŞ kapalı (nodeMonitor → nodeM evet, nodeM → nodeMonitor hayır).
-# Kullanım (yerelden): ssh nodeM 'sudo bash -s -- --apply' < scripts/nodeM_secure.sh      Varsayılan DRY-RUN.
+# Kullanım (yerelden): ssh nodeM 'sudo bash -s -- --apply' < nodeM/nodeM_secure.sh      Varsayılan DRY-RUN.
 # Özel WG anahtarı yalnız nodeM'de üretilir (600), ekrana yazılmaz. nodeMonitor tarafı nodeMonitor_add_nodeM.sh ile (sudo parolalı: kullanıcı çalıştırır).
 set -euo pipefail
 APPLY=0; [[ "${1:-}" == "--apply" ]] && APPLY=1

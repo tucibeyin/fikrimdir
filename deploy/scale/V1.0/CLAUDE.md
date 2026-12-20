@@ -19,10 +19,13 @@ deploy/scale/V1.0/
 ├── cluster.yaml         ← topoloji (SSOT)
 ├── nodeDE/              ← systemd unit'leri, env/redis şablonları, zincir anlık görüntüsü ve tier-2 yedek scriptleri
 ├── node2/               ← offsite rest-server ve bakım unit'leri
+├── nodeD/               ← madenci node'u: ilk kurulum (firstboot, base, wg_init) ve `deploy_miner.sh`
+├── nodeM/               ← dış madenci/seed VPS'i: firstboot, secure, miner, sshd, promtail.yml ve nodeMonitor tarafı betikleri
+├── nodeMonitor/         ← ajan, `monitor/` (fikrimdir yığını), `hub/` (merkezi makine yığını) ve kurulum betikleri
 ├── (repo kökü) backend/ ← FastAPI (clean architecture, `01_architecture.md` §19; testler `pytest`, `ruff`)
 ├── (repo kökü) frontend/ ← statik web (nginx kökü)
 ├── (repo kökü) chain/   ← Go zincir kütüphanesi (spec §6; testler: `go test ./...`, nodeD'de çalıştırılır)
-├── scripts/             ← bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local, gen_secrets_local, push_secrets_local (hepsi varsayılan DRY-RUN)
+├── scripts/             ← ortak ve çok-node'lu betikler; bootstrap_*, wg_mesh_sync, sync_secrets, setup_node2_offsite, pull_secrets_local, gen_secrets_local, push_secrets_local (hepsi varsayılan DRY-RUN)
 └── fikrimdir-restart.sh, nginx-fikrimdir.conf
 ```
 
@@ -98,9 +101,11 @@ nodeDE, node102 ve node2 **paylaşımlıdır**. Başka projeler (nazar, vetaris,
 5. **node2 teqlif prod'udur.** Orada yalnızca `/project/2g/backups/fikrimdir-restic` ve onaylı fikrimdir servisi bulunur. teqlif, mail ve diğer yedek dizinlerine dokunulmaz. Yedek işleri `ionice -c3` / `Nice=19` ile çalışır.
 6. Yedek depolarında **silme yetkisi nodeDE'ye verilmez.** Prune ve check işleri depo node'unda yerelde çalışır.
 7. **nodeM paylaşımlı değildir** (yalnız fikrimdir; kullanıcının dış VPS'i). Yine de: nodeM→nodeMonitor yönü **yalnız Loki push (10.10.0.99:3100/tcp)** ile açıktır, geri kalanı kapalı kalır: nodeM'de `ufw deny out on wg0` ve **nodeMonitor'de** `10.10.0.110` için allow 3100 + deny (blanket kuraldan önce) silinmez/gevşetilmez, WG'de nodeM'e başka peer eklenmez; **nodeM'e dışarıdan parola/root ssh denemesi yapılmaz** (crowdsec 4 saat banlar; ban olursa `ssh -J nodeD nodeM` ve `cscli decisions delete --ip <ip>`); sshd sertleştirmesi (root ve parola ssh kapalı) bozulmaz; halka açık portlar yalnız 22 ve 7717.
-8. **nodeMonitor'de sudo parolalıdır:** orada yazma gerektiren her adım için script `~/` altına kopyalanır, **kullanıcı** `sudo bash` ile çalıştırır (ajan sudo parolasını bilmez ve atlatmaya çalışmaz). Örnek: `nodeMonitor/install.sh`, `scripts/nodeMonitor_add_nodeM.sh`.
+8. **nodeMonitor'de sudo parolalıdır:** orada yazma gerektiren her adım için script `~/` altına kopyalanır, **kullanıcı** `sudo bash` ile çalıştırır (ajan sudo parolasını bilmez ve atlatmaya çalışmaz). Örnek: `nodeMonitor/install.sh`, `nodeM/nodeMonitor_add_nodeM.sh`.
 9. **Proje başına ayrı izleme yığını:** nodeMonitor birden çok projeyi izler; projeler karıştırılmaz. fikrimdir'in `fikrimdir-prometheus`/`fikrimdir-alertmanager` yığını (`nodeMonitor/monitor/`, `install_monitor.sh`) yalnız `@fikrimdir_bot`'a yazar; teqlif yığınlarına (include, ortak alıcı, etiketle yönlendirme) dokunulmaz. Makine durumu ayrı merkezi `nodemonitor-hub` yığınındadır (`nodeMonitor/hub/`, `install_hub.sh`); proje yığınları yalnız proje alarmı taşır.
 10. **Temizlik zorunludur:** her kurulum/betik işi bitince kendi geçici dosyalarını siler (`/tmp` derlemeleri, `~/` altına konan betikler, kurulum paketi, eski/geri alınmış yapılandırma kalıntıları). Root gerektirenler ilgili kurulum betiğinin içinde temizlenir (idempotent). İş bitince kalıntı taraması yapılır; başkasının dosyasına dokunulmaz.
+
+11. **Node'a özel her şey o node'un klasöründedir** (`nodeDE/`, `nodeD/`, `nodeM/`, `node2/`, `nodeMonitor/`): betik, unit, yapılandırma. `scripts/` yalnız birden çok node'u ilgilendiren ortak araçları (`_common.sh`, `wg_mesh_sync`, secret araçları, `deploy_fkmd`) tutar.
 
 ---
 
@@ -108,7 +113,7 @@ nodeDE, node102 ve node2 **paylaşımlıdır**. Başka projeler (nazar, vetaris,
 
 Tüm `scripts/*.sh` **varsayılan olarak dry-run**'dır, `--apply` olmadan hiçbir şey değiştirmez. Önce dry-run çıktısı kullanıcıya gösterilir, onaydan sonra `--apply` çalıştırılır. Yeni script aynı kalıbı (`_common.sh`: `step`, `parse_apply`) kullanır.
 
-**nodeM scriptleri** (`scripts/`, nodeM'de root; `ssh nodeM 'sudo bash -s -- [--apply]' < script`): `nodeM_firstboot.sh` (hostname, `tucibeyin`+`2gai` şifresiz sudo, 3 GB swap, btop/curl, `/fikrimdir`, ufw; sshd sertleştirmesi ayrı adım), `nodeM_secure.sh` (WG spoke, ufw yön kuralı, node_exporter, crowdsec), `nodeM_miner.sh <fkm1…> <ikili>` (fkmd + halka açık seed). nodeMonitor tarafı: `scripts/nodeMonitor_add_nodeM.sh` (kullanıcı çalıştırır). Telegram izleyici: `nodeMonitor/` (`agent.py`, `fikrimdir-agent.service`, `install.sh`, `install_monitor.sh`, `monitor/`). Silme komutlarında değişken her zaman `${VAR:?}` ile korunur.
+**nodeM scriptleri** (`nodeM/`, nodeM'de root; `ssh nodeM 'sudo bash -s -- [--apply]' < script`): `nodeM_firstboot.sh` (hostname, `tucibeyin`+`2gai` şifresiz sudo, 3 GB swap, btop/curl, `/fikrimdir`, ufw; sshd sertleştirmesi ayrı adım), `nodeM_secure.sh` (WG spoke, ufw yön kuralı, node_exporter, crowdsec), `nodeM_miner.sh <fkm1…> <ikili>` (fkmd + halka açık seed). nodeMonitor tarafı: `nodeM/nodeMonitor_add_nodeM.sh` (kullanıcı çalıştırır). Telegram izleyici: `nodeMonitor/` (`agent.py`, `fikrimdir-agent.service`, `install.sh`, `install_monitor.sh`, `monitor/`). Silme komutlarında değişken her zaman `${VAR:?}` ile korunur.
 
 ---
 

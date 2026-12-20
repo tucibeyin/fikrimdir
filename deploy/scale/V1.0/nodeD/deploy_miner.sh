@@ -4,7 +4,7 @@
 # Ödül adresi başka bir cüzdana aittir; özel anahtar nodeD'de bulunmaz. nodeD port açmaz (yalnız giden bağlantı).
 # İkili nodeD'de derlenmiş ~/chain-dev/bin/fkmd (mainnet.go dolu sürüm). Seed'ler: WG üzerinden nodeDE ve node102.
 set -euo pipefail
-source "$(dirname "$0")/_common.sh"
+source "$(dirname "$0")/../scripts/_common.sh"
 parse_apply "$@"
 ARGV=(); for a in "$@"; do [[ "$a" == "--apply" ]] || ARGV+=("$a"); done; set -- "${ARGV[@]:-}"
 ADDR=${1:?ödül adresi (fkm1…) gerekli}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nodeD_wg_init.sh — nodeD'de WG arayüzünü kurar (spoke kalıbı: Address /32, MTU 1380, yalnız nodeMonitor peer'i)
-# Kullanım (yerelden): ssh nodeD 'sudo bash -s -- [--apply]' < scripts/nodeD_wg_init.sh      Varsayılan DRY-RUN.
+# Kullanım (yerelden): ssh nodeD 'sudo bash -s -- [--apply]' < nodeD/nodeD_wg_init.sh      Varsayılan DRY-RUN.
 # Özel anahtar yalnız nodeD'de üretilir (/etc/wireguard/wg0.conf, 600), ekrana yazılmaz. nodeDE/node102 peer'leri wg_mesh_sync.sh ile eklenir.
 # nodeMonitor tarafına nodeD'in peer'i ayrıca eklenmelidir (nodeMonitor'de sudo parolalıdır): 01_architecture.md §18.
 set -euo pipefail
