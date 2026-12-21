@@ -58,8 +58,10 @@ TEMPLATE = """<!DOCTYPE html>
 {header}
 <main class="doc">
 <article>
+<p class="sc-tools"><a href="{md_path}" rel="alternate" type="text/markdown">Markdown</a><a href="/llms.txt">LLM özeti</a><button type="button" data-copy-md="{md_path}">Markdown'ı kopyala</button></p>
 {body}
 </article>
+<script src="/assets/js/doc.js"></script>
 </main>
 {footer}
 </body>
@@ -224,7 +226,7 @@ def main() -> None:
                 {"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": SITE + "/"},
                 {"@type": "ListItem", "position": 2, "name": re.sub(r"<[^>]+>", "", html.unescape(title)), "item": url}]},
         }, ensure_ascii=False)
-        out = TEMPLATE.format(title=title, desc=desc, body=body, extra_head=extra_head, url=url, md_url=f"{SITE}/{md_name}", site=SITE, ld=ld, header="<!--sc:header--><!--/sc:header-->", footer="<!--sc:footer--><!--/sc:footer-->")
+        out = TEMPLATE.format(title=title, desc=desc, body=body, extra_head=extra_head, url=url, md_url=f"{SITE}/{md_name}", md_path=f"/{md_name}", site=SITE, ld=ld, header="<!--sc:header--><!--/sc:header-->", footer="<!--sc:footer--><!--/sc:footer-->")
         md_text = re.sub(r"\{\{chart:([a-z0-9-]+)\}\}", lambda m: f"> *{charts.REGISTRY[m.group(1)]()[1]}*", text_src)
         (ROOT / "frontend" / md_name).write_text(md_text, encoding="utf-8")
         (ROOT / "frontend" / dst).write_text(out, encoding="utf-8")
@@ -234,9 +236,16 @@ def main() -> None:
         "# fikrimdir: tüm belgeler (ham metin)\n" + "".join(full), encoding="utf-8")
     print("-> frontend/llms-full.txt")
 
+    llms = (ROOT / "frontend" / "llms.txt").read_text(encoding="utf-8")
+    (ROOT / "frontend" / "index.md").write_text(llms, encoding="utf-8")  # ana sayfanın Markdown sürümü = llms.txt özeti
+    (ROOT / "frontend" / "explorer.md").write_text(
+        "# fikrimdir zincir gezgini\n\nEtkileşimli gezgin (https://fikrimdir.com/explorer.html) tarayıcıda betikle çalışır: "
+        "bloklar, adresler, fikirler ve zincir sayaçları.\n\nBetiksiz, makinelerin okuyacağı canlı özet: "
+        "https://fikrimdir.com/zincir (HTML) ve https://fikrimdir.com/zincir.md (Markdown): yükseklik, son 10 blok, "
+        "fikir sayısı, Bitcoin çıpaları.\n\nBelgeler ve genel özet: https://fikrimdir.com/llms.txt\n", encoding="utf-8")
     shell = TEMPLATE.format(
         title="fikrimdir zinciri: canlı özet", desc="fikrimdir zincirinin canlı özeti: yükseklik, son bloklar, fikir sayısı ve Bitcoin çıpaları; betiksiz okunur.",
-        body="<!--sc:summary-->", extra_head="", url=f"{SITE}/zincir", md_url=f"{SITE}/zincir", site=SITE,
+        body="<!--sc:summary-->", extra_head="", url=f"{SITE}/zincir", md_url=f"{SITE}/zincir.md", md_path="/zincir.md", site=SITE,
         ld=json.dumps({"@context": "https://schema.org", "@type": "WebPage", "name": "fikrimdir zinciri: canlı özet", "url": f"{SITE}/zincir",
                        "inLanguage": "tr", "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": SITE}}, ensure_ascii=False),
         header="<!--sc:header--><!--/sc:header-->", footer="<!--sc:footer--><!--/sc:footer-->")
