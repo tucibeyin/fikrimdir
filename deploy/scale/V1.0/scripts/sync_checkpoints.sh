@@ -13,7 +13,7 @@ declare -A DEST=( [node102]=/etc/fikrimdir/checkpoints.txt [nodeM]=/fikrimdir/co
 SSH=(ssh -o ConnectTimeout=25 -o ServerAliveInterval=10)
 
 body="$("${SSH[@]}" "$SRC_NODE" "cat $SRC" 2>/dev/null)" || die "kaynak dosya okunamadı ($SRC_NODE:$SRC)"
-bad="$(printf '%s\n' "$body" | grep -vE '^(#.*|[0-9]+ [0-9a-f]{64}|)$' || true)"
+bad="$(printf '%s\n' "$body" | grep -vE '^(#.*|[0-9]+ [0-9a-f]{64})?$' || true)"
 [[ -z "$bad" ]] || die "kaynakta geçersiz satır var"
 n="$(printf '%s\n' "$body" | grep -cE '^[0-9]+ [0-9a-f]{64}$' || true)"
 log "kaynak: $n kontrol noktası"
