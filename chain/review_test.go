@@ -185,3 +185,29 @@ func TestStaleSideBranchesArePruned(t *testing.T) {
 		t.Fatal("ana zincir korunmalı")
 	}
 }
+
+// Yan dal gövdeleri bayt tavanını aşınca en az işli yaprak atılır; ana zincir ve bağımlılık bozulmaz, dal yeniden alınabilir.
+func TestSideBranchBodyCapEvictsLeaf(t *testing.T) {
+	a, _ := kaynakZincir(t, 6, 600)
+	_, fork := kaynakZincir(t, 3, 700)      // yan dal (daha az iş)
+	a.MaxSideBytes = fork[0].BodySize() + 1 // en çok bir yan gövde sığar
+	for _, b := range fork[:2] {
+		if err := a.AddBlock(b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !a.Has(fork[0].Header.ID()) || a.Has(fork[1].Header.ID()) {
+		t.Fatal("tavan aşılınca yaprak (fork[1]) atılmalı, ebeveyni (fork[0]) kalmalı")
+	}
+	if _, h := a.Tip(); h != 6 {
+		t.Fatalf("ana zincir etkilenmemeli: %d", h)
+	}
+	// atılan dal ağdan yeniden alınabilir: tavan açılınca aynı blok yeniden kabul edilir
+	a.MaxSideBytes = 96 << 20
+	if err := a.AddBlock(fork[1]); err != nil {
+		t.Fatalf("atılan yan dal yeniden kabul edilmeli: %v", err)
+	}
+	if !a.Has(fork[1].Header.ID()) {
+		t.Fatal("yan dal yeniden bilinmeli")
+	}
+}

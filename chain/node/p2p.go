@@ -237,6 +237,9 @@ func (p *peer) handle(f *frame) error {
 			p.mu.Unlock()
 		}
 		p.send("verack", nil)
+		if !n.cfg.LegacySync {
+			p.send("sendhdrs", nil) // headers-first desteğimiz: verack'tan hemen sonra (akış sıralı; eş verack'ı önce işler)
+		}
 	case "verack":
 		p.mu.Lock()
 		first := !p.ready
@@ -249,12 +252,19 @@ func (p *peer) handle(f *frame) error {
 			if a := p.getAddr(); a != "" && !p.inbound {
 				n.addrs.markTried(a) // el sıkışması tamamlandı: adres güvenilir kümeye taşınır
 			}
-			if !n.cfg.LegacySync {
-				p.send("sendhdrs", nil) // headers-first desteğimizi bildir; eş de bildirirse yeni akış kullanılır
-			}
 			p.send("getaddr", nil)
 			if h > n.Chain.Height() {
-				p.syncMore()
+				if n.cfg.LegacySync {
+					p.syncMore()
+				} else {
+					// eşin sendhdrs'i verack'ın hemen ardından gelir ve başlık eşitlemesini kendisi başlatır; gelmezse
+					// (eski/başlıksız eş) kısa bir bekleyişten sonra blok listesiyle eşitle (boşa getblocks yok)
+					time.AfterFunc(handshakeGrace, func() {
+						if h > n.Chain.Height() && n.ctx.Err() == nil {
+							p.syncMore()
+						}
+					})
+				}
 			}
 		}
 	case "ping":
@@ -328,6 +338,9 @@ func (p *peer) sendGetBlocks() {
 	}
 	p.send("getblocks", b)
 }
+
+// handshakeGrace, eşin sendhdrs bildirmesi için verack sonrası tanınan süredir.
+const handshakeGrace = 400 * time.Millisecond
 
 // invDirectMax, tek bir inv ile doğrudan getdata'ya çevrilen en çok blok sayısıdır (yeni blok duyurusu 1-2 kimliktir).
 const invDirectMax = 8

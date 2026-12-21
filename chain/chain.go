@@ -54,9 +54,13 @@ type Chain struct {
 	// sonra iki parçayı birleştirmek için operatör bunu kasıtlı olarak artırabilir (fkmd -maxreorg). Gövde ve geri alma
 	// günlüğü bu derinlik kadar bellekte tutulduğundan büyük değerler bellek harcar.
 	MaxReorg uint32
-	ckpt     map[uint32]Hash // kontrol noktaları (SetCheckpoints); nil: yok
-	ckMax    uint32
-	bestHdr  *cnode // en çok işli başlık (gövdesi eksik olabilir); eşitleme hedefi
+	// MaxSideBytes, en iyi zincir dışındaki dalların bellekteki gövdelerinin toplam üst sınırıdır (varsayılan 96 MiB). Aşınca
+	// en az işli yan dal ucu (yaprak) bütünüyle atılır; ağdan yeniden alınabilir. Böylece 16 MiB'lık yan dal blokları
+	// (her biri gerçek PoW ister) belleği şişiremez ve dallar arası bağımlılık (gövdesiz ebeveyn) bozulmaz.
+	MaxSideBytes int
+	ckpt         map[uint32]Hash // kontrol noktaları (SetCheckpoints); nil: yok
+	ckMax        uint32
+	bestHdr      *cnode // en çok işli başlık (gövdesi eksik olabilir); eşitleme hedefi
 }
 
 func New(p *Params) *Chain {
@@ -68,7 +72,7 @@ func New(p *Params) *Chain {
 	st.Magic = p.Magic
 	st.applyGenesis(p)
 	return &Chain{P: p, Now: time.Now, nodes: map[Hash]*cnode{gn.id: gn}, main: []*cnode{gn}, tip: gn,
-		state: st, Content: memContent{}, bestHdr: gn, MaxReorg: MaxReorgDepth}
+		state: st, Content: memContent{}, bestHdr: gn, MaxReorg: MaxReorgDepth, MaxSideBytes: 96 << 20}
 }
 
 func (c *Chain) Tip() (Hash, uint32) { c.mu.Lock(); defer c.mu.Unlock(); return c.tip.id, c.tip.height }
@@ -367,6 +371,50 @@ func (c *Chain) pruneStaleLocked() {
 	}
 }
 
+// enforceSideCapLocked, yan dal gövdelerinin bayt tavanını uygular: tavan aşılınca en az işli yan dal yaprağı (çocuğu
+// olmayan, ana zincir dışı düğüm) başlığıyla birlikte atılır; ebeveynler yaprak olunca sıradaki turda atılabilir.
+// Yaprak atmak güvenlidir: hiçbir düğüm ona bağlı değildir (gövdesiz ebeveyn kalmaz), ağdan yeniden alınabilir.
+func (c *Chain) enforceSideCapLocked() {
+	if c.MaxSideBytes <= 0 {
+		return
+	}
+	for {
+		var total int
+		hasChild := make(map[*cnode]bool, 8)
+		for _, n := range c.nodes {
+			hasChild[n.parent] = true
+			if !c.onMainLocked(n) && n.b != nil {
+				total += n.bodySize
+			}
+		}
+		if total <= c.MaxSideBytes {
+			return
+		}
+		var victim *cnode
+		for _, n := range c.nodes {
+			if c.onMainLocked(n) || hasChild[n] || n.b == nil {
+				continue
+			}
+			if victim == nil || n.work.Cmp(victim.work) < 0 || (n.work.Cmp(victim.work) == 0 && n.height < victim.height) {
+				victim = n
+			}
+		}
+		if victim == nil {
+			return
+		}
+		delete(c.nodes, victim.id)
+		victim.b, victim.undo = nil, nil
+		if c.bestHdr == victim {
+			c.bestHdr = c.tip
+			for _, n := range c.nodes {
+				if !branchInvalid(n) && n.work.Cmp(c.bestHdr.work) > 0 {
+					c.bestHdr = n
+				}
+			}
+		}
+	}
+}
+
 // newNodeLocked, doğrulanmış bir başlıktan zincir düğümü kurar (gövde olmadan).
 func (c *Chain) newNodeLocked(h *Header, id Hash, parent *cnode, base uint32) *cnode {
 	tg, _ := CompactToBig(h.Bits)
@@ -473,6 +521,9 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 		}
 	}
 	c.pruneStaleLocked()
+	if !c.onMainLocked(n) {
+		c.enforceSideCapLocked()
+	}
 	return nil
 }
 
