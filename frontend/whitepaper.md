@@ -385,7 +385,7 @@ Burada $A$ çıpa blok (1. blok); $t_p,\,h_p$ yeni bloğun ebeveyninin zamanı v
 
 Hesap tamsayı ve sabit noktadır ($2^x$'in kesri 3. derece polinomla, bağıl hata $<\%0{,}013$), tüm düğümlerde birebir aynı sonucu verir ve genesis hedefini aşamaz.
 
-{{chart:asert-step}}
+> *Şekil: ASERT hash gücü bir anda dörtte birine düşünce hedefi her blokta üstel olarak kolaylaştırır; blok süresi yaklaşık bir günde hedefe döner.*
 
 **Teorem 16a (program değişmezliği).** Blokların hepsi tam programdaysa ($t_p - t_a^{-} = 600\,(h_p - h_A + 1)$), hedef $A$'nınkine eşittir. Program $\tau_{1/2}$ kadar gerideyse hedef 2 kat kolay, $\tau_{1/2}$ kadar öndeyse yarı kolaydır.
 
@@ -439,9 +439,9 @@ $$\sum_{k=0}^{8} \frac{N S_0}{2^{k}} \;=\; N S_0\,\bigl(2 - 2^{-8}\bigr).$$
 
 $N S_0 = 210\,000 \cdot 47\,500 = 9\,975\,000\,000$ telif olduğundan bu $\approx 19{,}91$ milyardır. Sonraki her blok tam $T_{\text{kuyruk}}$ basar. Tam sayı kırpması ve yükseklik 0'ın (genesis) ödülünün basılmaması toplamı yalnızca azaltır. Oran: payda büyüdükçe küçülür. ∎
 
-{{chart:telif-reward}}
+> *Şekil: TELIF blok ödülü. Her 210.000 blokta (≈ 4 yıl) yarılanır, tabana (T) inince sonsuza kadar sabit kalır.*
 
-{{chart:telif-supply}}
+> *Şekil: TELIF toplam arzı. İlk 36 yılda ≈ 19,9 milyar blok ödülüyle çıkar; sonra arz doğrusal ve çok yavaş büyür, sabit bir tavan yoktur.*
 
 **Sonuç 4 (yayılım takvimi).** Yılda $\approx 52\,560$ blok varsayımıyla blok ödülüyle çıkan toplam miktar (milyar TELIF):
 
@@ -501,7 +501,7 @@ $$P(z,q) \;=\; 1 - \sum_{k=0}^{z} \frac{e^{-\lambda}\lambda^{k}}{k!}\Bigl(1 - \B
 | $0{,}40$ | $0{,}829$ | $0{,}664$ | $0{,}504$ | $0{,}306$ | $0{,}120$ |
 | $0{,}45$ | $0{,}920$ | $0{,}844$ | $0{,}766$ | $0{,}651$ | $0{,}490$ |
 
-{{chart:nakamoto}}
+> *Şekil: Nakamoto'nun hesabı (Teorem). Hash gücünün oranı q arttıkça güvenli olmak için gereken onay sayısı z hızla artar.*
 
 Başarı olasılığını $0{,}001$'in altına düşürmek için gereken onay sayısı: $q=0{,}10$ için $z=5$, $0{,}20$ için $11$, $0{,}30$ için $24$, $0{,}40$ için $89$. **Yorum:** önerdiğimiz 6 onay, saldırganın ağ gücü $\%10$'a kadar olduğunda güvenli sayılabilir; $\%30$'da yeterli değildir. Çoğunluğu ($q\ge 1/2$) elinde tutan bir saldırgan her zaman başarır; iş kanıtı bu durumda hiçbir güvence vermez.
 

@@ -5,6 +5,7 @@ Kullanım (repo kökünden):  python3 docs/build_site.py
 Gereksinim: `pip install markdown`. Çıktı git'e girer; sunucuda derleme yapılmaz.
 """
 import html
+from html.parser import HTMLParser
 import json
 import pathlib
 import re
@@ -36,6 +37,8 @@ TEMPLATE = """<!DOCTYPE html>
 <title>{title} — fikrimdir</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="Fuli">
 <link rel="alternate" type="text/markdown" href="{md_url}">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta property="og:type" content="article">
@@ -54,7 +57,9 @@ TEMPLATE = """<!DOCTYPE html>
 <body>
 {header}
 <main class="doc">
+<article>
 {body}
+</article>
 </main>
 {footer}
 </body>
@@ -127,6 +132,71 @@ def charts_in(body: str) -> str:
     return re.sub(r"<p>@@CHART:([a-z0-9-]+)@@</p>", sub, body)
 
 
+THM_START = re.compile(r"^<p><strong>(Teorem|Tanım|Sonuç|Önerme|Lemma)\b")
+
+
+class _Top(HTMLParser):
+    """Üst düzey HTML öğelerinin (başlangıç, bitiş, etiket, ilk 40 karakter) aralıklarını verir."""
+
+    def __init__(self, src: str):
+        super().__init__(convert_charrefs=False)
+        self.src, self.depth, self.spans, self._open = src, 0, [], None
+        self._lines = [0]
+        for ln in src.split("\n")[:-1]:
+            self._lines.append(self._lines[-1] + len(ln) + 1)
+
+    def _off(self) -> int:
+        line, col = self.getpos()
+        return self._lines[line - 1] + col
+
+    def handle_starttag(self, tag, attrs):
+        if self.depth == 0:
+            self._open = (self._off(), tag)
+        self.depth += 1
+
+    def handle_startendtag(self, tag, attrs):
+        if self.depth == 0:
+            a = self._off()
+            self.spans.append((a, a + len(self.get_starttag_text()), tag))
+
+    def handle_endtag(self, tag):
+        self.depth -= 1
+        if self.depth == 0 and self._open:
+            a, t = self._open
+            self.spans.append((a, self._off() + len(f"</{tag}>"), t))
+            self._open = None
+
+
+def wrap_theorems(body: str) -> str:
+    """Teorem/Tanım/Sonuç ifadelerini (ve ardından gelen formül/tablo/devam paragrafını) .thm kutusuna alır; ispat dışarıda kalır."""
+    pr = _Top(body)
+    pr.feed(body)
+    pr.close()
+    els = [(a, b, t, body[a:b]) for a, b, t in pr.spans]
+    out, i, last = [], 0, 0
+    while i < len(els):
+        a, b, t, h = els[i]
+        if t == "p" and THM_START.match(h):
+            j, prev_math, plain_run = i + 1, False, 0
+            while j < len(els):
+                _, _, t2, h2 = els[j]
+                if t2 == "div" and 'class="math"' in h2[:40]:
+                    prev_math, plain_run = True, 0
+                elif t2 == "table":
+                    prev_math, plain_run = False, 0
+                elif t2 == "p" and prev_math and not h2.startswith(("<p><em>", "<p><strong>")) and plain_run == 0:
+                    prev_math, plain_run = False, 1
+                else:
+                    break
+                j += 1
+            out.append(body[last:a] + '<div class="thm">' + body[a:els[j - 1][1]] + "</div>")
+            last = els[j - 1][1]
+            i = j
+        else:
+            i += 1
+    return "".join(out) + body[last:]
+
+
 def main() -> None:
     full: list[str] = []
     for src, dst, md_name, fallback, published in PAGES:
@@ -137,7 +207,7 @@ def main() -> None:
         text = re.sub(r"\{\{chart:([a-z0-9-]+)\}\}", r"@@CHART:\1@@", text)
         text, maths = protect(text)
         body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"])
-        body = charts_in(restore(body, maths, render_math(maths)))
+        body = wrap_theorems(charts_in(restore(body, maths, render_math(maths))))
         extra_head = '<link rel="stylesheet" href="assets/katex/katex.min.css">' if maths else ""
         if not m:  # belgede # başlığı yoksa sayfaya h1 ver ve düz metin başlık satırını at
             body = f"<h1>{html.escape(fallback)}</h1>\n" + re.sub(r"^<p>[^<]{1,40}</p>\n", "", body, count=1)
@@ -147,13 +217,19 @@ def main() -> None:
             "@context": "https://schema.org", "@type": "TechArticle", "headline": re.sub(r"<[^>]+>", "", html.unescape(title)),
             "inLanguage": "tr", "datePublished": published, "dateModified": published, "url": url,
             "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": SITE},
-            "image": f"{SITE}/og.png",
+            "image": f"{SITE}/og.png", "mainEntityOfPage": url,
+            "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": SITE},
+            "associatedMedia": {"@type": "MediaObject", "contentUrl": f"{SITE}/{md_name}", "encodingFormat": "text/markdown"},
+            "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": SITE + "/"},
+                {"@type": "ListItem", "position": 2, "name": re.sub(r"<[^>]+>", "", html.unescape(title)), "item": url}]},
         }, ensure_ascii=False)
         out = TEMPLATE.format(title=title, desc=desc, body=body, extra_head=extra_head, url=url, md_url=f"{SITE}/{md_name}", site=SITE, ld=ld, header="<!--sc:header--><!--/sc:header-->", footer="<!--sc:footer--><!--/sc:footer-->")
-        (ROOT / "frontend" / md_name).write_text(text_src, encoding="utf-8")
+        md_text = re.sub(r"\{\{chart:([a-z0-9-]+)\}\}", lambda m: f"> *{charts.REGISTRY[m.group(1)]()[1]}*", text_src)
+        (ROOT / "frontend" / md_name).write_text(md_text, encoding="utf-8")
         (ROOT / "frontend" / dst).write_text(out, encoding="utf-8")
         print(f"{src} -> frontend/{dst}")
-        full.append(f"\n\n<!-- {SITE}/{dst} -->\n\n{text_src}")
+        full.append(f"\n\n<!-- {SITE}/{dst} -->\n\n{md_text}")
     (ROOT / "frontend" / "llms-full.txt").write_text(
         "# fikrimdir: tüm belgeler (ham metin)\n" + "".join(full), encoding="utf-8")
     print("-> frontend/llms-full.txt")

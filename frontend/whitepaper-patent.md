@@ -55,7 +55,7 @@ $$R_P(h)\;=\;\max\!\Bigl(\Bigl\lfloor \dfrac{S_P}{2^{\lfloor h/N\rfloor}}\Bigr\r
 
 Her blokta madenciye iki ödül birden verilir: bir telif çıktısı ve bir patent çıktısı (coinbase iki çıktılıdır).
 
-{{chart:patent-reward}}
+> *Şekil: PATENT blok ödülü. Her 210.000 blokta (≈ 4 yıl) yarılanır, tabana (T) inince sonsuza kadar sabit kalır.*
 
 **Teorem 2 (birikimli ihraç).** $h\ge 9N$ için blok ödülüyle çıkan toplam
 
@@ -75,11 +75,11 @@ Net arzı küçülten **eşik**:
 
 $$f^{\ast}(h)\;=\;\dfrac{R_P(h)}{\beta}\ \Longrightarrow\ f^{\ast}\big|_{h<N}=4750,\qquad f^{\ast}\big|_{h\ge 9N}=10\ \ \text{buluş/blok}\ (\approx 1440\ \text{buluş/gün}).$$
 
-{{chart:patent-breakeven}}
+> *Şekil: net arzı küçülten (deflasyonist) eşik. Bir blokta f*(h)'den çok buluş yazılırsa o blokta yakım ihracı aşar. Kuyruk döneminde eşik yalnızca 10 buluş/blok'tur.*
 
 Kuyruk döneminde yıllık net değişim $\Delta S_P/\text{yıl}=52\,560\,\bigl(T_P-\beta f\bigr)$'dir. Dünya patent başvuru hızı ($\approx 9\,300$ buluş/gün, yaklaşık $64{,}6$ buluş/blok) alınırsa arz yılda $\approx 2{,}9$ milyon azalır; bu, $\approx 2{,}1$ milyar arzın $\%\,0{,}14$'üdür: **hafif deflasyon**. Yani yoğun kullanımda patent arzı küçülür, düşük kullanımda yavaşça büyür.
 
-{{chart:patent-net}}
+> *Şekil: PATENT'in kuyruk dönemindeki net arz değişimi. Günde 1.440'tan fazla buluş yazılırsa yakım ihracı aşar ve arz küçülür (dünya patent başvuru hızında yılda ≈ 2,9 milyon, arzın ≈ %0,14'ü).*
 
 **Sonuç 1.** Arzın sabit bir üst sınırı yoktur: blok ödülü $T_P>0$ sonsuza kadar basılır. Yoğun kullanımda ($f>f^{\ast}$) net arz küçülür ama sıfırın altına inemez, çünkü yakım yalnızca eldeki PATENT'ten yapılabilir (yakılacak bakiyesi olmayan kimse buluş harcını ödeyemez). Düşük kullanımda ($f<f^{\ast}$) arz yavaşça büyür.
 
@@ -103,7 +103,7 @@ Buluş türü bir fikir $h_0$ yüksekliğinde yazıldıysa, **süre işareti** y
 
 $$\rho(h)\;=\;\max\bigl(0,\ h_0+L-h\bigr)\ \text{blok}.$$
 
-{{chart:term-clock}}
+> *Şekil: buluş kaydının süre işareti. 20 yıl (1.051.200 blok) dolunca kayıt gezginde 'süresi doldu' görünür; bu yasal koruma süresi değil, yalnız bir işarettir.*
 
 Bu bir **işarettir**: konsensüs kaydı silmez ya da devretmeyi engellemez; gezgin yalnızca "süre işareti doldu" gösterir. **Yasal patent koruma süresi değildir.**
 

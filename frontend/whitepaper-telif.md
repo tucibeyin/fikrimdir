@@ -45,7 +45,7 @@ $$R(h)\;=\;\max\!\Bigl(\Bigl\lfloor \dfrac{S_0}{2^{\lfloor h/N\rfloor}}\Bigr\rfl
 
 $S_0/2^{8}=185{,}5>T>S_0/2^{9}=92{,}8$ olduğundan taban, **9. yarılanma döneminden** ($h\ge 9N\approx 36$ yıl) itibaren devrededir.
 
-{{chart:telif-reward}}
+> *Şekil: TELIF blok ödülü. Her 210.000 blokta (≈ 4 yıl) yarılanır, tabana (T) inince sonsuza kadar sabit kalır.*
 
 **Teorem 2 (birikimli ihraç).** $h\ge 9N$ için blok ödülüyle çıkan toplam
 
@@ -57,7 +57,7 @@ $$E(h)\;=\;\underbrace{N S_0\sum_{k=0}^{8}2^{-k}}_{N S_0\,(2-2^{-8})\ \approx\ 1
 
 $$\lim_{h\to\infty}\dfrac{S(h)}{T\,h}=1,\qquad \dfrac{dS}{dh}=T\ \ (h\ge 9N).$$
 
-{{chart:telif-supply}}
+> *Şekil: TELIF toplam arzı. İlk 36 yılda ≈ 19,9 milyar blok ödülüyle çıkar; sonra arz doğrusal ve çok yavaş büyür, sabit bir tavan yoktur.*
 
 ### 3.1 Enflasyon
 
@@ -67,7 +67,7 @@ $$\iota_y(t)\;=\;\dfrac{\dot S}{S}\;=\;\dfrac{T\,b_y}{S_{36}+T\,b_y\,(t-t_{36})}
 
 Yıl 36'da $\iota_y\approx 5{,}256\cdot10^{6}/2{,}096\cdot10^{10}\approx\%\,0{,}025$; yani arz sınırsız olsa da enflasyon hiperbolik biçimde sıfıra gider.
 
-{{chart:telif-inflation}}
+> *Şekil: TELIF'in yıllık enflasyonu. Yarılanmalarla hızla düşer; kuyruk ödülü döneminde her yıl %0,03'ten başlayıp sıfıra yaklaşır.*
 
 ### 3.2 Kurucu payının oranı
 
@@ -121,7 +121,7 @@ $$\mathbb{E}\bigl[L_{n+1}-L_n\mid L_n\bigr]\;=\;\Delta\bigl(2^{-(L_n-L^\ast)/\ta
 
 Bu birinci mertebeden bir **fark denklemidir**; kararlı geri besleme katsayısı $\lambda=1-\Delta\ln2/\tau_{1/2}\approx 0{,}97$, zaman sabiti $\approx 35$ blok ($\approx 6$ saat). Hash gücü $k$ kat düşerse program $\tau_{1/2}\log_2 k$ kadar geriye gidene dek blok yavaşlar: $k=10$ için $\approx 13$ saat.
 
-{{chart:asert-step}}
+> *Şekil: ASERT hash gücü bir anda dörtte birine düşünce hedefi her blokta üstel olarak kolaylaştırır; blok süresi yaklaşık bir günde hedefe döner.*
 
 Yarım ömür bir uzlaşmadır: uzun seçilirse zaman damgası kaldıracı ve gürültü azalır ama küçük bir ağın madenci kaybından toparlanması yavaşlar.
 
@@ -135,7 +135,7 @@ Dürüst ağın $z$ blok bulması sırasında saldırganın ilerlemesi $\lambda=
 
 $$P(z,q)\;=\;1-\sum_{k=0}^{z}\dfrac{\lambda^{k}e^{-\lambda}}{k!}\Bigl(1-\bigl(\tfrac{q}{p}\bigr)^{z-k}\Bigr).$$
 
-{{chart:nakamoto}}
+> *Şekil: Nakamoto'nun hesabı (Teorem). Hash gücünün oranı q arttıkça güvenli olmak için gereken onay sayısı z hızla artar.*
 
 $q=0{,}1$ için $z=6$ onayda olasılık $\approx 2{,}4\cdot10^{-4}$ (Nakamoto'nun tablosuyla örtüşür). Büyük tutarlarda 100'ün üstünde onay beklemek gerekir. Ağ küçük olduğu sürece (az madenci) bu olasılık **iyimser** bir tahmindir: bir madencinin çoğunluğu alması gerçekçi bir risktir. Bu yüzden zincir, her 36 blokta bir durumunu **Bitcoin'e çıpalar** (OpenTimestamps) ve yeniden düzenleme derinliği varsayılan olarak 144 blokla sınırlıdır.
 
