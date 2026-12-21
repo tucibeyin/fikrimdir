@@ -293,9 +293,24 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	if MerkleRoot(b.Leaves()) != h.MerkleRoot {
 		return errors.New("merkle kökü uyuşmuyor")
 	}
-	// 2) pahalı: Argon2id PoW
-	if !trusted && !h.MeetsTarget() {
-		return errors.New("PoW hedefi sağlamıyor")
+	// 2) pahalı: Argon2id PoW (≈50 ms, 16 MiB). Kilit bırakılarak yapılır: başlık seli RPC'yi ve diğer eşleri
+	// kilitlemesin, ilk açılış senkronu paralel yürüsün. Dönüşte aynı blok başka yoldan eklenmiş mi diye yeniden bakılır.
+	if !trusted {
+		c.mu.Unlock()
+		ok := h.MeetsTarget()
+		c.mu.Lock()
+		if !ok {
+			return errors.New("PoW hedefi sağlamıyor")
+		}
+		if n, dup := c.nodes[id]; dup {
+			if n.invalid {
+				return ErrInvalidBody
+			}
+			return nil
+		}
+		if parent.invalid {
+			return ErrInvalidBody
+		}
 	}
 	tg, _ := CompactToBig(h.Bits)
 	n := &cnode{h: *h, b: b, id: id, parent: parent, height: h.Height, bodySize: size, base: base,

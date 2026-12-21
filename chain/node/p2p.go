@@ -362,6 +362,9 @@ func (p *peer) onInv(b []byte) error {
 		}
 		want = append(want, id)
 	}
+	if kind == invBlock {
+		want = p.n.inflight.claim(want, time.Now()) // aynı bloğu başka eşten zaten istedik mi?
+	}
 	if len(want) == 0 {
 		return nil
 	}
@@ -405,6 +408,7 @@ func (p *peer) onGetData(b []byte) error {
 func (p *peer) onBlock(b *chain.Block) error {
 	n := p.n
 	id := b.Header.ID()
+	n.inflight.release(id)
 	err := n.AcceptBlock(b)
 	switch {
 	case err == nil:

@@ -2,6 +2,8 @@ package node
 
 import (
 	"context"
+	crand "crypto/rand"
+	"encoding/binary"
 	"errors"
 	"log"
 	"math/rand"
@@ -55,6 +57,7 @@ type Node struct {
 	cancel      context.CancelFunc
 	wg          sync.WaitGroup
 	tipCh       chan struct{}
+	inflight    *inflightSet // getdata ile istenmiş, gelmemiş bloklar
 }
 
 func New(cfg Config) (*Node, error) {
@@ -85,7 +88,7 @@ func New(cfg Config) (*Node, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	n := &Node{P: cfg.Params, Chain: ch, Store: st, cfg: cfg, logf: cfg.Logf, nonce: randNonce(),
 		peers: map[*peer]struct{}{}, addrs: map[string]time.Time{}, banned: map[string]time.Time{},
-		orphans: map[chain.Hash]*chain.Block{}, ctx: ctx, cancel: cancel, tipCh: make(chan struct{}, 1)}
+		orphans: map[chain.Hash]*chain.Block{}, ctx: ctx, cancel: cancel, tipCh: make(chan struct{}, 1), inflight: newInflightSet()}
 	n.Pool = NewMempool(ch)
 	ch.OnTip = func(fork uint32, blocks []*chain.Block) {
 		if err := st.SaveMain(fork, blocks); err != nil {
@@ -472,6 +475,11 @@ func (n *Node) mineParallel(cand *chain.Block, stop func() bool) bool {
 	if n.cfg.Workers > 0 {
 		w = n.cfg.Workers
 	}
+	// Her aday blok için rastgele başlangıç: zaman damgası MTP+1'e sıkışıp başlık aynı kalırsa, 30 sn'lik döngü
+	// her seferinde aynı nonce'ları baştan denemesin.
+	var rb [8]byte
+	_, _ = crand.Read(rb[:])
+	base := binary.BigEndian.Uint64(rb[:])
 	var found atomic.Bool
 	var wg sync.WaitGroup
 	var win chain.Header
@@ -481,7 +489,7 @@ func (n *Node) mineParallel(cand *chain.Block, stop func() bool) bool {
 		go func(i int) {
 			defer wg.Done()
 			h := cand.Header
-			if chain.MineHeaderStride(&h, uint64(i), uint64(w), func() bool { return found.Load() || stop() }) {
+			if chain.MineHeaderStride(&h, base+uint64(i), uint64(w), func() bool { return found.Load() || stop() }) {
 				once.Do(func() { win = h; found.Store(true) })
 			}
 		}(i)

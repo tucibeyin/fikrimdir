@@ -2,6 +2,7 @@ package node
 
 import (
 	"errors"
+	"math/bits"
 	"sort"
 	"sync"
 
@@ -11,6 +12,10 @@ import (
 const (
 	poolMaxTxs   = 5000
 	poolMaxBytes = 128 << 20
+	// Ücretsiz (yalnız hashcash ile giren) işlemler havuzun en çok onda birini tutabilir: ücretli işlem hiçbir zaman
+	// ücretsiz seliyle dışarıda kalmaz.
+	poolMaxFreeTxs   = poolMaxTxs / 10
+	poolMaxFreeBytes = poolMaxBytes / 10
 )
 
 // ErrPoolFull ve ErrPoolConflict, eşin kusuru olmayan (yerel durum) ret nedenleridir: eş cezalandırılmaz.
@@ -25,6 +30,17 @@ type poolEntry struct {
 	size int
 }
 
+// free, işlemin ücretsiz (hashcash ile giren) sayılıp sayılmadığıdır.
+func (e *poolEntry) free() bool { return e.fee < chain.MinFee(e.size) }
+
+// rateLess, a'nın bayt başına ücretinin b'ninkinden küçük olup olmadığını tam sayıyla (128 bit çarpım) söyler:
+// a.fee/a.size < b.fee/b.size  ⇔  a.fee*b.size < b.fee*a.size. Kayan noktanın uint64'te yuvarlama hatası yoktur.
+func rateLess(a, b *poolEntry) bool {
+	ah, al := bits.Mul64(a.fee, uint64(b.size))
+	bh, bl := bits.Mul64(b.fee, uint64(a.size))
+	return ah < bh || (ah == bh && al < bl)
+}
+
 // Mempool, onaylanmamış işlemlerin hafif havuzudur. İlk gelen kazanır: aynı çıktıyı harcayan ikinci işlem reddedilir.
 // Sınırlama: onaylanmamış bir çıktıyı harcayan işlem, o çıktı bloğa girene kadar kabul edilmez.
 type Mempool struct {
@@ -34,6 +50,8 @@ type Mempool struct {
 	txs   map[chain.Hash]*poolEntry
 	spent map[chain.Outpoint]chain.Hash
 	bytes int
+	// ücretsiz işlemlerin sayısı ve bayt toplamı (kota için)
+	freeTxs, freeBytes int
 }
 
 func NewMempool(ch *chain.Chain) *Mempool {
@@ -70,20 +88,12 @@ func (m *Mempool) Txs() []*chain.Tx {
 	return out
 }
 
-func (m *Mempool) full(size int) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return len(m.txs) >= poolMaxTxs || m.bytes+size > poolMaxBytes
-}
-
-// Add, işlemi doğrular ve ekler. (false, nil) zaten var demektir.
+// Add, işlemi doğrular ve ekler. (false, nil) zaten var demektir. Havuz doluysa bayt başına ücreti en düşük işlem,
+// yenisi daha yüksek ücretliyse tahliye edilir; ücretsiz işlemler ayrı ve küçük bir kotayla sınırlıdır.
 func (m *Mempool) Add(t *chain.Tx) (bool, error) {
 	id := t.ID()
 	if m.Has(id) {
 		return false, nil
-	}
-	if m.full(t.Size()) { // pahalı doğrulamadan (imza, hashcash) önce ucuz ret
-		return false, ErrPoolFull
 	}
 	fee, err := m.ch.CheckTx(t) // ağır kısım kilitsiz
 	if err != nil {
@@ -99,20 +109,45 @@ func (m *Mempool) Add(t *chain.Tx) (bool, error) {
 			return false, ErrPoolConflict
 		}
 	}
-	sz := t.Size()
-	if len(m.txs) >= poolMaxTxs || m.bytes+sz > poolMaxBytes {
-		return false, ErrPoolFull
+	e := &poolEntry{t, fee, t.Size()}
+	if e.free() && (m.freeTxs >= poolMaxFreeTxs || m.freeBytes+e.size > poolMaxFreeBytes) {
+		return false, ErrPoolFull // ücretsiz kota doldu; ücretli işlemler etkilenmez
 	}
-	m.txs[id] = &poolEntry{t, fee, sz}
+	for len(m.txs) >= poolMaxTxs || m.bytes+e.size > poolMaxBytes {
+		worst := m.worstLocked()
+		if worst == nil || !rateLess(worst, e) {
+			return false, ErrPoolFull // yeni işlem havuzdakilerin en zayıfından daha iyi değil
+		}
+		m.dropLocked(worst.tx.ID())
+	}
+	m.txs[id] = e
 	m.order = append(m.order, id)
 	for _, in := range t.Inputs {
 		m.spent[in.Prev] = id
 	}
-	m.bytes += sz
+	m.bytes += e.size
+	if e.free() {
+		m.freeTxs++
+		m.freeBytes += e.size
+	}
 	return true, nil
 }
 
-func (m *Mempool) drop(id chain.Hash) {
+// worstLocked, bayt başına ücreti en düşük işlemi verir (eşitlikte en yeni; mu tutulurken çağrılır).
+func (m *Mempool) worstLocked() *poolEntry {
+	var worst *poolEntry
+	for i := len(m.order) - 1; i >= 0; i-- { // yeniden eskiye: eşitlikte yeni olan seçilir
+		e := m.txs[m.order[i]]
+		if worst == nil || rateLess(e, worst) {
+			worst = e
+		}
+	}
+	return worst
+}
+
+func (m *Mempool) drop(id chain.Hash) { m.dropLocked(id) }
+
+func (m *Mempool) dropLocked(id chain.Hash) {
 	e, ok := m.txs[id]
 	if !ok {
 		return
@@ -124,6 +159,10 @@ func (m *Mempool) drop(id chain.Hash) {
 		}
 	}
 	m.bytes -= e.size
+	if e.free() {
+		m.freeTxs--
+		m.freeBytes -= e.size
+	}
 	for i, x := range m.order {
 		if x == id {
 			m.order = append(m.order[:i], m.order[i+1:]...)
@@ -152,7 +191,7 @@ func (m *Mempool) ByFee() []*chain.Tx {
 	}
 	m.mu.Unlock()
 	sort.SliceStable(es, func(i, j int) bool {
-		return float64(es[i].fee)/float64(es[i].size) > float64(es[j].fee)/float64(es[j].size)
+		return rateLess(es[j], es[i])
 	})
 	out := make([]*chain.Tx, len(es))
 	for i, e := range es {
