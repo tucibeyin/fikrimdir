@@ -1,15 +1,70 @@
-// Belge sayfalarında "Markdown'ı kopyala" düğmesi: aynı sayfanın .md sürümünü panoya alır (LLM'e yapıştırmak için).
+// Belge sayfaları: (1) "Markdown'ı kopyala" düğmesi, (2) sayfalar arası geçişte yalnızca içerik alanını değiştir
+// (ortak üst/alt bilgi yerinde kalır). Betik yoksa her adres kendi başına tam bir HTML sayfasıdır (botlar, LLM'ler).
 (function () {
     'use strict';
-    document.querySelectorAll('[data-copy-md]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var label = btn.textContent;
-            fetch(btn.getAttribute('data-copy-md'), { credentials: 'omit' })
-                .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); })
-                .then(function (t) { return navigator.clipboard.writeText(t); })
-                .then(function () { btn.textContent = 'Kopyalandı'; })
-                .catch(function () { btn.textContent = 'Kopyalanamadı'; })
-                .then(function () { setTimeout(function () { btn.textContent = label; }, 2000); });
+
+    // Bu adresler aynı şablonu ve CSS'i paylaşır; ana sayfa, gezgin ve cüzdan kendi tasarımıyla tam yüklenir.
+    var DOC_PATHS = ['/whitepaper.html', '/whitepaper-telif.html', '/whitepaper-patent.html', '/kurucu-fikir.html', '/zincir'];
+
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest && ev.target.closest('[data-copy-md]');
+        if (!btn) { return; }
+        var label = btn.textContent;
+        fetch(btn.getAttribute('data-copy-md'), { credentials: 'omit' })
+            .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); })
+            .then(function (t) { return navigator.clipboard.writeText(t); })
+            .then(function () { btn.textContent = 'Kopyalandı'; })
+            .catch(function () { btn.textContent = 'Kopyalanamadı'; })
+            .then(function () { setTimeout(function () { btn.textContent = label; }, 2000); });
+    });
+
+    if (!window.fetch || !window.DOMParser || !window.history || !history.pushState) { return; }
+
+    function isDoc(u) { return u.origin === location.origin && DOC_PATHS.indexOf(u.pathname) !== -1; }
+
+    function swap(html) {
+        var next = new DOMParser().parseFromString(html, 'text/html');
+        var nm = next.querySelector('main.doc'), cm = document.querySelector('main.doc');
+        if (!nm || !cm) { return false; }
+        next.querySelectorAll('head link[rel="stylesheet"]').forEach(function (l) {
+            var href = l.getAttribute('href');
+            if (!document.querySelector('head link[rel="stylesheet"][href="' + href + '"]')) { document.head.appendChild(l.cloneNode(true)); }
         });
+        cm.innerHTML = nm.innerHTML;
+        document.title = next.title;
+        ['link[rel="canonical"]', 'link[rel="alternate"][type="text/markdown"]', 'meta[name="description"]'].forEach(function (sel) {
+            var a = document.head.querySelector(sel), b = next.head.querySelector(sel);
+            if (a && b) { a.setAttribute(a.hasAttribute('content') ? 'content' : 'href', b.getAttribute(b.hasAttribute('content') ? 'content' : 'href')); }
+        });
+        var fa = document.querySelector('.sc-footer a[rel="alternate"]'), fb = next.querySelector('.sc-footer a[rel="alternate"]');
+        if (fa && fb) { fa.setAttribute('href', fb.getAttribute('href')); }
+        return true;
+    }
+
+    function go(url, push) {
+        fetch(url, { credentials: 'omit', headers: { Accept: 'text/html' } })
+            .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); })
+            .then(function (html) {
+                if (!swap(html)) { throw new Error('kabuk'); }
+                if (push) { history.pushState({ doc: 1 }, '', url); }
+                var u = new URL(url, location.href), el = u.hash && document.getElementById(decodeURIComponent(u.hash.slice(1)));
+                if (el) { el.scrollIntoView(); } else { window.scrollTo(0, 0); }
+            })
+            .catch(function () { location.href = url; });
+    }
+
+    document.addEventListener('click', function (ev) {
+        if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
+        var a = ev.target.closest && ev.target.closest('a[href]');
+        if (!a || a.target || a.hasAttribute('download')) { return; }
+        var u = new URL(a.href, location.href);
+        if (!isDoc(u) || (u.pathname === location.pathname && u.hash)) { return; }
+        if (!isDoc(new URL(location.href))) { return; }
+        ev.preventDefault();
+        go(u.pathname + u.search + u.hash, true);
+    });
+
+    window.addEventListener('popstate', function () {
+        if (isDoc(new URL(location.href))) { go(location.pathname + location.search + location.hash, false); }
     });
 })();
