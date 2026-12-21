@@ -20,6 +20,8 @@ const (
 	protoVersion   = 1
 	maxPayload     = chain.MaxBlockBody + 1024
 	maxInv         = 500
+	maxHeaders     = 500 // tek 'headers' yanıtındaki başlık sayısı (500×92 B ≈ 46 KB)
+	syncWindow     = 16  // aynı anda yolda tutulan gövde sayısı (headers-first eşitleme)
 	maxAddrs       = 100
 	maxInbound     = 64
 	maxOutbound    = 8
@@ -92,7 +94,8 @@ type peer struct {
 	ready    bool
 	budget   float64
 	lastFill time.Time
-	tail     chain.Hash // son istenen blok toplu işinin son kimliği
+	tail     chain.Hash // son istenen blok toplu işinin son kimliği (eski getblocks akışı)
+	hdrs     bool       // eş headers-first (getheaders/headers) destekliyor
 	lastGB   time.Time
 }
 
@@ -245,9 +248,12 @@ func (p *peer) handle(f *frame) error {
 			if a := p.getAddr(); a != "" && !p.inbound {
 				n.addrs.markTried(a) // el sıkışması tamamlandı: adres güvenilir kümeye taşınır
 			}
+			if !n.cfg.LegacySync {
+				p.send("sendhdrs", nil) // headers-first desteğimizi bildir; eş de bildirirse yeni akış kullanılır
+			}
 			p.send("getaddr", nil)
 			if h > n.Chain.Height() {
-				p.sendGetBlocks()
+				p.syncMore()
 			}
 		}
 	case "ping":
@@ -268,6 +274,20 @@ func (p *peer) handle(f *frame) error {
 		return p.onGetData(f.payload)
 	case "getblocks":
 		return p.onGetBlocks(f.payload)
+	case "sendhdrs":
+		if n.cfg.LegacySync {
+			return errors.New("bilinmeyen komut") // eski sürüm gibi davran
+		}
+		p.mu.Lock()
+		p.hdrs = true
+		p.mu.Unlock()
+		if p.getHeight() > n.Chain.Height() {
+			p.syncMore()
+		}
+	case "getheaders":
+		return p.onGetHeaders(f.payload)
+	case "headers":
+		return p.onHeaders(f.payload)
 	case "tx":
 		t, err := chain.UnmarshalTx(f.payload)
 		if err != nil {
@@ -306,6 +326,97 @@ func (p *peer) sendGetBlocks() {
 		b = append(b, h[:]...)
 	}
 	p.send("getblocks", b)
+}
+
+func (p *peer) getHeight() uint32 { p.mu.Lock(); defer p.mu.Unlock(); return p.height }
+
+// syncMore, eşten eksik zinciri istemenin ilk adımıdır: headers-first eşte başlıkları, eski eşte bloklar listesini ister.
+func (p *peer) syncMore() {
+	p.mu.Lock()
+	hd := p.hdrs
+	p.mu.Unlock()
+	if hd {
+		p.sendGetHeaders()
+		return
+	}
+	p.sendGetBlocks()
+}
+
+func (p *peer) sendGetHeaders() {
+	p.mu.Lock()
+	if time.Since(p.lastGB) < time.Second {
+		p.mu.Unlock()
+		return
+	}
+	p.lastGB = time.Now()
+	p.mu.Unlock()
+	loc := p.n.Chain.HeaderLocator()
+	b := make([]byte, 0, len(loc)*32)
+	for _, h := range loc {
+		b = append(b, h[:]...)
+	}
+	p.send("getheaders", b)
+}
+
+func (p *peer) onGetHeaders(b []byte) error {
+	loc, err := parseHashes(b)
+	if err != nil || len(loc) > 64 {
+		p.misbehave(50)
+		return errors.New("locator bozuk")
+	}
+	var out []byte
+	for _, h := range p.n.Chain.HeadersAfter(loc, maxHeaders) {
+		out = append(out, h.Marshal()...)
+	}
+	p.send("headers", out)
+	return nil
+}
+
+// onHeaders, gelen başlıkları doğrulayıp kaydeder; ardından gövde penceresini doldurur ve gerekirse daha fazla başlık ister.
+func (p *peer) onHeaders(b []byte) error {
+	if len(b)%chain.HeaderSize != 0 || len(b)/chain.HeaderSize > maxHeaders {
+		p.misbehave(50)
+		return errors.New("headers bozuk")
+	}
+	count := len(b) / chain.HeaderSize
+	p.n.hdrBatches.Add(1)
+	for i := 0; i < count; i++ {
+		h, err := chain.UnmarshalHeader(b[i*chain.HeaderSize : (i+1)*chain.HeaderSize])
+		if err != nil {
+			p.misbehave(50)
+			return err
+		}
+		if _, err := p.n.Chain.AddHeader(h); err != nil {
+			switch {
+			case benignReject(err):
+				return err
+			case errors.Is(err, chain.ErrOrphan):
+				p.misbehave(20) // locator'a göre bağlanması gereken başlık bağlanmıyor
+			default:
+				p.misbehave(100) // kurallara ya da PoW'a uymayan başlık
+			}
+			return err
+		}
+	}
+	p.continueSync(count == maxHeaders)
+	return nil
+}
+
+// continueSync, en iyi başlık zincirinin eksik gövdelerini (pencere kadar, başka eşten istenmemiş olanları) ister.
+// moreHeaders: gelen başlık yanıtı doluydu, eşte daha fazlası olabilir. Eksik gövde yoksa ve eş ilerideyse başlık sorulur.
+func (p *peer) continueSync(moreHeaders bool) {
+	n := p.n
+	want := n.inflight.claim(n.Chain.MissingBodies(syncWindow), time.Now())
+	if len(want) > 0 {
+		out := []byte{invBlock}
+		for _, id := range want {
+			out = append(out, id[:]...)
+		}
+		p.send("getdata", out)
+	}
+	if moreHeaders || (len(want) == 0 && len(n.Chain.MissingBodies(1)) == 0 && p.getHeight() > n.Chain.Height()) {
+		p.sendGetHeaders()
+	}
 }
 
 func parseHashes(b []byte) ([]chain.Hash, error) {
@@ -416,11 +527,13 @@ func (p *peer) onBlock(b *chain.Block) error {
 	switch {
 	case err == nil:
 		n.relay(invBlock, id, p)
-		// toplu eşitleme: parti bittiğinde, eş hâlâ ilerideyse devam et
+		// eşitleme: headers-first eşte pencereyi doldur; eski eşte toplu işin sonunda devam et
 		p.mu.Lock()
-		h, last := p.height, p.tail == id
+		h, last, hd := p.height, p.tail == id, p.hdrs
 		p.mu.Unlock()
-		if last && h > n.Chain.Height() {
+		if hd {
+			p.continueSync(false)
+		} else if last && h > n.Chain.Height() {
 			p.sendGetBlocks()
 		}
 	case errors.Is(err, chain.ErrOrphan):
@@ -432,7 +545,7 @@ func (p *peer) onBlock(b *chain.Block) error {
 			return nil
 		}
 		n.addOrphan(b)
-		p.sendGetBlocks()
+		p.syncMore()
 	case errors.Is(err, chain.ErrDeepReorg):
 		p.close()
 	case benignReject(err):

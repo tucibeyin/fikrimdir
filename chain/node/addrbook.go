@@ -25,14 +25,15 @@ const (
 // tried'a ancak gerçekten bağlanıp el sıkışırsa girer. Her iki küme de diske yazılır (peers.json), yeniden
 // başlayınca düğüm yalnız tohum adreslerine bağımlı kalmaz.
 type addrBook struct {
-	mu    sync.Mutex
-	path  string
-	tried map[string]time.Time
-	fresh map[string]time.Time
+	mu     sync.Mutex
+	path   string
+	tried  map[string]time.Time
+	fresh  map[string]time.Time
+	banned map[string]time.Time // IP -> yasak bitişi (yeniden başlatmada korunur)
 }
 
 func newAddrBook(path string) *addrBook {
-	return &addrBook{path: path, tried: map[string]time.Time{}, fresh: map[string]time.Time{}}
+	return &addrBook{path: path, tried: map[string]time.Time{}, fresh: map[string]time.Time{}, banned: map[string]time.Time{}}
 }
 
 // exempt, özel/loopback adreslerdir (WireGuard ağı gibi kendi altyapımız): /16 kotasına tabi değildir.
@@ -136,8 +137,28 @@ func (a *addrBook) size() (tried, fresh int) {
 }
 
 type addrFile struct {
-	Tried []string `json:"tried"`
-	Fresh []string `json:"fresh"`
+	Tried  []string         `json:"tried"`
+	Fresh  []string         `json:"fresh"`
+	Banned map[string]int64 `json:"banned,omitempty"` // IP -> yasak bitişi (unix)
+}
+
+// ban, IP'yi d süreyle yasaklar.
+func (a *addrBook) ban(ip string, d time.Duration) {
+	a.mu.Lock()
+	a.banned[ip] = time.Now().Add(d)
+	a.mu.Unlock()
+}
+
+// isBanned, IP'nin yasaklı olup olmadığını söyler (süresi dolan yasak kaldırılır).
+func (a *addrBook) isBanned(ip string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	t, ok := a.banned[ip]
+	if ok && time.Now().After(t) {
+		delete(a.banned, ip)
+		return false
+	}
+	return ok
 }
 
 // save, adresleri atomik yazar (geçici dosya + rename).
@@ -152,6 +173,13 @@ func (a *addrBook) save() error {
 	}
 	for x := range a.fresh {
 		f.Fresh = append(f.Fresh, x)
+	}
+	now := time.Now()
+	f.Banned = map[string]int64{}
+	for ip, until := range a.banned {
+		if until.After(now) {
+			f.Banned[ip] = until.Unix()
+		}
 	}
 	a.mu.Unlock()
 	raw, err := json.Marshal(f)
@@ -180,6 +208,13 @@ func (a *addrBook) load() {
 		return
 	}
 	now := time.Now()
+	a.mu.Lock()
+	for ip, until := range f.Banned {
+		if t := time.Unix(until, 0); t.After(now) {
+			a.banned[ip] = t
+		}
+	}
+	a.mu.Unlock()
 	for _, x := range f.Tried {
 		if _, _, err := net.SplitHostPort(x); err == nil && len(a.tried) < maxTriedAddrs {
 			a.tried[x] = now

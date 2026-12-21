@@ -17,9 +17,6 @@ var (
 	ErrTimeTooNew  = errors.New("zaman çok ileride") // yerel saate bağlı: gönderen kusurlu olmayabilir
 )
 
-// keepBodies: bu kadar bloktan derindeki gövdeler bellekten atılır (Loader varsa). Hafiflik için.
-const keepBodies = MaxReorgDepth + 16
-
 type cnode struct {
 	h        Header
 	b        *Block // derin bloklarda nil olabilir (Loader ile yeniden yüklenir)
@@ -29,6 +26,7 @@ type cnode struct {
 	work     *big.Int // kümülatif iş
 	bodySize int
 	invalid  bool
+	hdrOnly  bool   // yalnız başlık biliniyor (headers-first); gövde henüz gelmedi
 	base     uint32 // durma kolaylaştırması UYGULANMAMIŞ taban hedef (v1 bloklarda = h.Bits)
 	anchor   *cnode // ASERT çıpası (yükseklik HardenHeight−1); çıpadan önceki bloklarda nil
 
@@ -50,6 +48,11 @@ type Chain struct {
 	main  []*cnode // yüksekliğe göre en iyi zincir
 	tip   *cnode
 	state *State
+	// MaxReorg, kabul edilen en derin reorg'dur (node politikası, varsayılan MaxReorgDepth). Uzun bir ağ bölünmesinden
+	// sonra iki parçayı birleştirmek için operatör bunu kasıtlı olarak artırabilir (fkmd -maxreorg). Gövde ve geri alma
+	// günlüğü bu derinlik kadar bellekte tutulduğundan büyük değerler bellek harcar.
+	MaxReorg uint32
+	bestHdr  *cnode // en çok işli başlık (gövdesi eksik olabilir); eşitleme hedefi
 }
 
 func New(p *Params) *Chain {
@@ -58,9 +61,10 @@ func New(p *Params) *Chain {
 	st := NewState()
 	st.NoUpdateFrom = p.UpdateOffHeight
 	st.HardenFrom = p.HardenHeight
+	st.Magic = p.Magic
 	st.applyGenesis(p)
 	return &Chain{P: p, Now: time.Now, nodes: map[Hash]*cnode{gn.id: gn}, main: []*cnode{gn}, tip: gn,
-		state: st, Content: memContent{}}
+		state: st, Content: memContent{}, bestHdr: gn, MaxReorg: MaxReorgDepth}
 }
 
 func (c *Chain) Tip() (Hash, uint32) { c.mu.Lock(); defer c.mu.Unlock(); return c.tip.id, c.tip.height }
@@ -95,11 +99,12 @@ func (c *Chain) Fikir(id Hash) (Owned, bool) {
 func (c *Chain) FikirCount() int { c.mu.Lock(); defer c.mu.Unlock(); return c.state.FikirCount() }
 func (c *Chain) UTXOCount() int  { c.mu.Lock(); defer c.mu.Unlock(); return c.state.UTXOCount() }
 
+// Has, bloğun GÖVDESİYLE birlikte bilinip bilinmediğini söyler (yalnız başlığı bilinen blok için false).
 func (c *Chain) Has(id Hash) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	_, ok := c.nodes[id]
-	return ok
+	n, ok := c.nodes[id]
+	return ok && !n.hdrOnly
 }
 
 // BlockAt, en iyi zincirdeki blok.
@@ -265,16 +270,52 @@ func (c *Chain) AddBlock(b *Block) error { return c.addBlock(b, false) }
 // diğer tüm kurallar uygulanır.
 func (c *Chain) AddBlockTrusted(b *Block) error { return c.addBlock(b, true) }
 
+// checkHeaderLocked, başlığın ebeveyne göre ucuz kurallarını (sürüm, yükseklik, MTP, zaman, time-warp, hedef) denetler
+// ve taban hedefi (base) verir. PoW burada DEĞİLDİR (pahalı; çağıran kilit dışında yapar). mu tutulurken çağrılır.
+func (c *Chain) checkHeaderLocked(h *Header, parent *cnode, trusted bool) (base uint32, err error) {
+	if h.Version != 1 || h.Height != parent.height+1 {
+		return 0, errors.New("sürüm veya yükseklik geçersiz")
+	}
+	if h.Time <= c.mtp(parent) {
+		return 0, errors.New("zaman, son 11 blok medyanından büyük olmalı")
+	}
+	if !trusted && h.Time > uint64(c.Now().Unix())+MaxFutureSeconds {
+		return 0, ErrTimeTooNew
+	}
+	if !c.P.hardened(h.Height) && h.Height%RetargetInterval == 0 && h.Time+BlockTargetSeconds < parent.h.Time {
+		return 0, errors.New("pencere sınırında zaman geri alınamaz (time-warp koruması)")
+	}
+	want, base := c.requiredBits(parent, h.Height, h.Time)
+	if h.Bits != want {
+		return 0, fmt.Errorf("bits beklenen değil: %08x != %08x", h.Bits, want)
+	}
+	return base, nil
+}
+
+// newNodeLocked, doğrulanmış bir başlıktan zincir düğümü kurar (gövde olmadan).
+func (c *Chain) newNodeLocked(h *Header, id Hash, parent *cnode, base uint32) *cnode {
+	tg, _ := CompactToBig(h.Bits)
+	n := &cnode{h: *h, id: id, parent: parent, height: h.Height, base: base,
+		work: new(big.Int).Add(parent.work, Work(tg)), anchor: parent.anchor, hdrOnly: true}
+	if c.P.HardenHeight != 0 && h.Height == c.P.HardenHeight-1 {
+		n.anchor = n // ASERT çıpası: çatalın hemen önündeki blok
+	}
+	return n
+}
+
 func (c *Chain) addBlock(b *Block, trusted bool) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	h := &b.Header
 	id := h.ID()
-	if n, ok := c.nodes[id]; ok {
+	n, exists := c.nodes[id]
+	if exists {
 		if n.invalid {
 			return ErrInvalidBody
 		}
-		return nil
+		if !n.hdrOnly {
+			return nil
+		}
 	}
 	parent, ok := c.nodes[h.PrevID]
 	if !ok {
@@ -283,22 +324,19 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	if parent.invalid {
 		return ErrInvalidBody
 	}
-	// 1) ucuz kontroller (PoW'dan ÖNCE: başlık seliyle DoS'u pahalılaştırır)
-	if h.Version != 1 || h.Height != parent.height+1 {
-		return errors.New("sürüm veya yükseklik geçersiz")
+	if parent.hdrOnly {
+		return ErrOrphan // gövde, ebeveynin gövdesinden önce işlenemez (yetim tamponu ebeveyn gelince yeniden dener)
 	}
-	if h.Time <= c.mtp(parent) {
-		return errors.New("zaman, son 11 blok medyanından büyük olmalı")
-	}
-	if !trusted && h.Time > uint64(c.Now().Unix())+MaxFutureSeconds {
-		return ErrTimeTooNew
-	}
-	if !c.P.hardened(h.Height) && h.Height%RetargetInterval == 0 && h.Time+BlockTargetSeconds < parent.h.Time {
-		return errors.New("pencere sınırında zaman geri alınamaz (time-warp koruması)")
-	}
-	want, base := c.requiredBits(parent, h.Height, h.Time)
-	if h.Bits != want {
-		return fmt.Errorf("bits beklenen değil: %08x != %08x", h.Bits, want)
+	// 1) ucuz kontroller (PoW'dan ÖNCE: başlık seliyle DoS'u pahalılaştırır). Başlığı zaten tanıyorsak (headers-first)
+	// başlık kuralları ve PoW daha önce denetlendi; yalnız gövde kontrol edilir.
+	var base uint32
+	if exists {
+		base = n.base
+	} else {
+		var err error
+		if base, err = c.checkHeaderLocked(h, parent, trusted); err != nil {
+			return err
+		}
 	}
 	if len(b.Txs) == 0 || b.Txs[0].Kind != KindCoinbase {
 		return errors.New("blokun ilk işlemi COINBASE olmalı")
@@ -317,34 +355,36 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	}
 	// 2) pahalı: Argon2id PoW (≈50 ms, 16 MiB). Kilit bırakılarak yapılır: başlık seli RPC'yi ve diğer eşleri
 	// kilitlemesin, ilk açılış senkronu paralel yürüsün. Dönüşte aynı blok başka yoldan eklenmiş mi diye yeniden bakılır.
-	if !trusted {
+	if !exists && !trusted {
 		c.mu.Unlock()
 		ok := meetsTargetLimited(h)
 		c.mu.Lock()
 		if !ok {
 			return errors.New("PoW hedefi sağlamıyor")
 		}
-		if n, dup := c.nodes[id]; dup {
-			if n.invalid {
+		if n2, dup := c.nodes[id]; dup {
+			if n2.invalid {
 				return ErrInvalidBody
 			}
-			return nil
+			if !n2.hdrOnly {
+				return nil
+			}
+			n, exists = n2, true // bu arada başlık olarak eklenmiş: gövdeyi ona bağla
 		}
 		if parent.invalid {
 			return ErrInvalidBody
 		}
 	}
-	tg, _ := CompactToBig(h.Bits)
-	n := &cnode{h: *h, b: b, id: id, parent: parent, height: h.Height, bodySize: size, base: base,
-		work: new(big.Int).Add(parent.work, Work(tg)), anchor: parent.anchor}
-	if c.P.HardenHeight != 0 && h.Height == c.P.HardenHeight-1 {
-		n.anchor = n // ASERT çıpası: çatalın hemen önündeki blok
+	if !exists {
+		n = c.newNodeLocked(h, id, parent, base)
+		c.nodes[id] = n
+		c.noteHeaderLocked(n)
 	}
-	c.nodes[id] = n
+	n.b, n.bodySize, n.hdrOnly = b, size, false
 	if n.work.Cmp(c.tip.work) > 0 {
 		if err := c.switchTo(n); err != nil {
 			if errors.Is(err, ErrStorage) { // yerel disk hatası: blok kusursuz olabilir, sonra yeniden denenebilsin
-				delete(c.nodes, id)
+				n.b, n.bodySize, n.hdrOnly = nil, 0, true
 			}
 			return err
 		}
@@ -418,7 +458,7 @@ func (c *Chain) switchTo(n *cnode) error {
 		a, t = a.parent, t.parent
 	}
 	fork := a
-	if depth := c.tip.height - fork.height; depth > MaxReorgDepth {
+	if depth := c.tip.height - fork.height; depth > c.MaxReorg {
 		return ErrDeepReorg
 	}
 	for _, o := range old { // eski dalı geri al (uçtan ata'ya)
@@ -463,12 +503,14 @@ func (c *Chain) switchTo(n *cnode) error {
 		c.main = append(c.main, path[i])
 	}
 	// bellek sınırı: derin blokların geri alma günlüğünü ve (Loader varsa) gövdesini bırak
-	for i := len(c.main) - 1 - (MaxReorgDepth + 1); i >= 0 && i >= len(c.main)-1-(MaxReorgDepth+1)-len(path)-1; i-- {
+	undoKeep := int(c.MaxReorg) + 1
+	for i := len(c.main) - 1 - undoKeep; i >= 0 && i >= len(c.main)-1-undoKeep-len(path)-1; i-- {
 		d := c.main[i]
 		d.undo = nil
 	}
 	if c.Loader != nil {
-		for i := len(c.main) - 1 - keepBodies; i >= 0 && i >= len(c.main)-1-keepBodies-len(path)-1; i-- {
+		bodyKeep := int(c.MaxReorg) + 16 // bu kadar bloktan derindeki gövdeler bellekten atılır (hafiflik)
+		for i := len(c.main) - 1 - bodyKeep; i >= 0 && i >= len(c.main)-1-bodyKeep-len(path)-1; i-- {
 			c.main[i].b = nil
 		}
 	}

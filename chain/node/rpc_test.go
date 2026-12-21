@@ -90,7 +90,7 @@ func TestRPCContentAndMedia(t *testing.T) {
 	tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{{Owner: owner, Rec: rec}}}
 	tx.Sigs = make([][64]byte, 1)
 	tx.Mine()
-	tx.SignInput(0, priv)
+	tx.SignInput(0, priv, chain.TestnetMagic)
 	if err := m.SubmitTx(tx); err != nil {
 		t.Fatal(err)
 	}

@@ -346,26 +346,26 @@ func (t *Tx) Mine() {
 	}
 }
 
-func (t *Tx) sigMessage(i int) []byte {
+func (t *Tx) sigMessage(i int, magic [4]byte) []byte {
 	id := t.ID()
-	m := H(TagSig, Network[:], id[:], be64(nil, t.Nonce), be16(nil, uint16(i)))
+	m := H(TagSig, magic[:], id[:], be64(nil, t.Nonce), be16(nil, uint16(i)))
 	return m[:]
 }
 
 // SignInput, i. imzayı (girdi veya serbest mint için 0) verilen anahtarla atar.
-func (t *Tx) SignInput(i int, priv ed25519.PrivateKey) {
+func (t *Tx) SignInput(i int, priv ed25519.PrivateKey, magic [4]byte) {
 	for len(t.Sigs) < t.wantSigs() {
 		t.Sigs = append(t.Sigs, [64]byte{})
 	}
-	copy(t.Sigs[i][:], ed25519.Sign(priv, t.sigMessage(i)))
+	copy(t.Sigs[i][:], ed25519.Sign(priv, t.sigMessage(i, magic)))
 }
 
 // VerifyInput, i. imzayı verilen açık anahtarla doğrular.
-func (t *Tx) VerifyInput(i int, pub [32]byte) bool {
+func (t *Tx) VerifyInput(i int, pub [32]byte, magic [4]byte) bool {
 	if i >= len(t.Sigs) {
 		return false
 	}
-	return ed25519.Verify(ed25519.PublicKey(pub[:]), t.sigMessage(i), t.Sigs[i][:])
+	return ed25519.Verify(ed25519.PublicKey(pub[:]), t.sigMessage(i, magic), t.Sigs[i][:])
 }
 
 // Leaf = H(0x00 || txid || nonce || imzalar)

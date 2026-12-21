@@ -43,6 +43,19 @@ func OpenStore(path string) (*Store, error) {
 
 func (s *Store) Close() error { return s.db.Close() }
 
+// ResetContent, içerik kovasını boşaltır. İçerik kovası TÜREVDİR: her blok uygulanırken kayıtlardaki içerikten yeniden
+// yazılır (chain.applyBlock). Bu yüzden açılışta sıfırlanıp zincirin tekrar oynatılmasıyla birebir yeniden kurulur;
+// çökme anında main ile content arasındaki sapma ve yetim dallardan kalan artıklar kendiliğinden temizlenir.
+func (s *Store) ResetContent() error {
+	return s.db.Update(func(tx *bolt.Tx) error {
+		if err := tx.DeleteBucket(bContent); err != nil {
+			return err
+		}
+		_, err := tx.CreateBucket(bContent)
+		return err
+	})
+}
+
 // Snapshot, veritabanının tutarlı bir kopyasını w'ya yazar (bbolt okuma işlemi; yazmayı engellemez, düğümü durdurmaz).
 func (s *Store) Snapshot(w io.Writer) error {
 	return s.db.View(func(tx *bolt.Tx) error { _, err := tx.WriteTo(w); return err })

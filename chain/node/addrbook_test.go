@@ -3,6 +3,7 @@ package node
 import (
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestAddrBookPrefixQuotaAndExemption(t *testing.T) {
@@ -64,5 +65,23 @@ func TestAddrBookTriedPrefixQuota(t *testing.T) {
 	a.markTried("198.51.100.1:7717") // başka alt ağ etkilenmez
 	if tr, _ := a.size(); tr != maxPerPrefix+1 {
 		t.Fatalf("başka /16 kotadan etkilenmemeli: %d", tr)
+	}
+}
+
+func TestAddrBookBanPersistsAndExpires(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "peers.json")
+	a := newAddrBook(path)
+	a.ban("203.0.113.9", time.Hour)
+	a.ban("203.0.113.10", -time.Second) // süresi dolmuş: yazılmaz
+	if !a.isBanned("203.0.113.9") || a.isBanned("203.0.113.10") {
+		t.Fatal("yasak durumu yanlış")
+	}
+	if err := a.save(); err != nil {
+		t.Fatal(err)
+	}
+	b := newAddrBook(path)
+	b.load()
+	if !b.isBanned("203.0.113.9") || b.isBanned("203.0.113.10") {
+		t.Fatal("yasak yeniden başlatmada korunmalı, süresi dolan korunmamalı")
 	}
 }

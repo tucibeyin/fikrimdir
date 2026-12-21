@@ -47,7 +47,7 @@ func recPrivate(t *testing.T, owner [32]byte, text string) priv {
 func freeMint(owner ed25519.PrivateKey, rec Record) *Tx {
 	t := &Tx{Kind: KindNormal, Outputs: []Output{{Owner: pubOf(owner), Rec: rec}}}
 	t.Mine()
-	t.SignInput(0, owner)
+	t.SignInput(0, owner, TestnetMagic)
 	return t
 }
 
@@ -73,7 +73,7 @@ func spend(t *testing.T, ins []Owned, keys []ed25519.PrivateKey, outs []Output, 
 	tx.Outputs[len(tx.Outputs)-1].Value = in - out - fee
 	tx.Invalidate()
 	for i := range ins {
-		tx.SignInput(i, keys[i])
+		tx.SignInput(i, keys[i], TestnetMagic)
 	}
 	return tx
 }
@@ -116,23 +116,20 @@ func TestTxRoundTripAndWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	// ağ kimliği imzaya bağlı: testnet imzası başka ağda geçmez
-	old := Network
-	Network = [4]byte{'F', 'K', 'M', 'D'}
-	if tx.VerifyInput(0, pubOf(A)) {
+	if tx.VerifyInput(0, pubOf(A), [4]byte{'F', 'K', 'M', 'D'}) {
 		t.Fatal("başka ağda imza geçmemeli")
 	}
-	Network = old
 	// içeriği bozulmuş işlem: ID değişir, imza geçmez
 	bad, _ := UnmarshalTx(raw)
 	bad.Outputs[0].Rec.Payload[len(bad.Outputs[0].Rec.Payload)-1] ^= 1
 	bad.Invalidate()
-	if bad.VerifyInput(0, pubOf(A)) {
+	if bad.VerifyInput(0, pubOf(A), TestnetMagic) {
 		t.Fatal("bozuk gövde imzası geçmemeli")
 	}
 	// hashcash'siz girdisiz işlem reddedilir
 	nw := &Tx{Kind: KindNormal, Outputs: []Output{{Owner: pubOf(A), Rec: recPublic("x", "")}}}
 	nw.Nonce = 1 // çok düşük olasılıkla geçerli
-	nw.SignInput(0, A)
+	nw.SignInput(0, A, TestnetMagic)
 	if !nw.HasWork() {
 		if _, _, err := NewState().ApplyTx(nw); err == nil {
 			t.Fatal("hashcash'siz serbest mint kabul edildi")
@@ -265,7 +262,7 @@ func TestFreeMintCannotBeReplayed(t *testing.T) {
 	tr := &Tx{Kind: KindNormal, Inputs: []Input{{fikir.Out}}, Outputs: []Output{{Owner: pubOf(B), Rec: Record{Kind: RecKeep, FikirID: iid}}}}
 	tr.Sigs = make([][64]byte, 1)
 	tr.Mine()
-	tr.SignInput(0, A)
+	tr.SignInput(0, A, TestnetMagic)
 	if _, _, err := st.ApplyTx(tr); err != nil {
 		t.Fatal(err)
 	}
@@ -342,7 +339,7 @@ func TestRevealAndConservationRules(t *testing.T) {
 	fikir, _ = st.Fikir(iid)
 	free := &Tx{Kind: KindNormal, Inputs: []Input{{fikir.Out}}, Outputs: []Output{{Owner: pubOf(A), Rec: Record{Kind: RecKeep, FikirID: iid}}}}
 	free.Sigs = make([][64]byte, 1)
-	free.SignInput(0, A)
+	free.SignInput(0, A, TestnetMagic)
 	if !free.HasWork() {
 		if _, _, err := st.ApplyTx(free); err == nil {
 			t.Fatal("ücretsiz hashcash'siz işlem kabul edildi")
@@ -655,7 +652,7 @@ func TestChainMineReorgAndInvalidBody(t *testing.T) {
 			Outputs: []Output{{Owner: pubOf(to), Rec: Record{Kind: RecKeep, FikirID: id}}}}
 		tx.Sigs = make([][64]byte, 1)
 		tx.Mine()
-		tx.SignInput(0, A)
+		tx.SignInput(0, A, TestnetMagic)
 		return tx
 	}
 	e1, e2 := pay(keyOf(31)), pay(keyOf(32))

@@ -117,8 +117,9 @@ const (
 	TagGen     = "FKM-GEN-1"
 )
 
-// Network, imza alan ayrımına katılan ağ kimliğidir (replay koruması: testnet imzası mainnet'te geçmez).
-var Network = [4]byte{'F', 'K', 'M', 'T'}
+// TestnetMagic, test ağının kimliğidir (varsayılan). İmza alan ayrımına katılan ağ kimliği (replay koruması:
+// testnet imzası mainnet'te geçmez) artık küresel değil, State.Magic ve cüzdanın ağ kimliği olarak açıkça taşınır.
+var TestnetMagic = [4]byte{'F', 'K', 'M', 'T'}
 
 // TxBits, işlem boyutuna göre gereken hashcash bitidir (ücret ≥ MinFee ise hashcash gerekmez).
 func TxBits(size int) int {

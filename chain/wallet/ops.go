@@ -17,11 +17,12 @@ const KeyCount = 20 // taranan türetilmiş anahtar sayısı
 type Wallet struct {
 	privs []ed25519.PrivateKey
 	C     *Client
-	Fee   uint64 // sonraki işlemlere konan madenci ücreti (HAYAL tanesi); 0 = hashcash ile ücretsiz
+	Magic [4]byte // imza alan ayrımındaki ağ kimliği (Open anındaki UseMainnet ayarı)
+	Fee   uint64  // sonraki işlemlere konan madenci ücreti (HAYAL tanesi); 0 = hashcash ile ücretsiz
 }
 
 func Open(mnemonic string, c *Client) *Wallet {
-	w := &Wallet{C: c}
+	w := &Wallet{C: c, Magic: net}
 	for i := uint32(0); i < KeyCount; i++ {
 		w.privs = append(w.privs, DeriveKey(mnemonic, i))
 	}
@@ -196,7 +197,7 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 		tx.Mine()
 	}
 	for i, c := range ins {
-		tx.SignInput(i, w.privs[c.Key])
+		tx.SignInput(i, w.privs[c.Key], w.Magic)
 	}
 	return tx, nil
 }
@@ -272,7 +273,7 @@ func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []b
 		tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{out}}
 		tx.Sigs = make([][64]byte, 1)
 		tx.Mine()
-		tx.SignInput(0, w.privs[key])
+		tx.SignInput(0, w.privs[key], w.Magic)
 		return tx, nil
 	}
 	ins, err := w.selectCoins(w.Fee + 1)

@@ -17,7 +17,7 @@ func mint(text string) *chain.Tx {
 	rec := chain.Record{Kind: chain.RecNew, Mode: chain.ModePublic, ContentHash: chain.SHA256(c), ContentLen: uint32(len(c)), Payload: c}
 	t := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{{Owner: pub, Rec: rec}}}
 	t.Mine()
-	t.SignInput(0, priv)
+	t.SignInput(0, priv, chain.TestnetMagic)
 	return t
 }
 
@@ -87,7 +87,68 @@ func TestThreeNodesSyncPropagateRestart(t *testing.T) {
 	if b2.Chain.FikirCount() != 1 {
 		t.Fatal("durum diskten yeniden kurulamadı")
 	}
+	if _, ok := b2.Store.Get(chain.ContentKey(id, 0)); !ok {
+		t.Fatal("içerik kovası yeniden oynatmayla kurulmalıydı")
+	}
 	for _, n := range []*Node{a, b2, c} {
 		n.Stop()
+	}
+}
+
+func mkCfg(t *testing.T, cfg Config) *Node {
+	t.Helper()
+	cfg.Params, cfg.Logf, cfg.NoDiscover = chain.TestParams(), t.Logf, true
+	if cfg.DataDir == "" {
+		cfg.DataDir = t.TempDir()
+	}
+	n, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := n.Start(); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// Headers-first: geç katılan düğüm geçmişi başlık + gövde akışıyla eşitler (hdrBatches > 0).
+func TestHeadersFirstSyncBetweenNewNodes(t *testing.T) {
+	a := mkCfg(t, Config{Listen: "127.0.0.1:0", Mine: true, MinerPub: [32]byte{9}})
+	waitFor(t, "A 8 blok üretti", func() bool { return a.Chain.Height() >= 8 })
+	c := mkCfg(t, Config{Seeds: []string{a.ListenAddr()}})
+	waitFor(t, "C eşitlendi", func() bool { return c.Chain.Height() >= 8 })
+	if c.hdrBatches.Load() == 0 {
+		t.Fatal("yeni düğümler arasında headers-first kullanılmalıydı")
+	}
+	a.Stop()
+	c.Stop()
+}
+
+// Uyumluluk: eski sürüm (headers-first yok) bir eşten de eşitlenebilir; yeni düğüm getblocks akışına döner.
+func TestSyncFromLegacyPeer(t *testing.T) {
+	a := mkCfg(t, Config{Listen: "127.0.0.1:0", Mine: true, MinerPub: [32]byte{9}, LegacySync: true})
+	waitFor(t, "A 8 blok üretti", func() bool { return a.Chain.Height() >= 8 })
+	c := mkCfg(t, Config{Seeds: []string{a.ListenAddr()}})
+	waitFor(t, "C eski eşten eşitlendi", func() bool { return c.Chain.Height() >= 8 })
+	if c.hdrBatches.Load() != 0 {
+		t.Fatal("eski eşle headers-first kullanılmamalıydı")
+	}
+	a.Stop()
+	c.Stop()
+}
+
+// İçerik kovası türevdir: açılışta sıfırlanır, sahipsiz (zincirde olmayan) kayıt kalmaz.
+func TestStaleContentIsDroppedOnRestart(t *testing.T) {
+	dir := t.TempDir()
+	a := mkCfg(t, Config{DataDir: dir})
+	stale := chain.Hash{0xde, 0xad}
+	if err := a.Store.Put(stale, []byte("yetim içerik")); err != nil {
+		t.Fatal(err)
+	}
+	a.Stop()
+	b := mkCfg(t, Config{DataDir: dir})
+	defer b.Stop()
+	if _, ok := b.Store.Get(stale); ok {
+		t.Fatal("zincirde olmayan içerik yeniden başlatmada temizlenmeliydi")
 	}
 }

@@ -62,11 +62,11 @@ func TestSealUnseal(t *testing.T) {
 }
 
 func TestUseMainnetSetsNetwork(t *testing.T) {
-	old := chain.Network
-	defer func() { chain.Network = old }()
+	old := net
+	defer func() { net = old }()
 	UseMainnet()
-	if chain.Network != [4]byte{'F', 'K', 'M', 'D'} {
-		t.Fatalf("ağ kimliği %q", chain.Network)
+	if Network() != [4]byte{'F', 'K', 'M', 'D'} {
+		t.Fatalf("ağ kimliği %q", Network())
 	}
 }
 

@@ -82,6 +82,10 @@ func (o *overlayContent) Commit() error {
 	if o.live {
 		return nil
 	}
+	if len(o.puts) == 0 && len(o.dels) == 0 { // içeriksiz blok: kalıcı depoya (fsync) hiç dokunma
+		o.puts, o.dels, o.live = nil, nil, true
+		return nil
+	}
 	if b, ok := o.base.(BatchContentStore); ok {
 		dels := make([]Hash, 0, len(o.dels))
 		for id := range o.dels {
@@ -152,11 +156,13 @@ type State struct {
 	NoUpdateFrom uint32
 	// HardenFrom, sertleştirme kurallarının (sahip anahtarı denetimi) başladığı ilk yüksekliktir (0: hiç).
 	HardenFrom uint32
+	// Magic, imza alan ayrımına giren ağ kimliğidir (zincir parametrelerinden gelir; NewState varsayılanı testnet).
+	Magic [4]byte
 }
 
 func NewState() *State {
 	return &State{utxo: map[Outpoint]Entry{}, fikirler: map[Hash]Outpoint{}, owners: map[[32]byte]map[Outpoint]struct{}{},
-		Content: memContent{}}
+		Content: memContent{}, Magic: TestnetMagic}
 }
 
 func (s *State) put(op Outpoint, e Entry) {
@@ -266,7 +272,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		if e.Coinbase && s.Height < e.Born+CoinbaseMaturity {
 			return 0, nil, errors.New("coinbase çıktısı henüz olgunlaşmadı")
 		}
-		if !tx.VerifyInput(i, e.Owner) {
+		if !tx.VerifyInput(i, e.Owner, s.Magic) {
 			return 0, nil, fmt.Errorf("girdi %d imzası geçersiz", i)
 		}
 		inSum += e.Value
@@ -275,7 +281,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		}
 		ins = append(ins, inEnt{in.Prev, e})
 	}
-	if len(tx.Inputs) == 0 && !tx.VerifyInput(0, tx.Outputs[0].Owner) {
+	if len(tx.Inputs) == 0 && !tx.VerifyInput(0, tx.Outputs[0].Owner, s.Magic) {
 		return 0, nil, errors.New("serbest mint imzası geçersiz")
 	}
 	var outSum uint64

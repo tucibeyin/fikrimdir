@@ -17,8 +17,6 @@ import (
 	"github.com/tucibeyin/fikrimdir/chain"
 )
 
-var netOnce sync.Once // chain.Network süreç geneli global; ilk düğüm belirler
-
 // Config, düğüm ayarlarıdır.
 type Config struct {
 	Params     *chain.Params
@@ -32,6 +30,8 @@ type Config struct {
 	MinerPub   [32]byte // ödülün gideceği adres (Mine açıksa zorunlu; özel anahtar düğümde bulunmaz)
 	MinerMsg   string   // COINBASE notu (≤ chain.MaxCoinbaseMsg bayt)
 	NoDiscover bool
+	MaxReorg   uint32 // 0 = varsayılan (chain.MaxReorgDepth); bölünmeden sonra birleşme için operatör artırabilir
+	LegacySync bool   // yalnız test: headers-first duyurulmaz/kabul edilmez (eski sürümle uyumluluğu denemek için)
 }
 
 type Node struct {
@@ -48,8 +48,7 @@ type Node struct {
 
 	mu          sync.Mutex
 	peers       map[*peer]struct{}
-	addrs       *addrBook            // bilinen dinleyen adresler (tried/fresh, peers.json'a kalıcı)
-	banned      map[string]time.Time // IP -> bitiş
+	addrs       *addrBook // bilinen dinleyen adresler (tried/fresh, peers.json'a kalıcı)
 	orphans     map[chain.Hash]*chain.Block
 	orphanOrder []chain.Hash // geliş sırası (en eskiyi atmak için)
 	orphanBytes int
@@ -58,25 +57,29 @@ type Node struct {
 	wg          sync.WaitGroup
 	tipCh       chan struct{}
 	inflight    *inflightSet // getdata ile istenmiş, gelmemiş bloklar
+	hdrBatches  atomic.Int64 // alınan 'headers' yanıtı sayısı (headers-first kullanıldığını izler/test eder)
 }
 
 func New(cfg Config) (*Node, error) {
 	if cfg.Logf == nil {
 		cfg.Logf = log.Printf
 	}
-	netOnce.Do(func() { chain.Network = cfg.Params.Magic })
-	if chain.Network != cfg.Params.Magic {
-		return nil, errors.New("süreç başına tek ağ desteklenir")
-	}
 	st, err := OpenStore(filepath.Join(cfg.DataDir, "chain.db"))
 	if err != nil {
 		return nil, err
 	}
+	if err := st.ResetContent(); err != nil { // türev kova: aşağıdaki oynatma yeniden kurar
+		st.Close()
+		return nil, err
+	}
 	ch := chain.New(cfg.Params)
+	if cfg.MaxReorg > 0 {
+		ch.MaxReorg = cfg.MaxReorg
+	}
 	ch.Content = st
 	ch.Loader = st.LoaderByID
 	// diskten tekrar oynat (PoW doğrulaması atlanır: kendi yazdığımız veri)
-	count := 0
+	count, loadStart := 0, time.Now()
 	err = st.LoadMain(func(b *chain.Block) error {
 		count++
 		return ch.AddBlockTrusted(b)
@@ -87,8 +90,9 @@ func New(cfg Config) (*Node, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	n := &Node{P: cfg.Params, Chain: ch, Store: st, cfg: cfg, logf: cfg.Logf, nonce: randNonce(),
-		peers: map[*peer]struct{}{}, addrs: newAddrBook(addrBookPath(cfg.DataDir)), banned: map[string]time.Time{},
+		peers: map[*peer]struct{}{}, addrs: newAddrBook(addrBookPath(cfg.DataDir)),
 		orphans: map[chain.Hash]*chain.Block{}, ctx: ctx, cancel: cancel, tipCh: make(chan struct{}, 1), inflight: newInflightSet()}
+	n.addrs.load()
 	n.Pool = NewMempool(ch)
 	ch.OnTip = func(fork uint32, blocks []*chain.Block) error {
 		if err := st.SaveMain(fork, blocks); err != nil {
@@ -101,7 +105,7 @@ func New(cfg Config) (*Node, error) {
 		}
 		return nil
 	}
-	n.logf("zincir yüklendi: %d blok diskten, yükseklik %d, fikir %d", count, ch.Height(), ch.FikirCount())
+	n.logf("zincir yüklendi: %d blok diskten (%s), yükseklik %d, fikir %d", count, time.Since(loadStart).Round(time.Millisecond), ch.Height(), ch.FikirCount())
 	return n, nil
 }
 
@@ -124,9 +128,9 @@ func (n *Node) Start() error {
 		n.listenPort = ln.Addr().(*net.TCPAddr).Port
 		n.goLoop(n.acceptLoop)
 	}
-	n.addrs.load()
 	n.goLoop(n.connectLoop)
 	n.goLoop(n.addrLoop)
+	n.goLoop(n.syncLoop)
 	n.goLoop(n.tipLoop)
 	if n.cfg.Mine {
 		n.goLoop(n.mineLoop)
@@ -266,22 +270,9 @@ func prefix16(ip string) string {
 	return ip
 }
 
-func (n *Node) banIP(a string) {
-	n.mu.Lock()
-	n.banned[ipOf(a)] = time.Now().Add(24 * time.Hour)
-	n.mu.Unlock()
-}
+func (n *Node) banIP(a string) { n.addrs.ban(ipOf(a), 24*time.Hour) }
 
-func (n *Node) isBanned(a string) bool {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	t, ok := n.banned[ipOf(a)]
-	if ok && time.Now().After(t) {
-		delete(n.banned, ipOf(a))
-		return false
-	}
-	return ok
-}
+func (n *Node) isBanned(a string) bool { return n.addrs.isBanned(ipOf(a)) }
 
 func (n *Node) removePeer(p *peer) { n.mu.Lock(); delete(n.peers, p); n.mu.Unlock() }
 
@@ -342,6 +333,34 @@ func (n *Node) acceptLoop() {
 func (n *Node) addAddr(a string) { n.addrs.add(a) }
 
 func (n *Node) sampleAddrs(max int) []string { return n.addrs.pick(max) }
+
+// syncLoop, headers-first eşlerde takılmış eşitlemeyi (kaybolan getdata, ölen eş) 15 sn'de bir yeniden canlandırır:
+// süresi dolan yolda-blok kayıtları başka eşten yeniden istenir.
+func (n *Node) syncLoop() {
+	t := time.NewTicker(15 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-n.ctx.Done():
+			return
+		case <-t.C:
+		}
+		n.mu.Lock()
+		ps := make([]*peer, 0, len(n.peers))
+		for p := range n.peers {
+			ps = append(ps, p)
+		}
+		n.mu.Unlock()
+		for _, p := range ps {
+			p.mu.Lock()
+			ok := p.ready && p.hdrs
+			p.mu.Unlock()
+			if ok && (p.getHeight() > n.Chain.Height() || len(n.Chain.MissingBodies(1)) > 0) {
+				p.continueSync(false)
+			}
+		}
+	}
+}
 
 // addrLoop, adres defterini periyodik olarak diske yazar ve kapanırken son kez yazar.
 func (n *Node) addrLoop() {

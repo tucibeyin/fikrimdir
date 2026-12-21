@@ -128,7 +128,7 @@ func (w *Wallet) Accept(b *Bid) (*chain.Tx, error) {
 		return nil, fmt.Errorf("teklifin ücreti düşük: en az %d tane gerekli", chain.MinFee(tx.Size()))
 	}
 	tx.Invalidate()
-	tx.SignInput(0, w.privs[seller.Key])
+	tx.SignInput(0, w.privs[seller.Key], w.Magic)
 	return tx, nil
 }
 
@@ -202,7 +202,7 @@ func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
 		}
 	}
 	for i := 1; i < len(tx.Inputs); i++ {
-		tx.SignInput(i, w.privs[bk])
+		tx.SignInput(i, w.privs[bk], w.Magic)
 	}
 	return nil
 }
