@@ -6,7 +6,7 @@
 <title>fikrimdir — tarayıcı cüzdanı</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="assets/wallet/wallet.css">
+<link rel="stylesheet" href="assets/wallet/wallet.css?v=3757983e9f">
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/chrome.css?v=859fc0f513">
 </head>
@@ -26,12 +26,12 @@
       <input id="pass-new" type="password" autocomplete="new-password">
       <button id="btn-new" disabled title="Henüz açık değil">Yeni cüzdan oluştur</button>
       <div class="mut">Yeni cüzdan oluşturma henüz herkese açık değil. Var olan bir cüzdanı aşağıdan 24 kelimeyle geri yükleyebilirsiniz.</div>
-      <div class="mut" style="margin-top:12px">Var olan cüzdanı geri yükle (24 kelime):</div>
+      <div class="mut mt12">Var olan cüzdanı geri yükle (24 kelime):</div>
       <textarea id="mn-in" spellcheck="false" autocomplete="off"></textarea>
       <button id="btn-restore" class="alt">Geri yükle</button>
-      <div id="mn-box" class="hide warn" style="padding:10px;border-radius:8px;margin-top:10px">
+      <div id="mn-box" class="hide warn mnbox">
         <b>Kurtarma ifadeniz — kâğıda yazın, kimseyle paylaşmayın:</b>
-        <div id="mn-show" class="mono" style="margin:8px 0"></div>
+        <div id="mn-show" class="mono my8"></div>
         <div class="mut">Bu 24 kelime cüzdanın tek yedeğidir; kaybolursa fikirlere erişim geri getirilemez.</div>
         <button id="btn-continue">Yazdım, devam</button>
       </div>
@@ -48,9 +48,9 @@
   <div id="main" class="hide">
     <section>
       <h2>Bakiye</h2>
-      <div style="font-size:22px" id="balance">…</div>
+      <div id="balance" class="fs22">…</div>
       <div class="mut">Adres: <span class="mono" id="addr"></span></div>
-      <div class="mut" style="margin-top:6px">Güvenlik notu: ağ yeni ve küçük. Önemli devir ve ödemelerde en az 6 onay, yüksek tutarlarda 100+ onay bekleyin; onay sayısını <a href="/explorer.html">gezginden</a> görebilirsiniz.</div>
+      <div class="mut mt6">Güvenlik notu: ağ yeni ve küçük. Önemli devir ve ödemelerde en az 6 onay, yüksek tutarlarda 100+ onay bekleyin; onay sayısını <a href="/explorer.html">gezginden</a> görebilirsiniz.</div>
       <details><summary class="mut">Diğer adresler</summary><pre class="mono" id="addr-list"></pre></details>
       <table><thead><tr><th>Değer</th><th>Mod</th><th>Fikir kimliği</th><th title="Zincir sayacı: devir ve açma sayısı">Sayaç</th><th></th></tr></thead><tbody id="coins"></tbody></table>
       <button id="btn-refresh" class="alt">Yenile</button><button id="btn-lock" class="alt">Kilitle</button>
@@ -88,7 +88,7 @@
       <button id="btn-transfer" class="alt">Devret</button>
       <div id="fikir-msg"></div>
       <div id="show-refs" class="mono mut"></div>
-      <pre id="show-out" class="mono" style="white-space:pre-wrap"></pre>
+      <pre id="show-out" class="mono prewrap"></pre>
       <img id="show-img" class="preview hide" alt="">
       <video id="show-video" class="preview hide" controls preload="none" playsinline></video>
       <audio id="show-audio" class="hide" controls preload="none"></audio>
@@ -102,7 +102,7 @@
       <button id="btn-proof">Paketi indir ve doğrula</button>
       <textarea id="pr-json" placeholder="paket JSON'u (yapıştırıp doğrulatabilirsiniz)"></textarea>
       <button id="btn-verify" class="alt">Yapıştırılanı doğrula</button>
-      <pre id="pr-out" class="mono" style="white-space:pre-wrap"></pre>
+      <pre id="pr-out" class="mono prewrap"></pre>
       <div id="pr-msg"></div>
     </section>
 

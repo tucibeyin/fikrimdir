@@ -38,7 +38,7 @@ def _ver(name: str) -> str:
 
 
 def apply_all() -> int:
-    vers = {n: _ver(n) for n in ("chrome.css", "doc.css", "site.css", "js/doc.js", "js/main.js", "js/explorer.js")}
+    vers = {n: _ver(n) for n in ("chrome.css", "doc.css", "site.css", "js/doc.js", "js/main.js", "js/explorer.js", "wallet/wallet.css")}
     n = 0
     for p in sorted(FRONT.glob("*.html")):
         s = old = p.read_text(encoding="utf-8")
