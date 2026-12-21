@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"runtime"
 	"sort"
 	"sync"
 	"time"
@@ -227,6 +228,16 @@ func (c *Chain) requiredBits(parent *cnode, height uint32, t uint64) (bits, base
 	return c.P.StallBits(exp, StallIntervalV2, parent.h.Time, t), exp
 }
 
+// powSem, eşzamanlı Argon2id doğrulamalarını sınırlar: her biri 16 MiB RAM tutar, kilitsiz çalıştıkları için sınırsız
+// olsaydı 64 eşin aynı anda gönderdiği bloklar 1 GB'lık düğümde bellek tükenmesine yol açabilirdi.
+var powSem = make(chan struct{}, max(2, runtime.NumCPU()))
+
+func meetsTargetLimited(h *Header) bool {
+	powSem <- struct{}{}
+	defer func() { <-powSem }()
+	return h.MeetsTarget()
+}
+
 // CheckOrphan, ebeveyni bilinmeyen bir bloğun tamponlanmaya değer olup olmadığını ucuzca denetler: sürüm, hedefin
 // geçerli ve genesis hedefinden zor olması, zaman sınırı ve KENDİ bildirdiği hedefe PoW. Böylece bedava veri
 // (rastgele PrevID'li dev bloklar) bellekte tutulmaz.
@@ -241,7 +252,7 @@ func (c *Chain) CheckOrphan(h *Header) error {
 	if h.Time > uint64(c.Now().Unix())+MaxFutureSeconds {
 		return ErrTimeTooNew
 	}
-	if !h.MeetsTarget() {
+	if !meetsTargetLimited(h) {
 		return errors.New("PoW hedefi sağlamıyor")
 	}
 	return nil
@@ -308,7 +319,7 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	// kilitlemesin, ilk açılış senkronu paralel yürüsün. Dönüşte aynı blok başka yoldan eklenmiş mi diye yeniden bakılır.
 	if !trusted {
 		c.mu.Unlock()
-		ok := h.MeetsTarget()
+		ok := meetsTargetLimited(h)
 		c.mu.Lock()
 		if !ok {
 			return errors.New("PoW hedefi sağlamıyor")

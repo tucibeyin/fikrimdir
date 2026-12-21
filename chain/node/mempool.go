@@ -88,12 +88,21 @@ func (m *Mempool) Txs() []*chain.Tx {
 	return out
 }
 
+func (m *Mempool) freeQuotaFull() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.freeTxs >= poolMaxFreeTxs || m.freeBytes >= poolMaxFreeBytes
+}
+
 // Add, işlemi doğrular ve ekler. (false, nil) zaten var demektir. Havuz doluysa bayt başına ücreti en düşük işlem,
 // yenisi daha yüksek ücretliyse tahliye edilir; ücretsiz işlemler ayrı ve küçük bir kotayla sınırlıdır.
 func (m *Mempool) Add(t *chain.Tx) (bool, error) {
 	id := t.ID()
 	if m.Has(id) {
 		return false, nil
+	}
+	if len(t.Inputs) == 0 && m.freeQuotaFull() { // girdisiz işlem ücretsizdir: kota doluysa pahalı doğrulamaya girme
+		return false, ErrPoolFull
 	}
 	fee, err := m.ch.CheckTx(t) // ağır kısım kilitsiz
 	if err != nil {
@@ -113,12 +122,14 @@ func (m *Mempool) Add(t *chain.Tx) (bool, error) {
 	if e.free() && (m.freeTxs >= poolMaxFreeTxs || m.freeBytes+e.size > poolMaxFreeBytes) {
 		return false, ErrPoolFull // ücretsiz kota doldu; ücretli işlemler etkilenmez
 	}
-	for len(m.txs) >= poolMaxTxs || m.bytes+e.size > poolMaxBytes {
-		worst := m.worstLocked()
-		if worst == nil || !rateLess(worst, e) {
-			return false, ErrPoolFull // yeni işlem havuzdakilerin en zayıfından daha iyi değil
+	// İki aşamalı tahliye: yer açmak için atılacak işlemler ÖNCE seçilir, hepsinin yeni işlemden zayıf olduğu ve
+	// yerin yettiği doğrulanır; ancak o zaman silinir. Reddedilen bir işlem havuzdan hiçbir şey silemez.
+	if victims, ok := m.evictionPlanLocked(e); !ok {
+		return false, ErrPoolFull
+	} else {
+		for _, v := range victims {
+			m.dropLocked(v.tx.ID())
 		}
-		m.dropLocked(worst.tx.ID())
 	}
 	m.txs[id] = e
 	m.order = append(m.order, id)
@@ -133,16 +144,35 @@ func (m *Mempool) Add(t *chain.Tx) (bool, error) {
 	return true, nil
 }
 
-// worstLocked, bayt başına ücreti en düşük işlemi verir (eşitlikte en yeni; mu tutulurken çağrılır).
-func (m *Mempool) worstLocked() *poolEntry {
-	var worst *poolEntry
-	for i := len(m.order) - 1; i >= 0; i-- { // yeniden eskiye: eşitlikte yeni olan seçilir
-		e := m.txs[m.order[i]]
-		if worst == nil || rateLess(e, worst) {
-			worst = e
-		}
+// evictionPlanLocked, e'nin havuza sığması için atılması gereken işlemleri (en zayıftan başlayarak) verir. Yer
+// zaten varsa boş liste ve true döner. Gereken yeri açabilmek için atılacakların hepsi e'den kesin zayıf olmalıdır;
+// değilse (false) hiçbir şey silinmemelidir. Havuzu değiştirmez; mu tutulurken çağrılır.
+func (m *Mempool) evictionPlanLocked(e *poolEntry) ([]*poolEntry, bool) {
+	txs, bytes := len(m.txs), m.bytes
+	if txs < poolMaxTxs && bytes+e.size <= poolMaxBytes {
+		return nil, true
 	}
-	return worst
+	order := make([]*poolEntry, 0, len(m.order))
+	for i := len(m.order) - 1; i >= 0; i-- { // yeniden eskiye: eşitlikte yeni olan önce atılır
+		order = append(order, m.txs[m.order[i]])
+	}
+	sort.SliceStable(order, func(i, j int) bool { return rateLess(order[i], order[j]) })
+	var victims []*poolEntry
+	for _, v := range order {
+		if txs < poolMaxTxs && bytes+e.size <= poolMaxBytes {
+			break
+		}
+		if !rateLess(v, e) {
+			return nil, false // kalanların hepsi en az e kadar iyi: yer açılamaz
+		}
+		victims = append(victims, v)
+		txs--
+		bytes -= v.size
+	}
+	if txs >= poolMaxTxs || bytes+e.size > poolMaxBytes {
+		return nil, false
+	}
+	return victims, true
 }
 
 func (m *Mempool) drop(id chain.Hash) { m.dropLocked(id) }

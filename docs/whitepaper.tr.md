@@ -324,7 +324,7 @@ Normal işleyişte kural **yok denecek kadar nadir** tetiklenir (`e⁻²⁴`); y
 
 *Not.* Eski (v1) kuralda `D = 7200` idi ve kolaylaşan hedef sonraki bloklara taşınıyordu; bu, zaman damgasını ileri alan bir madencinin zorluğu kademeli düşürmesine izin veriyordu. v2 her iki açığı kapatır (blok 85'te etkinleşti; öncesi eski kuralla doğrulanır). Zaman geri alma saldırısına karşı ayrıca: pencere sınırındaki blok ebeveyninden en çok 600 sn geri damgalanabilir ve her blok önceki 11 bloğun **medyanından** (MTP) kesin büyük damgalanmak zorundadır.
 
-**16.5 ASERT (blok 400 ve sonrası).** Küçük bir ağda hesaplama gücü ani değişir (bir madenci gelir ya da ayrılır); 144 blokluk pencere ve ×4 sınırı bu salınımları geç yakalar. Blok 400'den itibaren sonraki bloğun hedefi, mutlak bir programa göre her blokta şöyle hesaplanır (`A` çıpa blok = 399. blok; `t_p`, `h_p` yeni bloğun ebeveyninin zamanı ve yüksekliği; `t_a⁻` çıpanın ebeveyninin zamanı; `τ = 7200` sn yarım ömür):
+**16.5 ASERT (blok 400 ve sonrası).** Küçük bir ağda hesaplama gücü ani değişir (bir madenci gelir ya da ayrılır); 144 blokluk pencere ve ×4 sınırı bu salınımları geç yakalar. Blok 400'den itibaren sonraki bloğun hedefi, mutlak bir programa göre her blokta şöyle hesaplanır (`A` çıpa blok = 399. blok; `t_p`, `h_p` yeni bloğun ebeveyninin zamanı ve yüksekliği; `t_a⁻` çıpanın ebeveyninin zamanı; `τ = 14400` sn (4 saat) yarım ömür):
 
 ```
 hedef(h) = hedef(A) · 2^( ( (t_p − t_a⁻) − 600·(h_p − h_A + 1) ) / τ )
@@ -335,9 +335,9 @@ Hesap tamsayı ve sabit noktadır (2^x'in kesri 3. derece polinomla, bağıl hat
 **Teorem 16a (program değişmezliği).** Blokların hepsi tam programdaysa (`t_p − t_a⁻ = 600(h_p − h_A + 1)`), hedef `A`'nınkine eşittir. Program `τ` kadar gerideyse hedef 2 kat kolay, `τ` kadar öndeyse yarı kolaydır.
 *İspat.* Üs 0 iken kesir 0 ve çarpan 65536 = 2¹⁶'dır; hedef 2¹⁶ ile çarpılıp 16 bit kaydırılınca aynı kalır. Üs ±τ/τ = ±1 iken kaydırma ±1'dir. ∎
 
-**Teorem 16b (hata birikmez; zaman damgası tek bloğu etkiler).** Bir bloğun hedefi yalnız ebeveyninin zaman damgasına, yüksekliğine ve çıpaya bağlıdır. Bir madenci kendi bloğunun zaman damgasını en çok `MaxFutureSeconds = 2` saat ileri koyabilir; bu, *sonraki* bloğun hedefini en çok 2^(7200/7200) = 2 kat kolaylaştırır ve sonraki dürüst blok programa döner. Sürekli saldırı mümkün değildir: zaman damgası medyan kuralına (§3) ve ileri sınıra bağlıdır, ve ASERT mutlak programa bakar. Bu, eski v1 durma kuralındaki "kolaylaşma sonraki bloklara taşınıyordu" zafiyetini yapısal olarak ortadan kaldırır.
+**Teorem 16b (hata birikmez; zaman damgası tek bloğu etkiler).** Bir bloğun hedefi yalnız ebeveyninin zaman damgasına, yüksekliğine ve çıpaya bağlıdır. Bir madenci kendi bloğunun zaman damgasını en çok `MaxFutureSeconds = 2` saat ileri koyabilir; bu, *sonraki* bloğun hedefini en çok 2^(7200/14400) = √2 ≈ 1,41 kat kolaylaştırır ve sonraki dürüst blok programa döner. Sürekli saldırı kazanç sağlamaz: ASERT mutlak programa baktığından zaman damgalarını hep ileride tutmak yalnızca bir kez, sabit bir kayma yaratır (zaman damgalarının ilerleme hızı yine blok başına 600 sn'ye oturur), ve zaman damgası medyan kuralına (§3) ve ileri sınıra bağlıdır. Ayrıca kolaylaştırılmış bloğun iş yükü de küçüktür; en çok iş kuralı (§15) bu zinciri tercih etmez, yani çatal seçiminde bir üstünlük elde edilmez. Bu, eski v1 durma kuralındaki "kolaylaşma sonraki bloklara taşınıyordu" zafiyetini yapısal olarak ortadan kaldırır.
 
-**Teorem 16c (kararlılık).** Sabit hesaplama gücünde, programın gerisi `L_n` (kümülatif gecikme) için `E[L_{n+1} − L_n | L_n] = 600(2^{−(L_n−L*)/τ} − 1) ≈ −(600·ln 2/τ)(L_n − L*)`. Yani `L_n`, `L*` etrafında blok başına `1 − 600·ln2/τ ≈ 0,94` çarpanıyla toparlanır (zaman sabiti ≈ 17 blok, ≈ 3 saat); durağan sapma `σ_L ≈ √(600²/(2·0,058)) ≈ 1,8·10³` sn, yani hedef gürültüsü yaklaşık ±%19'dur. Hesaplama gücü `k` kat düşerse programın `τ·log₂k` kadar geriye gitmesi gerekir: `k = 10` için ≈ 6,6 saat, `k = 3` için ≈ 3,2 saat.
+**Teorem 16c (kararlılık).** Sabit hesaplama gücünde, programın gerisi `L_n` (kümülatif gecikme) için `E[L_{n+1} − L_n | L_n] = 600(2^{−(L_n−L*)/τ} − 1) ≈ −(600·ln 2/τ)(L_n − L*)`. Yani `L_n`, `L*` etrafında blok başına `1 − 600·ln2/τ ≈ 0,97` çarpanıyla toparlanır (zaman sabiti ≈ 35 blok, ≈ 6 saat); durağan sapma `σ_L ≈ √(600²/(2·0,029)) ≈ 2,5·10³` sn, yani hedef gürültüsü yaklaşık ±%13'tür. Hesaplama gücü `k` kat düşerse programın `τ·log₂k` kadar geriye gitmesi gerekir: `k = 10` için ≈ 13 saat, `k = 3` için ≈ 6,3 saat. Yarım ömür bir uzlaşmadır: uzun seçilirse zaman damgası kaldıracı ve gürültü azalır ama küçük bir ağın madenci kaybından toparlanması yavaşlar (Bitcoin Cash 48 saat kullanır, çünkü ağı büyüktür).
 *İspat taslağı.* Hedef `T_n = T_0·2^{L_n/τ}` ve ortalama blok süresi hedefle ters orantılıdır; doğrusallaştırma yukarıdaki kararlı geri besleme katsayısını verir. ∎
 
 ASERT, blok 400'den itibaren durma kuralının yerini alır: uzun bir durmanın ardından ilk blokun zaman damgası programdan çok geride olduğundan hedef kendiliğinden üstel olarak kolaylaşır.
@@ -509,7 +509,7 @@ Bu bir başlangıçtır: fikrimdir'deki bitler, bir insanın bir fikri ifade edi
 | Ağ | mainnet, ağ kimliği `FKMD`; P2P TCP 7717 |
 | İmza / özet | Ed25519 / SHA-256 (etiket ayrımlı) |
 | Blok iş kanıtı | Argon2id, t=1, m=16 MiB, p=1 |
-| Blok süresi | hedef 600 sn; blok 400'e kadar zorluk 144 blokta bir (en çok ×4 / ÷4) ve durma kuralı 24×600 sn; **blok 400'den itibaren her blokta ASERT** (yarım ömür 2 saat) |
+| Blok süresi | hedef 600 sn; blok 400'e kadar zorluk 144 blokta bir (en çok ×4 / ÷4) ve durma kuralı 24×600 sn; **blok 400'den itibaren her blokta ASERT** (yarım ömür 4 saat) |
 | Blok gövdesi | ≤ 16 MiB |
 | Madenci ödülü | 47.500 HAYAL, her 210.000 blokta yarılanır; üst sınır 21 milyar HAYAL; %5 kurucu payı genesis'te kilitli (dört dilim, yaklaşık yılda bir açılır) |
 | Coinbase olgunlaşma | 100 blok |

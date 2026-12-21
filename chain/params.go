@@ -89,7 +89,7 @@ const (
 	MaxFutureSeconds   = 2 * 60 * 60
 	MedianTimeSpan     = 11
 	ConfirmFinal       = 6
-	ASERTHalfLife      = 2 * 60 * 60 // sn: program gerisindeki her yarım ömür hedefi 2 kat kolaylaştırır (HardenHeight sonrası)
+	ASERTHalfLife      = 4 * 60 * 60 // sn: program gerisindeki her yarım ömür hedefi 2 kat kolaylaştırır (HardenHeight sonrası)
 	MaxFreeTxsPerBlock = 32          // HardenHeight sonrası: blokta ücret ödemeyen (yalnız hashcash'li) en çok bu kadar işlem
 	MaxReorgDepth      = 144         // node politikası: bundan derin reorg reddedilir (çıpa aralığı)
 	AnchorInterval     = 144

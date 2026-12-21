@@ -79,16 +79,29 @@ func (a *addrBook) markTried(addr string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	delete(a.fresh, addr)
-	if _, ok := a.tried[addr]; !ok && len(a.tried) >= maxTriedAddrs {
-		var oldest string
-		for x, t := range a.tried {
-			if oldest == "" || t.Before(a.tried[oldest]) {
-				oldest = x
-			}
+	if _, ok := a.tried[addr]; !ok {
+		// tek bir /16 alt ağı tried kümesini dolduramasın: kota doluysa aynı /16'nın en eskisi yerini bırakır
+		if !exempt(addr) && a.countPrefix(a.tried, addr) >= maxPerPrefix {
+			a.evictOldest(func(x string) bool { return prefix16(ipOf(x)) == prefix16(ipOf(addr)) })
 		}
-		delete(a.tried, oldest)
+		if len(a.tried) >= maxTriedAddrs {
+			a.evictOldest(func(string) bool { return true })
+		}
 	}
 	a.tried[addr] = time.Now()
+}
+
+// evictOldest, koşula uyan en eski tried adresini siler (mu tutulurken çağrılır).
+func (a *addrBook) evictOldest(match func(string) bool) {
+	var oldest string
+	for x, t := range a.tried {
+		if match(x) && (oldest == "" || t.Before(a.tried[oldest])) {
+			oldest = x
+		}
+	}
+	if oldest != "" {
+		delete(a.tried, oldest)
+	}
 }
 
 // pick, en çok max adres verir: önce tried (rastgele sırada), kalanı fresh ile doldurulur.

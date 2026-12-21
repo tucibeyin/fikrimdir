@@ -37,13 +37,46 @@ func poolWith(es ...*poolEntry) *Mempool {
 	return m
 }
 
-func TestWorstIsLowestRateNewestOnTie(t *testing.T) {
-	old := &poolEntry{fee: 0, size: 100}
-	mid := &poolEntry{fee: 5000, size: 100}
-	young := &poolEntry{fee: 0, size: 100}
-	m := poolWith(old, mid, young)
-	if m.worstLocked() != young {
-		t.Fatal("eşitlikte en yeni ücretsiz işlem seçilmeliydi")
+func TestEvictionPlanFreesEnoughOrNothing(t *testing.T) {
+	m := poolWith(&poolEntry{fee: 0, size: 100}, &poolEntry{fee: 5000, size: 100}, &poolEntry{fee: 0, size: 100})
+	// yer var: boş plan
+	if v, ok := m.evictionPlanLocked(&poolEntry{fee: 1, size: 10}); !ok || len(v) != 0 {
+		t.Fatal("yer varken tahliye gerekmez")
+	}
+	// havuzu sayıca doldur
+	for len(m.txs) < poolMaxTxs {
+		e := &poolEntry{tx: &chain.Tx{Kind: chain.KindCoinbase, Height: uint32(len(m.txs) + 1000)}, fee: 100, size: 100}
+		id := e.tx.ID()
+		m.txs[id], m.bytes = e, m.bytes+e.size
+		m.order = append(m.order, id)
+	}
+	// yeni işlem ücretsizlerden iyi: bir tanesini (en yeni ücretsiz) atmalı
+	v, ok := m.evictionPlanLocked(&poolEntry{fee: 50, size: 100})
+	if !ok || len(v) != 1 || v[0].fee != 0 {
+		t.Fatalf("tek ücretsiz tahliye edilmeliydi: ok=%v n=%d", ok, len(v))
+	}
+	// yeni işlem herkesten zayıf: reddedilir, plan boş
+	if v, ok := m.evictionPlanLocked(&poolEntry{fee: 0, size: 100}); ok || v != nil {
+		t.Fatal("en zayıf işlem tahliye ettiremez")
+	}
+}
+
+// Büyük ama düşük ücretli işlem, küçük işlemleri silip kendisi girememeli (reddedilen işlem havuzu boşaltamaz).
+func TestRejectedBigTxEvictsNothing(t *testing.T) {
+	m := &Mempool{txs: map[chain.Hash]*poolEntry{}, spent: map[chain.Outpoint]chain.Hash{}}
+	for i := 0; i < 100; i++ { // 100 küçük, orta ücretli işlem; sayı sınırını doldurmak için fazlası
+		e := &poolEntry{tx: &chain.Tx{Kind: chain.KindCoinbase, Height: uint32(i + 1)}, fee: 100, size: 1 << 20}
+		id := e.tx.ID()
+		m.txs[id], m.bytes = e, m.bytes+e.size
+		m.order = append(m.order, id)
+	}
+	// 100 MiB dolu; yeni 60 MiB işlem 100 işlemin yarısından fazlasını silmeden sığmaz ve oranı hepsinden düşük
+	big := &poolEntry{fee: 10, size: 60 << 20}
+	if v, ok := m.evictionPlanLocked(big); ok || v != nil {
+		t.Fatal("zayıf büyük işlem plan alamamalı")
+	}
+	if len(m.txs) != 100 {
+		t.Fatal("plan havuzu değiştirmemeli")
 	}
 }
 

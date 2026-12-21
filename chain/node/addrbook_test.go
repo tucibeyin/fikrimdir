@@ -52,3 +52,17 @@ func TestAddrBookRejectsGarbage(t *testing.T) {
 	}
 	a.load() // yol boşken sessiz
 }
+
+func TestAddrBookTriedPrefixQuota(t *testing.T) {
+	a := newAddrBook("")
+	for i := 1; i <= 20; i++ {
+		a.markTried("203.0.113." + itoa(i) + ":7717")
+	}
+	if tr, _ := a.size(); tr != maxPerPrefix {
+		t.Fatalf("tried /16 kotası: %d", tr)
+	}
+	a.markTried("198.51.100.1:7717") // başka alt ağ etkilenmez
+	if tr, _ := a.size(); tr != maxPerPrefix+1 {
+		t.Fatalf("başka /16 kotadan etkilenmemeli: %d", tr)
+	}
+}
