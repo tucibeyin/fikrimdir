@@ -19,7 +19,9 @@
 .sc-cta:hover{background:#0f766e;color:#fff!important}
 @media(min-width:640px){.sc-in{padding:0 24px}}
 @media(min-width:1024px){.sc-in{padding:0 32px}}
-@media(max-width:700px){.sc-in{padding-top:10px;padding-bottom:10px}.sc-nav{gap:2px 16px;font-size:13px}}
+@media(max-width:700px){.sc-in{padding-top:10px;padding-bottom:10px}.sc-nav{gap:2px 16px;font-size:13px}
+.sc-header .sc-nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sc-header .sc-nav::-webkit-scrollbar{display:none}.sc-header .sc-nav a{white-space:nowrap}}
 /* alt bilgi */
 .sc-footer{background:#0a1f33;color:#94a3b8}
 .sc-footer .sc-in{min-height:0;padding-top:48px;padding-bottom:48px;justify-content:space-between}
