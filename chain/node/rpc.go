@@ -65,7 +65,7 @@ func (n *Node) RPCHandler() http.Handler {
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
 		id, h := n.Chain.Tip()
 		js(w, map[string]any{"height": h, "tip": hx(id[:]), "fikirler": n.Chain.FikirCount(), "utxos": n.Chain.UTXOCount(),
-			"mempool": n.Pool.Len(), "peers": n.PeerCount(), "mining": n.cfg.Mine, "subsidy": chain.Subsidy(h + 1)})
+			"mempool": n.Pool.Len(), "peers": n.PeerCount(), "mining": n.cfg.Mine, "subsidy": chain.Subsidy(h + 1), "patent_subsidy": chain.PatentSubsidy(h + 1)})
 	})
 	// /owner/<adres>: bakiye ve harcanmamış çıktılar (para + fikir taşıyanlar)
 	mux.HandleFunc("/owner/", func(w http.ResponseWriter, r *http.Request) {

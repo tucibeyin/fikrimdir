@@ -81,7 +81,7 @@ blok_kimliği   = SHA-256(başlık)
 
 İşlemlerin Merkle ağacı RFC 6962/9162 biçimindedir: yaprak ve düğümler farklı önek alır, tek kalan düğüm çoğaltılmaz. Bu, bir işlemin bir blokta olduğunu yalnızca birkaç yüz baytlık bir denetim yoluyla göstermeyi mümkün kılar (§9).
 
-Bir bloğun gövdesi en çok 16 MiB'dir; hedef blok süresi 10 dakikadır. Zorluk 144 blokta bir ayarlanır (bir seferde en çok dört kat); ağ aniden küçülürse, bir önceki bloktan sonra 240 dakika geçmişse (her tam 240 dakika için) o bloğun hedefi yarı zorluğa iner (durma kuralı). Kolaylaşma yalnız o bloğa uygulanır, sonraki blok taban hedefe döner; aralık, blok zaman damgasının gelecekte olabileceği 2 saatlik sınırdan uzun seçilmiştir, böylece bir madenci zaman damgasıyla zorluğu düşüremez.
+Bir bloğun gövdesi en çok 16 MiB'dir; hedef blok süresi 10 dakikadır. Zorluk her blokta ASERT ile ayarlanır (mutlak bir programa göre, yarım ömür 4 saat; ayrıntı §16.5): ağ aniden küçülürse hedef zamanla kendiliğinden kolaylaşır, büyürse zorlaşır; bir madenci zaman damgasıyla zorluğu kalıcı olarak düşüremez (zaman damgası ileri sınırı 2 saattir). Yalnız ilk iki blok (ASERT çıpası oluşana kadar) başlangıç hedefini kullanır.
 
 **Sertleştirme kuralları (genesis'ten).** Blok 2'den itibaren zorluk her blokta **ASERT** ile ayarlanır (144'lük pencere ve durma kuralı kalkar; §16.5), blokta ücret ödemeyen işlem sayısı en çok 32'dir (§10) ve çıktı sahibi geçerli, küçük mertebesiz bir Ed25519 anahtarı olmalıdır. Kurallar zincirin başından geçerlidir; ayrı bir çatal yoktur.
 

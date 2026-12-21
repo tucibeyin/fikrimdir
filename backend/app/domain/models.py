@@ -24,6 +24,7 @@ class ChainStatus(_Frozen):
     peers: int
     mining: bool
     subsidy: int  # sonraki bloğun ödülü, tane (10^-8 TELIF)
+    patent_subsidy: int = 0  # sonraki bloğun patent ödülü, tane (10^-8 PATENT)
 
 
 class FikirInfo(_Frozen):

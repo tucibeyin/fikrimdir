@@ -14,7 +14,7 @@ import httpx
 log = logging.getLogger("fikrimdir.anchor")
 
 # Esplora uyumlu genel API'ler (birbirinden bağımsız işletmeciler)
-DEFAULT_SOURCES = ("https://mempool.space/api", "https://blockstream.info/api")
+DEFAULT_SOURCES = ("https://mempool.space/api", "https://blockstream.info/api", "https://mempool.emzy.de/api")
 
 
 class ExplorerBitcoinVerifier:
@@ -31,6 +31,8 @@ class ExplorerBitcoinVerifier:
             r = await client.get(f"{base}/block-height/{height}")
             r.raise_for_status()
             block_hash = r.text.strip()
+            if len(block_hash) != 64 or any(c not in "0123456789abcdef" for c in block_hash):
+                return None
             r = await client.get(f"{base}/block/{block_hash}")
             r.raise_for_status()
             root = bytes.fromhex(r.json()["merkle_root"])

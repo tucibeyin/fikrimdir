@@ -231,8 +231,8 @@ def _explorer(roots: dict[str, str]) -> httpx.MockTransport:
     def handler(req: httpx.Request) -> httpx.Response:
         host = req.url.host
         if req.url.path.startswith("/api/block-height/"):
-            return httpx.Response(200, text="h" + host)
-        if host in roots and req.url.path == f"/api/block/h{host}":
+            return httpx.Response(200, text=f"{len(host):02x}" * 32)
+        if host in roots and req.url.path == f"/api/block/{len(host):02x}" + f"{len(host):02x}" * 31:
             return httpx.Response(200, json={"merkle_root": roots[host]})
         return httpx.Response(404)
 

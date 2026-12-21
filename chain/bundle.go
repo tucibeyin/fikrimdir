@@ -107,7 +107,7 @@ func (r *BundleResult) Summary() string {
 		r.FikirID, kinds[r.Kind], r.TxID, r.Height, r.BlockID, r.BlockTime, r.AnchorH, r.Confirms)
 	switch {
 	case !r.Anchored:
-		s += "  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 144 blokta bir alınır, daha sonra yeniden indirin)\n"
+		s += "  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)\n"
 	case r.AnchorStatus == "confirmed":
 		s += fmt.Sprintf("  çıpa:    #%d (%s) damgası Bitcoin #%d içinde; doğrulamak için: ots verify\n", r.AnchorH, r.AnchorID, r.BitcoinHeight)
 	default:

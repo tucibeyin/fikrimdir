@@ -29,7 +29,7 @@ type cnode struct {
 	invalid  bool
 	hdrOnly  bool   // yalnız başlık biliniyor (headers-first); gövde henüz gelmedi
 	base     uint32 // durma kolaylaştırması UYGULANMAMIŞ taban hedef (v1 bloklarda = h.Bits)
-	forkH    uint32 // en iyi zincirle ayrıldığı yükseklik (oluşturulurken; yan dal derinliğini ucuza ölçer)
+	forkP    *cnode // en iyi zincirle ayrıldığı düğüm (yan dal derinliğini ucuza ölçer; reorg sonrası bayatsa yukarı yürünerek yenilenir)
 	anchor   *cnode // ASERT çıpası (yükseklik HardenHeight−1); çıpadan önceki bloklarda nil
 
 	undo []Undo // yalnızca en iyi zincirin son MaxReorgDepth+1 bloğunda
@@ -316,13 +316,31 @@ func (c *Chain) onMainLocked(n *cnode) bool {
 	return int(n.height) < len(c.main) && c.main[n.height] == n
 }
 
+// forkPointLocked, düğümün en iyi zincirle ayrıldığı en yüksek ataysa döner (düğümün kendisi ana zincirdeyse kendisi).
+// Önbellek (forkP) bir reorg sonrası bayatlamış olabilir; bu durumda ebeveyne doğru yürüyerek (reorg derinliği kadar) yenilenir.
+func (c *Chain) forkPointLocked(n *cnode) *cnode {
+	if c.onMainLocked(n) {
+		return n
+	}
+	f := n.forkP
+	for f != nil && !c.onMainLocked(f) {
+		f = f.parent
+	}
+	if f == nil {
+		f = c.main[0]
+	}
+	n.forkP = f
+	return f
+}
+
 // branchPolicyLocked, yeni düğümün dalı node politikalarına uyuyor mu diye bakar: MaxReorg'dan derin ya da kontrol
 // noktasını geri alacak dal baştan reddedilir (iş kanıtı taşısa da): başlık/gövde sığdırılmaz, eşitleme hedefi olmaz.
 func (c *Chain) branchPolicyLocked(n *cnode) error {
-	if c.tip.height > n.forkH && c.tip.height-n.forkH > c.MaxReorg {
+	fh := c.forkPointLocked(n.parent).height
+	if c.tip.height > fh && c.tip.height-fh > c.MaxReorg {
 		return ErrDeepReorg
 	}
-	if len(c.ckpt) != 0 && c.ckptBlocksForkLocked(n.forkH, c.tip.height) {
+	if len(c.ckpt) != 0 && c.ckptBlocksForkLocked(fh, c.tip.height) {
 		return ErrCheckpoint
 	}
 	return nil
@@ -354,11 +372,7 @@ func (c *Chain) newNodeLocked(h *Header, id Hash, parent *cnode, base uint32) *c
 	tg, _ := CompactToBig(h.Bits)
 	n := &cnode{h: *h, id: id, parent: parent, height: h.Height, base: base,
 		work: new(big.Int).Add(parent.work, Work(tg)), anchor: parent.anchor, hdrOnly: true}
-	if c.onMainLocked(parent) {
-		n.forkH = parent.height
-	} else {
-		n.forkH = parent.forkH
-	}
+	n.forkP = c.forkPointLocked(parent)
 	if c.P.HardenHeight != 0 && h.Height == c.P.HardenHeight-1 {
 		n.anchor = n // ASERT çıpası: çatalın hemen önündeki blok
 	}

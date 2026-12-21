@@ -63,31 +63,58 @@ func TestOutputSumBoundIsPerAsset(t *testing.T) {
 	}
 }
 
-// Dışarıdan gelen kontrol noktası yalnız kendi zincirimizde yeterince derin, bildiğimiz bloklara konabilir
-// (gelecekteki bir yüksekliğe sahte nokta enjekte etmek ağı kilitleyemez).
-func TestNewCheckpointsMustBeKnownAndDeep(t *testing.T) {
+// Dışarıdan gelen tablo süzülür: yalnız bildiğimiz ve yeterince derin noktalar uygulanır; gelecek/derin olmayanlar yok
+// sayılır (sahte gelecek noktası ağı kilitleyemez, yeni düğüm kademeli alır); çelişki tümünü reddeder.
+func TestFilterNewCheckpoints(t *testing.T) {
 	a, blocks := kaynakZincir(t, 8, 600)
 	id := func(h int) Hash { return blocks[h-1].Header.ID() }
-	if err := a.CheckNewCheckpoints(map[uint32]Hash{3: id(3)}, 2); err != nil {
-		t.Fatalf("derin ve bilinen nokta kabul edilmeli: %v", err)
-	}
 	var fake Hash
 	fake[0] = 0xAA
-	for name, m := range map[string]map[uint32]Hash{
-		"gelecek yükseklik": {9: fake},
-		"uca fazla yakın":   {8: id(8)},
-		"yanlış kimlik":     {3: fake},
-	} {
-		if err := a.CheckNewCheckpoints(m, 2); !errors.Is(err, ErrCheckpoint) {
-			t.Fatalf("%s reddedilmeli: %v", name, err)
-		}
-	}
-	// zaten uygulanmış nokta, tabloda yeniden gelince derinlik şartına takılmaz
-	if err := a.SetCheckpoints(map[uint32]Hash{8: id(8)}); err != nil {
+	got, err := a.FilterNewCheckpoints(map[uint32]Hash{3: id(3), 7: id(7), 9: fake}, 2)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := a.CheckNewCheckpoints(map[uint32]Hash{8: id(8)}, 2); err != nil {
-		t.Fatalf("var olan nokta yeniden kabul edilmeli: %v", err)
+	if len(got) != 1 || got[3] != id(3) { // 7 uca fazla yakın, 9 gelecek: yok sayıldı
+		t.Fatalf("yalnız derin ve bilinen nokta alınmalı: %v", got)
+	}
+	if _, err := a.FilterNewCheckpoints(map[uint32]Hash{3: fake}, 2); !errors.Is(err, ErrCheckpoint) {
+		t.Fatalf("bildiğimiz yükseklikte yanlış kimlik reddedilmeli: %v", err)
+	}
+	if err := a.SetCheckpoints(map[uint32]Hash{3: id(3)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.FilterNewCheckpoints(map[uint32]Hash{3: id(4)}, 2); !errors.Is(err, ErrCheckpoint) {
+		t.Fatalf("mevcut noktayı değiştirme reddedilmeli: %v", err)
+	}
+	// yeni düğüm (kısa zincir): sunucudaki yüksek noktalar yok sayılır, hata değildir
+	b, _ := kaynakZincir(t, 2, 600)
+	if got, err := b.FilterNewCheckpoints(map[uint32]Hash{3: id(3), 8: id(8)}, 2); err != nil || len(got) != 0 {
+		t.Fatalf("henüz eşitlenmemiş düğüm hata vermemeli, nokta almamalı: %v %v", got, err)
+	}
+}
+
+// Reorg sonrası bayatlayan çatal noktası yeniden hesaplanır (önbellek yanlış derinlik vermez).
+func TestForkPointRecomputedAfterReorg(t *testing.T) {
+	a, _ := kaynakZincir(t, 4, 600)
+	a.MaxReorg = 20
+	_, fork := kaynakZincir(t, 7, 700) // genesis'ten çatallanan, daha çok işli dal: reorg olur
+	for _, b := range fork {
+		if err := a.AddBlock(b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, h := a.Tip(); h != 7 {
+		t.Fatalf("reorg sonrası uç 7 olmalı: %d", h)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	// eski dalın bir düğümü artık ana zincirde değil: çatal noktası genesis'e (0) çözülmeli
+	for _, n := range a.nodes {
+		if !a.onMainLocked(n) && n.height >= 2 {
+			if f := a.forkPointLocked(n); f.height != 0 {
+				t.Fatalf("eski dalın çatal noktası 0 olmalı, %d", f.height)
+			}
+		}
 	}
 }
 

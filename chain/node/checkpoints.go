@@ -92,9 +92,11 @@ func (n *Node) fetchCheckpoints() error {
 			return fmt.Errorf("kaynak mevcut kontrol noktasını (yükseklik %d) kaldırıyor ya da değiştiriyor: reddedildi", h)
 		}
 	}
-	if err := n.Chain.CheckNewCheckpoints(m, checkpointMinDepth); err != nil { // dosyaya yazmadan önce zincirle tutarlılık
+	m, err = n.Chain.FilterNewCheckpoints(m, checkpointMinDepth) // yalnız bildiğimiz ve yeterince derin noktalar
+	if err != nil {
 		return err
 	}
+	raw = []byte(chain.FormatCheckpoints(m))
 	dir := filepath.Dir(n.cfg.CheckpointFile)
 	tmp, err := os.CreateTemp(dir, ".ckpt-")
 	if err != nil {

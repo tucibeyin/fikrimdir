@@ -52,9 +52,17 @@ func TestFetchCheckpointsOnlyGrowsAndMatchesChain(t *testing.T) {
 	if err := n.fetchCheckpoints(); err == nil {
 		t.Fatal("noktayı değiştiren kaynak reddedilmeli")
 	}
-	body = "99999 " + strings.Repeat("ab", 32) + "\n2 " + id2 + "\n" // gelecek yükseklik enjeksiyonu
-	if err := n.fetchCheckpoints(); err == nil {
-		t.Fatal("gelecekteki yüksekliğe nokta eklenemez")
+	body = "2 " + id2 + "\n3 " + id3 + "\n99999 " + strings.Repeat("ab", 32) + "\n" // gelecek yükseklik enjeksiyonu
+	if err := n.fetchCheckpoints(); err != nil {
+		t.Fatalf("gelecek nokta yok sayılmalı, tablo reddedilmemeli: %v", err)
+	}
+	if _, err := n.loadCheckpoints(); err != nil {
+		t.Fatal(err)
+	}
+	for h := range n.Chain.Checkpoints() {
+		if h > 50 {
+			t.Fatalf("gelecekteki nokta uygulandı: %d", h)
+		}
 	}
 	body = "bozuk"
 	if err := n.fetchCheckpoints(); err == nil {

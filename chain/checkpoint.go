@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -91,24 +92,49 @@ func (c *Chain) checkTableLocked(m map[uint32]Hash) error {
 	return nil
 }
 
-// CheckNewCheckpoints, DIŞARIDAN (ağ kaynağından) gelen tablonun uygulanabilirliğini denetler: yeni her nokta zaten
-// en iyi zincirimizdeki bir bloğa, uçtan en az minDepth geride olmalıdır. Gelecekteki (henüz görmediğimiz) bir
-// yüksekliğe nokta eklenemez: aksi hâlde kaynağı ele geçiren biri sahte bir kimlikle ağı kalıcı kilitlerdi.
-func (c *Chain) CheckNewCheckpoints(m map[uint32]Hash, minDepth uint32) error {
+// FilterNewCheckpoints, DIŞARIDAN (ağ kaynağından) gelen tablodan uygulanabilir olanı süzer: mevcut tablo + kaynaktaki
+// yeni noktalardan yalnız kendi en iyi zincirimizde bulunan ve uçtan en az minDepth geride olanlar. Henüz görmediğimiz
+// (gelecek) ya da yeterince derin olmayan noktalar YOK SAYILIR (yeni katılan düğüm eşitlendikçe kademeli alır; sahte bir
+// gelecek noktası ağı kilitleyemez). Bildiğimiz bir yükseklikte farklı kimlik ya da mevcut bir noktayı değiştiren giriş
+// ise kaynağın çelişkisidir: ErrCheckpoint ile tümü reddedilir.
+func (c *Chain) FilterNewCheckpoints(m map[uint32]Hash, minDepth uint32) (map[uint32]Hash, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if err := c.checkTableLocked(m); err != nil {
-		return err
+		return nil, err
+	}
+	out := make(map[uint32]Hash, len(c.ckpt)+len(m))
+	for h, id := range c.ckpt {
+		out[h] = id
 	}
 	for h, id := range m {
-		if old, ok := c.ckpt[h]; ok && old == id {
+		if old, ok := c.ckpt[h]; ok {
+			if old != id {
+				return nil, fmt.Errorf("%w: mevcut nokta %d değiştirilemez", ErrCheckpoint, h)
+			}
 			continue
 		}
-		if int(h) >= len(c.main) || c.main[h].id != id || c.tip.height < h+minDepth {
-			return fmt.Errorf("%w: yeni nokta %d en iyi zincirimizde yeterince derin değil", ErrCheckpoint, h)
+		if int(h) < len(c.main) && c.main[h].id == id && c.tip.height >= h+minDepth {
+			out[h] = id
 		}
 	}
-	return nil
+	return out, nil
+}
+
+// FormatCheckpoints, tabloyu dosya biçiminde (artan yükseklikle) yazar.
+func FormatCheckpoints(m map[uint32]Hash) string {
+	hs := make([]uint32, 0, len(m))
+	for h := range m {
+		hs = append(hs, h)
+	}
+	sort.Slice(hs, func(i, j int) bool { return hs[i] < hs[j] })
+	var sb strings.Builder
+	sb.WriteString("# fikrimdir kontrol noktaları (düğüm tarafından kaynaktan süzülerek yazıldı)\n")
+	for _, h := range hs {
+		id := m[h]
+		fmt.Fprintf(&sb, "%d %x\n", h, id[:])
+	}
+	return sb.String()
 }
 
 // Checkpoints, tablonun bir kopyasını verir.

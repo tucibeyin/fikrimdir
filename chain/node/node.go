@@ -38,6 +38,7 @@ type Config struct {
 }
 
 type Node struct {
+	pwg   sync.WaitGroup // eş döngüleri
 	P     *chain.Params
 	Chain *chain.Chain
 	Pool  *Mempool
@@ -164,6 +165,19 @@ func (n *Node) ListenAddr() string {
 	return n.ln.Addr().String()
 }
 
+// startPeer, eşin döngüsünü başlatır; Stop bunların bitmesini bekler (depo kapanırken eş goroutine'i blok işlemesin).
+func (n *Node) startPeer(p *peer) {
+	n.mu.Lock()
+	if n.ctx.Err() != nil {
+		n.mu.Unlock()
+		p.close()
+		return
+	}
+	n.pwg.Add(1)
+	n.mu.Unlock()
+	go func() { defer n.pwg.Done(); p.run() }()
+}
+
 func (n *Node) goLoop(f func()) { n.wg.Add(1); go func() { defer n.wg.Done(); f() }() }
 
 func (n *Node) Stop() {
@@ -177,6 +191,7 @@ func (n *Node) Stop() {
 	}
 	n.mu.Unlock()
 	n.wg.Wait()
+	n.pwg.Wait()
 	n.Store.Close()
 }
 
@@ -345,7 +360,7 @@ func (n *Node) acceptLoop() {
 			c.Close()
 			continue
 		}
-		go p.run()
+		n.startPeer(p)
 	}
 }
 
@@ -427,7 +442,7 @@ func (n *Node) Connect(addr string) error {
 		c.Close()
 		return errors.New("bağlantı sınırı veya yinelenen eş")
 	}
-	go p.run()
+	n.startPeer(p)
 	return nil
 }
 
