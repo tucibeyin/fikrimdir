@@ -212,7 +212,12 @@ type Params struct {
 	Founder          [32]byte // kurucu payının sahibi (sıfır: pay yok); genesis özetine girer
 	StallFixHeight   uint32   // durma kuralı v2'nin başladığı yükseklik (genesis özetine girmez; 0: baştan v2)
 	UpdateOffHeight  uint32   // UPDATE kaydının kapandığı ilk yükseklik (genesis özetine girmez; 0: UPDATE hiç kapanmaz)
+	HardenHeight     uint32   // sertleştirme çatalının ilk yüksekliği (genesis özetine girmez; 0: hiç; ≥2 olmalı)
 }
+
+// hardened, bu yükseklikteki blokta sertleştirme kurallarının (ASERT, ücretsiz işlem kotası, sahip anahtarı denetimi)
+// geçerli olup olmadığını söyler.
+func (p *Params) hardened(height uint32) bool { return p.HardenHeight != 0 && height >= p.HardenHeight }
 
 // stallFixed, bu yükseklikteki blokta durma kuralının düzeltilmiş (v2) halinin geçerli olup olmadığını söyler.
 // v1: kolaylaştırılmış hedef sonraki bloklara taşınırdı ve aralık MaxFutureSeconds'a eşitti (madenci zaman damgasıyla
@@ -264,6 +269,50 @@ func (p *Params) RetargetBits(height uint32, parentBits uint32, firstTime, paren
 	return BigToCompact(nt)
 }
 
+// AsertBits, ASERT (aserti3-2d, Bitcoin Cash'in mutlak program tabanlı zorluk ayarı) ile bir sonraki bloğun hedefini verir:
+//
+//	hedef = çıpa_hedef · 2^((geçen_süre − 600·(blok_sayısı+1)) / yarım_ömür)
+//
+// Zorluk her blokta, ideal programa göre ne kadar önde ya da geride olunduğuna bakılarak değişir; hata birikmez
+// (program mutlaktır) ve zaman damgası oyunları yalnız tek bloğu etkiler. Tamsayı/sabit nokta: 2^x kesri 3. derece
+// polinomla (hata < %0,013), böylece tüm düğümlerde birebir aynı sonuç çıkar.
+//
+//	çıpaHedefBits  çıpa bloğun (HardenHeight−1) taban hedefi
+//	çıpaYükseklik  çıpa bloğun yüksekliği; çıpaEbeveynZaman çıpanın ebeveyninin zamanı
+//	ebeveynYükseklik, ebeveynZaman  yeni bloğun ebeveyni
+func (p *Params) AsertBits(anchorBits uint32, anchorHeight uint32, anchorParentTime uint64, parentHeight uint32, parentTime uint64) uint32 {
+	at, err := CompactToBig(anchorBits)
+	if err != nil {
+		return anchorBits
+	}
+	timeDelta := int64(parentTime) - int64(anchorParentTime)
+	heightDelta := int64(parentHeight) - int64(anchorHeight)
+	exponent := (timeDelta - BlockTargetSeconds*(heightDelta+1)) * 65536 / ASERTHalfLife
+	shifts := exponent >> 16 // aşağı yuvarlayan aritmetik kaydırma
+	frac := uint64(uint16(exponent))
+	factor := 65536 + ((195766423245049*frac + 971821376*frac*frac + 5127*frac*frac*frac + (1 << 47)) >> 48)
+	t := new(big.Int).Mul(at, new(big.Int).SetUint64(factor))
+	shifts -= 16
+	max := p.MaxTarget()
+	switch {
+	case shifts > 256:
+		t = max
+	case shifts >= 0:
+		t.Lsh(t, uint(shifts))
+	case shifts < -(256 + 64):
+		t.SetInt64(1)
+	default:
+		t.Rsh(t, uint(-shifts))
+	}
+	if t.Cmp(max) > 0 {
+		t = max
+	}
+	if t.Sign() == 0 {
+		t.SetInt64(1)
+	}
+	return BigToCompact(t)
+}
+
 // StallBits, ebeveyn ile blok arası en az bir aralık (interval, sn) ise hedefi her tam aralık için 2 kat kolaylaştırır
 // (genesis hedefini aşamaz).
 func (p *Params) StallBits(expected uint32, interval, parentTime, t uint64) uint32 {
@@ -294,7 +343,7 @@ func MainnetParams() (*Params, bool) {
 	t := new(big.Int).Div(two256, big.NewInt(mainnetHashesPerBlock))
 	p := &Params{Magic: [4]byte{'F', 'K', 'M', 'D'}, GenesisBits: BigToCompact(t), GenesisTime: mainnetGenesisTime,
 		GenesisMessage: mainnetGenesisMessage, GenesisBTCHeight: mainnetBTCHeight, StallFixHeight: MainnetStallFixHeight,
-		UpdateOffHeight: MainnetUpdateOffHeight}
+		UpdateOffHeight: MainnetUpdateOffHeight, HardenHeight: MainnetHardenHeight}
 	if mainnetBTCHash != "" {
 		b, err := hex.DecodeString(mainnetBTCHash)
 		if err != nil || len(b) != 32 {

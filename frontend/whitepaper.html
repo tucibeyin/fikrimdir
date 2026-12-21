@@ -94,6 +94,7 @@ blok_kimliği   = SHA-256(başlık)
 </code></pre>
 <p>İşlemlerin Merkle ağacı RFC 6962/9162 biçimindedir: yaprak ve düğümler farklı önek alır, tek kalan düğüm çoğaltılmaz. Bu, bir işlemin bir blokta olduğunu yalnızca birkaç yüz baytlık bir denetim yoluyla göstermeyi mümkün kılar (§9).</p>
 <p>Bir bloğun gövdesi en çok 16 MiB'dir; hedef blok süresi 10 dakikadır. Zorluk 144 blokta bir ayarlanır (bir seferde en çok dört kat); ağ aniden küçülürse, bir önceki bloktan sonra 240 dakika geçmişse (her tam 240 dakika için) o bloğun hedefi yarı zorluğa iner (durma kuralı). Kolaylaşma yalnız o bloğa uygulanır, sonraki blok taban hedefe döner; aralık, blok zaman damgasının gelecekte olabileceği 2 saatlik sınırdan uzun seçilmiştir, böylece bir madenci zaman damgasıyla zorluğu düşüremez.</p>
+<p><strong>Sertleştirme çatalı (blok 400).</strong> Blok 400'den itibaren zorluk her blokta <strong>ASERT</strong> ile ayarlanır (144'lük pencere ve durma kuralı kalkar; §16.5), blokta ücret ödemeyen işlem sayısı en çok 32'dir (§10) ve çıktı sahibi geçerli, küçük mertebesiz bir Ed25519 anahtarı olmalıdır. Önceki bloklar eski kurallarla geçerli kalır.</p>
 <h2 id="4-is-kant">4. İş kanıtı</h2>
 <p>Bir blok, başlığının <strong>Argon2id</strong> [3] özetinin zorluk hedefinin altında olmasıyla geçerlidir:</p>
 <pre><code>Argon2id(başlık; tuz=&quot;fikrimdir-pow-v1&quot;, t=1, m=16 MiB, p=1) ≤ hedef
@@ -149,6 +150,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <ul>
 <li><strong>Hashcash:</strong> işlem boyutuna göre 20–24 bitlik küçük bir iş kanıtı (sıradan bir bilgisayarda saniyeler mertebesinde bir hesap); yalnızca <strong>64 KiB'a kadar</strong> işlemlerde geçerlidir. Elinde hiç HAYAL olmayan bir kullanıcı, <strong>girdisiz bir "serbest mint"</strong> ile ilk fikrini yazabilir. Ağa girmenin kapısı budur.</li>
 <li><strong>Ücret:</strong> bayt başına en az 1 tane (1 HAYAL = 10⁸ tane). <strong>64 KiB'tan büyük işlemler (ses ve video içerenler) yalnızca ücretle yazılır</strong>; 12 MB'lık tam bir fikir ≈ 0,12 HAYAL öder. Ücret ödeyen hashcash çözmez.</li>
+<li><strong>Kota:</strong> blok 400'den itibaren bir blokta ücret ödemeden (yalnız hashcash ile) girebilen işlem sayısı en çok <strong>32</strong>'dir (≈ 2 MiB). Hashcash kısa ve ucuz olduğundan, kota olmadan bir saldırgan blokları bedava işlemlerle doldurabilirdi; ücret ödeyen işlemler bu kotadan etkilenmez. Düğümlerin bellek havuzu da ücretsiz işlemlere en çok onda birini ayırır ve dolunca bayt başına ücreti en düşük işlemi tahliye eder.</li>
 </ul>
 <p><strong>Büyüme.</strong> En kötü durumda (bütün bloklar tamamen dolu) defter yılda ≈ 0,88 TB (≈ 820 GiB) büyür (günde ≈ 2,25 GiB; tam medyalı yaklaşık 190 fikir). Bunu bayt başına ücret ve blok sınırı sınırlar. Bu bilinçli bir sınırdır: defter dünyanın bütün sesini ve görüntüsünü değil, <strong>seçilmiş fikirleri</strong> taşır. Devirler (≈ 300 bayt) ucuzdur. Kaldırma (pruning) kayıtların kalıcılığını bozduğundan arşiv düğümleri her şeyi tutar; düğüm işletme yükünü hafifletmek için ileride budanmış düğüm türü eklenebilir.</p>
 <h2 id="11-anahtarlar-cuzdan-ve-kurtarma">11. Anahtarlar, cüzdan ve kurtarma</h2>
@@ -251,6 +253,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p><em>İspat.</em> Bir blok, <code>Δ</code> süre içinde bir başka blok bulunursa çakışır; Teorem 5'e göre bu olasılık <code>1 − e^{−Δ/τ}</code>'dur. ∎</p>
 <p><em>Örnek:</em> <code>Δ = 2, 10, 30</code> sn için yetim oranı %0,33, %1,65, %4,9. İş kanıtı doğrulaması ≈ 50 ms sürdüğünden doğrulama gecikmesi bu hesapta ihmal edilebilir.</p>
 <h2 id="16-zorluk-ayar-durma-kural-ve-canllk">16. Zorluk ayarı, durma kuralı ve canlılık</h2>
+<p><em>Bu bölümün ASERT'ten önceki kuralları (144'lük pencere, durma kuralı) blok 399'a kadar geçerlidir; blok 400'den itibaren §16.5 geçerlidir.</em></p>
 <p><strong>Zorluk ayarı.</strong> Her 144 blokta bir (<code>h</code> ≡ 0 mod 144) yeni hedef şöyle bulunur. <code>A</code>, önceki 144 bloğun penceresindeki gerçek süredir (ilk ve son blok zaman damgasının farkı, 143 aralık); <code>E = 143·600 = 85.800</code> sn beklenen süredir:</p>
 <pre><code>T' = T · sıkıştır(A, E/4, 4E) / E        (genesis hedefini aşamaz)
 </code></pre>
@@ -313,6 +316,16 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p><strong>Teorem 10 (zaman damgasıyla zorluk düşürülemez).</strong> Bir madenci, yalnızca zaman damgasını ileri alarak durma kolaylaşması elde edemez: bir bloğun kolaylaşması için <code>t ≥ tₚ + D</code> gerekir, bloğun kabulü için ise <code>t ≤ şimdi + 7200</code> sn (gelecek sınırı). Bu ikisi birlikte <code>şimdi ≥ tₚ + D − 7200 = tₚ + 7200</code> verir: doğrulayıcının kendi saatine göre ebeveynin damgasından en az <strong>2 saat</strong> geçmiş olmalıdır. Kolaylaşma ayrıca yalnızca o blokta geçerlidir.</p>
 <p><em>İspat.</em> Eşitsizliklerin birleşimi; <code>D &gt; 7200</code> seçimi (<code>D = 14.400</code>) bunu garanti eder. ∎</p>
 <p><em>Not.</em> Eski (v1) kuralda <code>D = 7200</code> idi ve kolaylaşan hedef sonraki bloklara taşınıyordu; bu, zaman damgasını ileri alan bir madencinin zorluğu kademeli düşürmesine izin veriyordu. v2 her iki açığı kapatır (blok 85'te etkinleşti; öncesi eski kuralla doğrulanır). Zaman geri alma saldırısına karşı ayrıca: pencere sınırındaki blok ebeveyninden en çok 600 sn geri damgalanabilir ve her blok önceki 11 bloğun <strong>medyanından</strong> (MTP) kesin büyük damgalanmak zorundadır.</p>
+<p><strong>16.5 ASERT (blok 400 ve sonrası).</strong> Küçük bir ağda hesaplama gücü ani değişir (bir madenci gelir ya da ayrılır); 144 blokluk pencere ve ×4 sınırı bu salınımları geç yakalar. Blok 400'den itibaren sonraki bloğun hedefi, mutlak bir programa göre her blokta şöyle hesaplanır (<code>A</code> çıpa blok = 399. blok; <code>t_p</code>, <code>h_p</code> yeni bloğun ebeveyninin zamanı ve yüksekliği; <code>t_a⁻</code> çıpanın ebeveyninin zamanı; <code>τ = 7200</code> sn yarım ömür):</p>
+<pre><code>hedef(h) = hedef(A) · 2^( ( (t_p − t_a⁻) − 600·(h_p − h_A + 1) ) / τ )
+</code></pre>
+<p>Hesap tamsayı ve sabit noktadır (2^x'in kesri 3. derece polinomla, bağıl hata &lt; %0,013), tüm düğümlerde birebir aynı sonucu verir ve genesis hedefini aşamaz.</p>
+<p><strong>Teorem 16a (program değişmezliği).</strong> Blokların hepsi tam programdaysa (<code>t_p − t_a⁻ = 600(h_p − h_A + 1)</code>), hedef <code>A</code>'nınkine eşittir. Program <code>τ</code> kadar gerideyse hedef 2 kat kolay, <code>τ</code> kadar öndeyse yarı kolaydır.
+<em>İspat.</em> Üs 0 iken kesir 0 ve çarpan 65536 = 2¹⁶'dır; hedef 2¹⁶ ile çarpılıp 16 bit kaydırılınca aynı kalır. Üs ±τ/τ = ±1 iken kaydırma ±1'dir. ∎</p>
+<p><strong>Teorem 16b (hata birikmez; zaman damgası tek bloğu etkiler).</strong> Bir bloğun hedefi yalnız ebeveyninin zaman damgasına, yüksekliğine ve çıpaya bağlıdır. Bir madenci kendi bloğunun zaman damgasını en çok <code>MaxFutureSeconds = 2</code> saat ileri koyabilir; bu, <em>sonraki</em> bloğun hedefini en çok 2^(7200/7200) = 2 kat kolaylaştırır ve sonraki dürüst blok programa döner. Sürekli saldırı mümkün değildir: zaman damgası medyan kuralına (§3) ve ileri sınıra bağlıdır, ve ASERT mutlak programa bakar. Bu, eski v1 durma kuralındaki "kolaylaşma sonraki bloklara taşınıyordu" zafiyetini yapısal olarak ortadan kaldırır.</p>
+<p><strong>Teorem 16c (kararlılık).</strong> Sabit hesaplama gücünde, programın gerisi <code>L_n</code> (kümülatif gecikme) için <code>E[L_{n+1} − L_n | L_n] = 600(2^{−(L_n−L*)/τ} − 1) ≈ −(600·ln 2/τ)(L_n − L*)</code>. Yani <code>L_n</code>, <code>L*</code> etrafında blok başına <code>1 − 600·ln2/τ ≈ 0,94</code> çarpanıyla toparlanır (zaman sabiti ≈ 17 blok, ≈ 3 saat); durağan sapma <code>σ_L ≈ √(600²/(2·0,058)) ≈ 1,8·10³</code> sn, yani hedef gürültüsü yaklaşık ±%19'dur. Hesaplama gücü <code>k</code> kat düşerse programın <code>τ·log₂k</code> kadar geriye gitmesi gerekir: <code>k = 10</code> için ≈ 6,6 saat, <code>k = 3</code> için ≈ 3,2 saat.
+<em>İspat taslağı.</em> Hedef <code>T_n = T_0·2^{L_n/τ}</code> ve ortalama blok süresi hedefle ters orantılıdır; doğrusallaştırma yukarıdaki kararlı geri besleme katsayısını verir. ∎</p>
+<p>ASERT, blok 400'den itibaren durma kuralının yerini alır: uzun bir durmanın ardından ilk blokun zaman damgası programdan çok geride olduğundan hedef kendiliğinden üstel olarak kolaylaşır.</p>
 <h2 id="17-tesvik-arz-ve-takvim">17. Teşvik, arz ve takvim</h2>
 <p><strong>Tanım 4.</strong> <code>Ödül(h) = ⌊S₀ / 2^{⌊h/N⌋}⌋</code> tane (63 yarılanmadan sonra 0). Kurucu payı <code>F₀ = 1.050.000.000</code> HAYAL'dir ve genesis'te dört eşit dilimde kilitlidir: dilim <code>k ∈ {1,2,3,4}</code>, <code>h ≥ 52.500·k</code> yüksekliğinde harcanabilir.</p>
 <p><strong>Teorem 11 (arz üst sınırı).</strong> Zincirdeki toplam HAYAL, hiçbir zaman <code>21.000.000.000</code>'u geçmez. Kesin sınır: blok ödüllerinin toplamı en çok <code>2·N·S₀ = 19,95</code> milyardır; genesis bloğunun ödül işlemi olmadığından ve tam sayı kırpmasından dolayı gerçek toplam bundan <code>47.500,0252</code> HAYAL eksiktir (<code>≈ 20.999.952.500</code> HAYAL).</p>
@@ -597,7 +610,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 <tr>
 <td>Blok süresi</td>
-<td>hedef 600 sn; zorluk 144 blokta bir (en çok ×4 / ÷4); durma kuralı 24×600 sn (yalnız o bloğa)</td>
+<td>hedef 600 sn; blok 400'e kadar zorluk 144 blokta bir (en çok ×4 / ÷4) ve durma kuralı 24×600 sn; <strong>blok 400'den itibaren her blokta ASERT</strong> (yarım ömür 2 saat)</td>
 </tr>
 <tr>
 <td>Blok gövdesi</td>
@@ -625,7 +638,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 <tr>
 <td>Spam kuralı</td>
-<td>≤ 64 KiB: hashcash (20–24 bit) <strong>veya</strong> ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret</td>
+<td>≤ 64 KiB: hashcash (20–24 bit) <strong>veya</strong> ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret; blok 400'den itibaren blokta ücretsiz işlem ≤ 32</td>
 </tr>
 <tr>
 <td>Onay</td>

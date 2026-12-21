@@ -81,6 +81,8 @@ blok_kimliği   = SHA-256(başlık)
 
 Bir bloğun gövdesi en çok 16 MiB'dir; hedef blok süresi 10 dakikadır. Zorluk 144 blokta bir ayarlanır (bir seferde en çok dört kat); ağ aniden küçülürse, bir önceki bloktan sonra 240 dakika geçmişse (her tam 240 dakika için) o bloğun hedefi yarı zorluğa iner (durma kuralı). Kolaylaşma yalnız o bloğa uygulanır, sonraki blok taban hedefe döner; aralık, blok zaman damgasının gelecekte olabileceği 2 saatlik sınırdan uzun seçilmiştir, böylece bir madenci zaman damgasıyla zorluğu düşüremez.
 
+**Sertleştirme çatalı (blok 400).** Blok 400'den itibaren zorluk her blokta **ASERT** ile ayarlanır (144'lük pencere ve durma kuralı kalkar; §16.5), blokta ücret ödemeyen işlem sayısı en çok 32'dir (§10) ve çıktı sahibi geçerli, küçük mertebesiz bir Ed25519 anahtarı olmalıdır. Önceki bloklar eski kurallarla geçerli kalır.
+
 ## 4. İş kanıtı
 
 Bir blok, başlığının **Argon2id** [3] özetinin zorluk hedefinin altında olmasıyla geçerlidir:
@@ -166,6 +168,7 @@ Defterde yazı yazmak bedavaysa defter çöp doldurulur; ücret zorunluysa HAYAL
 
 - **Hashcash:** işlem boyutuna göre 20–24 bitlik küçük bir iş kanıtı (sıradan bir bilgisayarda saniyeler mertebesinde bir hesap); yalnızca **64 KiB'a kadar** işlemlerde geçerlidir. Elinde hiç HAYAL olmayan bir kullanıcı, **girdisiz bir "serbest mint"** ile ilk fikrini yazabilir. Ağa girmenin kapısı budur.
 - **Ücret:** bayt başına en az 1 tane (1 HAYAL = 10⁸ tane). **64 KiB'tan büyük işlemler (ses ve video içerenler) yalnızca ücretle yazılır**; 12 MB'lık tam bir fikir ≈ 0,12 HAYAL öder. Ücret ödeyen hashcash çözmez.
+- **Kota:** blok 400'den itibaren bir blokta ücret ödemeden (yalnız hashcash ile) girebilen işlem sayısı en çok **32**'dir (≈ 2 MiB). Hashcash kısa ve ucuz olduğundan, kota olmadan bir saldırgan blokları bedava işlemlerle doldurabilirdi; ücret ödeyen işlemler bu kotadan etkilenmez. Düğümlerin bellek havuzu da ücretsiz işlemlere en çok onda birini ayırır ve dolunca bayt başına ücreti en düşük işlemi tahliye eder.
 
 **Büyüme.** En kötü durumda (bütün bloklar tamamen dolu) defter yılda ≈ 0,88 TB (≈ 820 GiB) büyür (günde ≈ 2,25 GiB; tam medyalı yaklaşık 190 fikir). Bunu bayt başına ücret ve blok sınırı sınırlar. Bu bilinçli bir sınırdır: defter dünyanın bütün sesini ve görüntüsünü değil, **seçilmiş fikirleri** taşır. Devirler (≈ 300 bayt) ucuzdur. Kaldırma (pruning) kayıtların kalıcılığını bozduğundan arşiv düğümleri her şeyi tutar; düğüm işletme yükünü hafifletmek için ileride budanmış düğüm türü eklenebilir.
 
@@ -271,6 +274,8 @@ Bu bölüm, yukarıda anlatılan protokolün özelliklerini **kanıtlar**. Kanı
 
 ## 16. Zorluk ayarı, durma kuralı ve canlılık
 
+*Bu bölümün ASERT'ten önceki kuralları (144'lük pencere, durma kuralı) blok 399'a kadar geçerlidir; blok 400'den itibaren §16.5 geçerlidir.*
+
 **Zorluk ayarı.** Her 144 blokta bir (`h` ≡ 0 mod 144) yeni hedef şöyle bulunur. `A`, önceki 144 bloğun penceresindeki gerçek süredir (ilk ve son blok zaman damgasının farkı, 143 aralık); `E = 143·600 = 85.800` sn beklenen süredir:
 
 ```
@@ -318,6 +323,24 @@ Normal işleyişte kural **yok denecek kadar nadir** tetiklenir (`e⁻²⁴`); y
 *İspat.* Eşitsizliklerin birleşimi; `D > 7200` seçimi (`D = 14.400`) bunu garanti eder. ∎
 
 *Not.* Eski (v1) kuralda `D = 7200` idi ve kolaylaşan hedef sonraki bloklara taşınıyordu; bu, zaman damgasını ileri alan bir madencinin zorluğu kademeli düşürmesine izin veriyordu. v2 her iki açığı kapatır (blok 85'te etkinleşti; öncesi eski kuralla doğrulanır). Zaman geri alma saldırısına karşı ayrıca: pencere sınırındaki blok ebeveyninden en çok 600 sn geri damgalanabilir ve her blok önceki 11 bloğun **medyanından** (MTP) kesin büyük damgalanmak zorundadır.
+
+**16.5 ASERT (blok 400 ve sonrası).** Küçük bir ağda hesaplama gücü ani değişir (bir madenci gelir ya da ayrılır); 144 blokluk pencere ve ×4 sınırı bu salınımları geç yakalar. Blok 400'den itibaren sonraki bloğun hedefi, mutlak bir programa göre her blokta şöyle hesaplanır (`A` çıpa blok = 399. blok; `t_p`, `h_p` yeni bloğun ebeveyninin zamanı ve yüksekliği; `t_a⁻` çıpanın ebeveyninin zamanı; `τ = 7200` sn yarım ömür):
+
+```
+hedef(h) = hedef(A) · 2^( ( (t_p − t_a⁻) − 600·(h_p − h_A + 1) ) / τ )
+```
+
+Hesap tamsayı ve sabit noktadır (2^x'in kesri 3. derece polinomla, bağıl hata < %0,013), tüm düğümlerde birebir aynı sonucu verir ve genesis hedefini aşamaz.
+
+**Teorem 16a (program değişmezliği).** Blokların hepsi tam programdaysa (`t_p − t_a⁻ = 600(h_p − h_A + 1)`), hedef `A`'nınkine eşittir. Program `τ` kadar gerideyse hedef 2 kat kolay, `τ` kadar öndeyse yarı kolaydır.
+*İspat.* Üs 0 iken kesir 0 ve çarpan 65536 = 2¹⁶'dır; hedef 2¹⁶ ile çarpılıp 16 bit kaydırılınca aynı kalır. Üs ±τ/τ = ±1 iken kaydırma ±1'dir. ∎
+
+**Teorem 16b (hata birikmez; zaman damgası tek bloğu etkiler).** Bir bloğun hedefi yalnız ebeveyninin zaman damgasına, yüksekliğine ve çıpaya bağlıdır. Bir madenci kendi bloğunun zaman damgasını en çok `MaxFutureSeconds = 2` saat ileri koyabilir; bu, *sonraki* bloğun hedefini en çok 2^(7200/7200) = 2 kat kolaylaştırır ve sonraki dürüst blok programa döner. Sürekli saldırı mümkün değildir: zaman damgası medyan kuralına (§3) ve ileri sınıra bağlıdır, ve ASERT mutlak programa bakar. Bu, eski v1 durma kuralındaki "kolaylaşma sonraki bloklara taşınıyordu" zafiyetini yapısal olarak ortadan kaldırır.
+
+**Teorem 16c (kararlılık).** Sabit hesaplama gücünde, programın gerisi `L_n` (kümülatif gecikme) için `E[L_{n+1} − L_n | L_n] = 600(2^{−(L_n−L*)/τ} − 1) ≈ −(600·ln 2/τ)(L_n − L*)`. Yani `L_n`, `L*` etrafında blok başına `1 − 600·ln2/τ ≈ 0,94` çarpanıyla toparlanır (zaman sabiti ≈ 17 blok, ≈ 3 saat); durağan sapma `σ_L ≈ √(600²/(2·0,058)) ≈ 1,8·10³` sn, yani hedef gürültüsü yaklaşık ±%19'dur. Hesaplama gücü `k` kat düşerse programın `τ·log₂k` kadar geriye gitmesi gerekir: `k = 10` için ≈ 6,6 saat, `k = 3` için ≈ 3,2 saat.
+*İspat taslağı.* Hedef `T_n = T_0·2^{L_n/τ}` ve ortalama blok süresi hedefle ters orantılıdır; doğrusallaştırma yukarıdaki kararlı geri besleme katsayısını verir. ∎
+
+ASERT, blok 400'den itibaren durma kuralının yerini alır: uzun bir durmanın ardından ilk blokun zaman damgası programdan çok geride olduğundan hedef kendiliğinden üstel olarak kolaylaşır.
 
 ## 17. Teşvik, arz ve takvim
 
@@ -486,14 +509,14 @@ Bu bir başlangıçtır: fikrimdir'deki bitler, bir insanın bir fikri ifade edi
 | Ağ | mainnet, ağ kimliği `FKMD`; P2P TCP 7717 |
 | İmza / özet | Ed25519 / SHA-256 (etiket ayrımlı) |
 | Blok iş kanıtı | Argon2id, t=1, m=16 MiB, p=1 |
-| Blok süresi | hedef 600 sn; zorluk 144 blokta bir (en çok ×4 / ÷4); durma kuralı 24×600 sn (yalnız o bloğa) |
+| Blok süresi | hedef 600 sn; blok 400'e kadar zorluk 144 blokta bir (en çok ×4 / ÷4) ve durma kuralı 24×600 sn; **blok 400'den itibaren her blokta ASERT** (yarım ömür 2 saat) |
 | Blok gövdesi | ≤ 16 MiB |
 | Madenci ödülü | 47.500 HAYAL, her 210.000 blokta yarılanır; üst sınır 21 milyar HAYAL; %5 kurucu payı genesis'te kilitli (dört dilim, yaklaşık yılda bir açılır) |
 | Coinbase olgunlaşma | 100 blok |
 | Değişmezlik | UPDATE blok 140'tan itibaren geçersiz: bir fikir bir kez yazılır, kalır |
 | Fikir | metin ≤ 10 KiB UTF-8; açık not ≤ 512 bayt; görüntü/klip ≤ 12 MiB; ses ≤ 1 MiB; ≤ 16 başvuru; sayaç uint64 |
 | İşlem | ≤ 12 MiB + 1 MiB + 96 KiB; ≤ 128 girdi; ≤ 64 çıktı |
-| Spam kuralı | ≤ 64 KiB: hashcash (20–24 bit) **veya** ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret |
+| Spam kuralı | ≤ 64 KiB: hashcash (20–24 bit) **veya** ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret; blok 400'den itibaren blokta ücretsiz işlem ≤ 32 |
 | Onay | 1 = bloğa girdi; 6 = kesin (devir ve ödeme için önerilir) |
 | Çıpa | her 36 blokta bir, OpenTimestamps (Bitcoin) |
 | Adres / kurtarma | Bech32m `fkm1…` / BIP-39 24 kelime, SLIP-0010 `m/7717'/0'/i'` |

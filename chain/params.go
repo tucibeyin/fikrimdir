@@ -74,6 +74,12 @@ const MainnetStallFixHeight = 85
 // yükseklikten önce güncellenmelidir.
 const MainnetUpdateOffHeight = 140
 
+// MainnetHardenHeight, üçüncü sert çatalın (sertleştirme) mainnet'te başladığı ilk yüksekliktir. Bu yükseklikten
+// itibaren: (1) blok başına en çok MaxFreeTxsPerBlock ücretsiz (yalnız hashcash'li) işlem, (2) zorluk her blokta ASERT
+// ile ayarlanır (144'lük pencere ve durma kuralı kalkar), (3) çıktı sahibi geçerli, küçük mertebesiz bir Ed25519
+// anahtarı olmalıdır. Önceki bloklar eski kurallarla geçerli kalır. Tüm düğümler bu yükseklikten önce güncellenmelidir.
+const MainnetHardenHeight = 400
+
 // Ağ parametreleri (spec §6.1).
 const (
 	BlockTargetSeconds = 600
@@ -83,7 +89,9 @@ const (
 	MaxFutureSeconds   = 2 * 60 * 60
 	MedianTimeSpan     = 11
 	ConfirmFinal       = 6
-	MaxReorgDepth      = 144 // node politikası: bundan derin reorg reddedilir (çıpa aralığı)
+	ASERTHalfLife      = 2 * 60 * 60 // sn: program gerisindeki her yarım ömür hedefi 2 kat kolaylaştırır (HardenHeight sonrası)
+	MaxFreeTxsPerBlock = 32          // HardenHeight sonrası: blokta ücret ödemeyen (yalnız hashcash'li) en çok bu kadar işlem
+	MaxReorgDepth      = 144         // node politikası: bundan derin reorg reddedilir (çıpa aralığı)
 	AnchorInterval     = 144
 
 	// Argon2id blok PoW parametreleri.

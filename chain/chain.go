@@ -29,6 +29,7 @@ type cnode struct {
 	bodySize int
 	invalid  bool
 	base     uint32 // durma kolaylaştırması UYGULANMAMIŞ taban hedef (v1 bloklarda = h.Bits)
+	anchor   *cnode // ASERT çıpası (yükseklik HardenHeight−1); çıpadan önceki bloklarda nil
 
 	undo []Undo // yalnızca en iyi zincirin son MaxReorgDepth+1 bloğunda
 }
@@ -55,6 +56,7 @@ func New(p *Params) *Chain {
 	gn := &cnode{h: g.Header, b: g, id: g.Header.ID(), height: 0, work: big.NewInt(0), base: g.Header.Bits}
 	st := NewState()
 	st.NoUpdateFrom = p.UpdateOffHeight
+	st.HardenFrom = p.HardenHeight
 	st.applyGenesis(p)
 	return &Chain{P: p, Now: time.Now, nodes: map[Hash]*cnode{gn.id: gn}, main: []*cnode{gn}, tip: gn,
 		state: st, Content: memContent{}}
@@ -172,6 +174,9 @@ func (c *Chain) MainIDs(from uint32, max int) []Hash {
 	return out
 }
 
+// IsFreeTx, işlemin ücret yerine hashcash ile girip girmediğini söyler (ücreti asgari ücretin altında).
+func IsFreeTx(t *Tx, fee uint64) bool { return fee < MinFee(t.Size()) }
+
 // CheckTx, işlemin uç durumuna uygulanabilirliğini denetler (uygular ve geri alır; mempool kabulü).
 func (c *Chain) CheckTx(t *Tx) (uint64, error) {
 	if t.Kind == KindCoinbase {
@@ -201,6 +206,12 @@ func (c *Chain) mtp(n *cnode) uint64 {
 // requiredBits, bloğun başlığında bulunması gereken hedefi (bits) ve durma kolaylaştırması uygulanmamış taban hedefi (base)
 // döndürür. Çocuk blok tabanı ebeveynin base'inden alır: v2'de kolaylaşma sonraki bloklara taşınmaz.
 func (c *Chain) requiredBits(parent *cnode, height uint32, t uint64) (bits, base uint32) {
+	if c.P.hardened(height) && parent.anchor != nil {
+		// sertleştirme sonrası: her blokta ASERT; durma kuralı ve 144'lük pencere kalkar
+		a := parent.anchor
+		bits = c.P.AsertBits(a.base, a.height, a.parent.h.Time, parent.height, parent.h.Time)
+		return bits, bits
+	}
 	exp := parent.base
 	if height%RetargetInterval == 0 {
 		first := parent
@@ -271,7 +282,7 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	if !trusted && h.Time > uint64(c.Now().Unix())+MaxFutureSeconds {
 		return ErrTimeTooNew
 	}
-	if h.Height%RetargetInterval == 0 && h.Time+BlockTargetSeconds < parent.h.Time {
+	if !c.P.hardened(h.Height) && h.Height%RetargetInterval == 0 && h.Time+BlockTargetSeconds < parent.h.Time {
 		return errors.New("pencere sınırında zaman geri alınamaz (time-warp koruması)")
 	}
 	want, base := c.requiredBits(parent, h.Height, h.Time)
@@ -314,7 +325,10 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	}
 	tg, _ := CompactToBig(h.Bits)
 	n := &cnode{h: *h, b: b, id: id, parent: parent, height: h.Height, bodySize: size, base: base,
-		work: new(big.Int).Add(parent.work, Work(tg))}
+		work: new(big.Int).Add(parent.work, Work(tg)), anchor: parent.anchor}
+	if c.P.HardenHeight != 0 && h.Height == c.P.HardenHeight-1 {
+		n.anchor = n // ASERT çıpası: çatalın hemen önündeki blok
+	}
 	c.nodes[id] = n
 	if n.work.Cmp(c.tip.work) > 0 {
 		if err := c.switchTo(n); err != nil {
@@ -337,6 +351,7 @@ func (c *Chain) applyBlock(n *cnode) error {
 	c.state.Height = n.height
 	n.undo = nil
 	var fees uint64
+	free := 0
 	for i := 1; i < len(n.b.Txs); i++ {
 		fee, u, err := c.state.ApplyTx(n.b.Txs[i])
 		if err != nil {
@@ -345,6 +360,13 @@ func (c *Chain) applyBlock(n *cnode) error {
 		}
 		n.undo = append(n.undo, u)
 		fees += fee
+		if IsFreeTx(n.b.Txs[i], fee) {
+			free++
+		}
+	}
+	if c.P.hardened(n.height) && free > MaxFreeTxsPerBlock {
+		c.revertBlock(n)
+		return fmt.Errorf("%w: blokta %d ücretsiz işlem var, en çok %d olabilir", ErrInvalidBody, free, MaxFreeTxsPerBlock)
 	}
 	u, err := c.state.ApplyCoinbase(n.b.Txs[0], Subsidy(n.height)+fees)
 	if err != nil {
@@ -474,6 +496,7 @@ func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byt
 	var picked []*Tx
 	var undos []Undo
 	var fees uint64
+	free := 0
 	for _, t := range txs {
 		sz := t.Size()
 		if t.Kind != KindNormal || size+sz > MaxBlockBody {
@@ -482,6 +505,13 @@ func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byt
 		fee, u, err := c.state.ApplyTx(t)
 		if err != nil {
 			continue
+		}
+		if IsFreeTx(t, fee) {
+			if c.P.hardened(height) && free >= MaxFreeTxsPerBlock {
+				u() // kota doldu: ücretsiz işlemi bu bloğa alma
+				continue
+			}
+			free++
 		}
 		undos = append(undos, u)
 		picked = append(picked, t)

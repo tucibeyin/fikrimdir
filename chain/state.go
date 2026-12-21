@@ -150,6 +150,8 @@ type State struct {
 	Content ContentStore
 	// NoUpdateFrom, UPDATE kaydının geçersiz olduğu ilk yüksekliktir (0: UPDATE açık). Zincir parametrelerinden gelir.
 	NoUpdateFrom uint32
+	// HardenFrom, sertleştirme kurallarının (sahip anahtarı denetimi) başladığı ilk yüksekliktir (0: hiç).
+	HardenFrom uint32
 }
 
 func NewState() *State {
@@ -298,6 +300,9 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 	for idx := range tx.Outputs {
 		o := &tx.Outputs[idx]
 		r := &o.Rec
+		if s.HardenFrom != 0 && s.Height >= s.HardenFrom && !ValidOwnerKey(o.Owner) {
+			return 0, nil, errors.New("çıktı sahibi geçerli bir Ed25519 anahtarı değil (küçük mertebe ya da kanonik olmayan)")
+		}
 		ent := Entry{Value: o.Value, Owner: o.Owner, Born: s.Height}
 		switch r.Kind {
 		case RecNone:
@@ -447,6 +452,9 @@ func (s *State) ApplyCoinbase(tx *Tx, expect uint64) (Undo, error) {
 	o := &tx.Outputs[0]
 	if o.Value != expect {
 		return nil, fmt.Errorf("COINBASE değeri %d, beklenen %d", o.Value, expect)
+	}
+	if s.HardenFrom != 0 && s.Height >= s.HardenFrom && !ValidOwnerKey(o.Owner) {
+		return nil, errors.New("COINBASE sahibi geçerli bir Ed25519 anahtarı değil")
 	}
 	op := Outpoint{tx.ID(), 0}
 	s.put(op, Entry{Value: o.Value, Owner: o.Owner, Born: s.Height, Coinbase: true})

@@ -1,6 +1,7 @@
 package chain
 
 import (
+	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -202,4 +203,19 @@ func openMedia(ik [32]byte, blob []byte, what string) ([]byte, error) {
 		return nil, errors.New(what + " blob çok kısa")
 	}
 	return aead.Open(nil, blob[:chacha20poly1305.NonceSizeX], blob[chacha20poly1305.NonceSizeX:], nil)
+}
+
+// ValidOwnerKey, bir çıktı sahibi anahtarının sertleştirme kuralına uyup uymadığını söyler: kanonik kodlanmış, eğri
+// üzerinde bir nokta olmalı ve küçük mertebeli (kimlik, mertebe 2/4/8) olmamalıdır. Küçük mertebeli bir anahtar
+// "herkes harcayabilir" imzalar kabul eder ve Ed25519 gerçeklemeleri arasında ayrışmaya yol açar; bu yüzden
+// HardenHeight'tan itibaren böyle bir anahtara çıktı yazılamaz.
+func ValidOwnerKey(pub [32]byte) bool {
+	pt, err := new(edwards25519.Point).SetBytes(pub[:])
+	if err != nil {
+		return false
+	}
+	if !bytes.Equal(pt.Bytes(), pub[:]) { // kanonik olmayan kodlama (y ≥ p ya da x=0 iken işaret biti)
+		return false
+	}
+	return new(edwards25519.Point).MultByCofactor(pt).Equal(edwards25519.NewIdentityPoint()) != 1
 }
