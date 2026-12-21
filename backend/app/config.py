@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     btc_header_quorum: int = Field(default=2, ge=1)
     ots_calendars: str = "https://alice.btc.calendar.opentimestamps.org,https://bob.btc.calendar.opentimestamps.org"
     ots_timeout_s: float = Field(default=20.0, gt=0)
+    # /zincir sayfası kabuğu (docs/build_site.py üretir; ortak üst/alt bilgi). Yoksa sade bir kabuk kullanılır.
+    site_shell_path: str = "/var/www/fikrimdir.com/frontend/zincir.shell.html"
     max_tx_bytes: int = (12 << 20) + (1 << 20) + 96 * 1024 + 128 * 64 + 8192  # zincir MaxTxSize + imzalar (ikili)
 
 

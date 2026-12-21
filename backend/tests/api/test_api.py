@@ -126,3 +126,37 @@ async def test_checkpoints_endpoint(make_client, tmp_path):
     assert r.text.splitlines()[-1] == "144 " + "ab" * 32
     r = await make_client(checkpoint_file=str(tmp_path / "yok.txt")).get("/api/v1/anchors/checkpoints")
     assert r.status_code == 200 and r.text == ""
+
+
+# --- /zincir: betiksiz zincir özeti (botlar ve LLM'ler için) ---
+
+
+async def test_chain_summary_html_uses_shell(make_client, tmp_path):
+    shell = tmp_path / "zincir.shell.html"
+    shell.write_text("<html><body><header>ORTAK</header><main><!--sc:summary--></main></body></html>", encoding="utf-8")
+    async with make_client(site_shell_path=str(shell), anchor_dir=str(tmp_path / "a")) as c:
+        r = await c.get("/zincir")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert r.headers["vary"] == "Accept"
+    body = r.text
+    assert "ORTAK" in body and "<!--sc:summary-->" not in body
+    assert "Zincir yüksekliği: <strong>5</strong>" in body
+    assert "50,00 TELIF" in body  # 5_000_000_000 tane
+    assert body.count("<tr><td>") >= 6  # yükseklik 5..0
+
+
+async def test_chain_summary_markdown_negotiation(make_client, tmp_path):
+    async with make_client(anchor_dir=str(tmp_path / "a"), site_shell_path=str(tmp_path / "yok.html")) as c:
+        r = await c.get("/zincir", headers={"Accept": "text/markdown"})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/markdown")
+    assert "# fikrimdir zinciri: canlı özet" in r.text
+    assert "| 5 | `" in r.text and "Henüz çıpa yok" in r.text
+
+
+async def test_chain_summary_chain_down_is_503(gateway, make_client, tmp_path):
+    gateway.available = False
+    async with make_client(anchor_dir=str(tmp_path / "a")) as c:
+        r = await c.get("/zincir")
+    assert r.status_code == 503

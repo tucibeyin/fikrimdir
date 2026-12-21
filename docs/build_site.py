@@ -233,6 +233,15 @@ def main() -> None:
     (ROOT / "frontend" / "llms-full.txt").write_text(
         "# fikrimdir: tüm belgeler (ham metin)\n" + "".join(full), encoding="utf-8")
     print("-> frontend/llms-full.txt")
+
+    shell = TEMPLATE.format(
+        title="fikrimdir zinciri: canlı özet", desc="fikrimdir zincirinin canlı özeti: yükseklik, son bloklar, fikir sayısı ve Bitcoin çıpaları; betiksiz okunur.",
+        body="<!--sc:summary-->", extra_head="", url=f"{SITE}/zincir", md_url=f"{SITE}/zincir", site=SITE,
+        ld=json.dumps({"@context": "https://schema.org", "@type": "WebPage", "name": "fikrimdir zinciri: canlı özet", "url": f"{SITE}/zincir",
+                       "inLanguage": "tr", "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": SITE}}, ensure_ascii=False),
+        header="<!--sc:header--><!--/sc:header-->", footer="<!--sc:footer--><!--/sc:footer-->")
+    (ROOT / "frontend" / "zincir.shell.html").write_text(shell, encoding="utf-8")
+    print("-> frontend/zincir.shell.html (nginx sunmaz; /zincir backend'den)")
     print(f"üst/alt bilgi ve varlık sürümü: {chrome.apply_all()} sayfa güncellendi")
 
 

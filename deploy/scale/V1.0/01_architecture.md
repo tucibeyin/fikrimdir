@@ -658,6 +658,8 @@ fikrimdir.com e-postası node2'deki paylaşımlı **Stalwart** (`/project/mail`,
 
 ## 19. Backend (FastAPI) ve Frontend
 
+> **Betiksiz özet (2026-12-22):** `GET /zincir` (API dışında, robots serbest) zincir durumunu, son 10 bloğu ve çıpaları sunucu tarafında HTML (ortak üst/alt bilgi kabuğu) veya `Accept: text/markdown` ile Markdown üretir; botlar ve LLM'ler gezgin betiğini çalıştırmadan okur.
+
 **Repo düzeni (monorepo, her yerde `/var/www/fikrimdir.com` klonu):** `frontend/` (nginx kökü), `backend/` (FastAPI), `chain/` (Go), `deploy/scale/V1.0/` (bu doküman, scriptler, unit'ler).
 
 **Mimari (clean architecture, bağımlılık yönü içeri doğru):**

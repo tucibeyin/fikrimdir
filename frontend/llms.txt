@@ -21,7 +21,8 @@ Temel olgular:
 
 ## Araçlar
 - [Ana sayfa](https://fikrimdir.com/): özet, SSS, madencilik
-- [Zincir gezgini](https://fikrimdir.com/explorer.html): bloklar, adresler, fikir sorgulama (salt okunur)
+- [Zincir özeti](https://fikrimdir.com/zincir): canlı yükseklik, son bloklar, fikir sayısı, Bitcoin çıpaları; betiksiz HTML, `Accept: text/markdown` ile Markdown
+- [Zincir gezgini](https://fikrimdir.com/explorer.html): bloklar, adresler, fikir sorgulama (salt okunur, betik gerektirir)
 - Cüzdan ve fikir paylaşım alanı (üyelik) hazırlanıyor; henüz herkese açık değil.
 
 ## İletişim
