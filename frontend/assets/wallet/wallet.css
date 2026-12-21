@@ -15,3 +15,4 @@ button.alt { background:#1b2a4a; } button:disabled { opacity:.5; cursor:wait; }
 table { width:100%; border-collapse:collapse; } td,th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align: top; }
 th { color:var(--mut); font-size:12px; } img.preview { max-width:100%; border-radius:8px; margin-top:8px; }
 .warn { border-color:#7a5a1e; background:#2a2210; }
+.notice { padding:8px 10px; border-radius:8px; margin-bottom:10px; }

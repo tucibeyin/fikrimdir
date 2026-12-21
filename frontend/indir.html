@@ -72,9 +72,23 @@
 </tr>
 </tbody>
 </table>
-<p>Sürüm: ilk yayın, 2026-12-22. Tüm özetler tek dosyada: <a href="/indir/SHA256SUMS">SHA256SUMS</a>.</p>
-<p>Dosyayı açmadan önce özetini doğrulayın. Linux ve macOS için <code>sha256sum -c SHA256SUMS</code> (macOS'ta <code>shasum -a 256 -c SHA256SUMS</code>), Windows'ta <code>certutil -hashfile fikrimdir-windows-amd64.zip SHA256</code>. Özet yalnızca dosyanın indirirken bozulmadığını ve bu sayfadakiyle aynı olduğunu gösterir; yazılımın içeriğini ya da güvenliğini kanıtlamaz.</p>
-<p>Programlar henüz imzalı değildir. macOS ilk açılışta uyarı verebilir (<code>xattr -d com.apple.quarantine fkm fkmd</code>), Windows SmartScreen "bilinmeyen yayıncı" diyebilir.</p>
+<p>Sürüm: ilk yayın, 2026-12-22. Tüm özetler tek dosyada: <a href="/indir/SHA256SUMS">SHA256SUMS</a> (imza: <a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>).</p>
+<h2 id="dogrula-sahte-yazlma-kars">Doğrula: sahte yazılıma karşı</h2>
+<p>Yalnızca <strong>fikrimdir.com</strong> adresinden indirin. Arama sonuçlarındaki, reklamlardaki, e-postadaki ya da sohbetteki benzer adresler (fikrimdir, fikirmdir, fikrimdir.net gibi) bizim değildir. Biz hiçbir zaman 24 kelimelik kurtarma ifadenizi, parolanızı ya da özel anahtarınızı istemeyiz; isteyen herkes dolandırıcıdır.</p>
+<p><strong>1. Özet.</strong> Dosyanın indirirken bozulmadığını doğrulayın: Linux'ta <code>sha256sum -c SHA256SUMS</code>, macOS'ta <code>shasum -a 256 -c SHA256SUMS</code>, Windows'ta <code>certutil -hashfile fikrimdir-windows-amd64.zip SHA256</code> (çıkan değer yukarıdaki tabloyla aynı olmalı).</p>
+<p><strong>2. İmza.</strong> Özetler dosyası <a href="/indir/SHA256SUMS">SHA256SUMS</a> bizim anahtarımızla imzalıdır (<a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>). Sunucu ele geçirilse bile saldırgan geçerli bir imza üretemez, bu yüzden asıl koruma budur. Linux, macOS ve Windows 10+ ile gelen <code>ssh-keygen</code> yeterlidir:</p>
+<pre><code>curl -O https://fikrimdir.com/indir/SHA256SUMS
+curl -O https://fikrimdir.com/indir/SHA256SUMS.sig
+curl -o allowed_signers https://fikrimdir.com/indir/allowed_signers
+ssh-keygen -Y verify -f allowed_signers -I fikrimdir -n fikrimdir-release -s SHA256SUMS.sig &lt; SHA256SUMS
+</code></pre>
+<p>Çıktı <code>Good "fikrimdir-release" signature</code> ile başlamalıdır. İmza anahtarı (ed25519) parmak izi:</p>
+<pre><code>SHA256:tF3I8bUZy5tyhdm11w0SdGnmAUJJStR2UEJ5hPXrBuU
+</code></pre>
+<p><code>allowed_signers</code> dosyasının tek satırı şudur; sayfayla ya da başka bir kanalla (örneğin <a href="mailto:iletisim@fikrimdir.com">iletisim@fikrimdir.com</a> ile doğrulatarak) karşılaştırın:</p>
+<pre><code>fikrimdir namespaces=&quot;fikrimdir-release&quot; ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDb7AOQZrcpFqXRxYZKY4dE9a7hARAsJBVJbBdL702TL
+</code></pre>
+<p>Programlar henüz işletim sistemi tarafından imzalı değildir (Apple/Microsoft kodu imzası yok): macOS ilk açılışta uyarı verebilir (<code>xattr -d com.apple.quarantine fkm fkmd</code>), Windows SmartScreen "bilinmeyen yayıncı" diyebilir. Yukarıdaki iki doğrulama bu yüzden önemlidir.</p>
 <h2 id="cuzdan-olustur">Cüzdan oluştur</h2>
 <pre><code>./fkm new
 </code></pre>
