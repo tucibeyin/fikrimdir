@@ -44,6 +44,9 @@ def apply_all() -> int:
         s = old = p.read_text(encoding="utf-8")
         s = re.sub(r"<!--sc:header-->.*?<!--/sc:header-->", lambda _: HEADER, s, flags=re.S)
         s = re.sub(r"<!--sc:footer-->.*?<!--/sc:footer-->", lambda _, f=_footer_for(p.name): f, s, flags=re.S)
+        pre = '<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>'
+        if 'inter-latin.woff2" as="font"' not in s:
+            s = re.sub(r'(<link rel="stylesheet" href="/assets/chrome\.css)', pre + r"\n\1", s, count=1)
         for name, v in vers.items():
             s = re.sub(r'((?:href|src)="(?:/)?assets/%s)(?:\?v=[0-9a-f]+)?"' % re.escape(name),
                        lambda m: f'{m.group(1)}?v={v}"', s)
