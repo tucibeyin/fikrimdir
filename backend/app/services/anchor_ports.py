@@ -10,6 +10,9 @@ from app.domain.models import Anchor
 class Upgraded:
     raw: bytes
     bitcoin_height: int | None  # Bitcoin onayı varsa blok yüksekliği
+    # Kanıttaki her Bitcoin kanıtlaması: (Bitcoin blok yüksekliği, damgalanan özet = o bloğun merkle kökü).
+    # Takvim sunucusunun "onaylandı" demesi yetmez; çiftler bağımsız kaynaklardaki gerçek başlıkla karşılaştırılır.
+    attestations: tuple[tuple[int, bytes], ...] = ()
 
 
 class Timestamper(Protocol):
@@ -32,4 +35,14 @@ class AnchorStore(Protocol):
 class CheckpointSink(Protocol):
     def write(self, text: str) -> bool:
         """Kontrol noktası dosyasını atomik yazar; içerik aynıysa dokunmaz. Yazdıysa True."""
+        ...
+
+    def read(self) -> str:
+        """Mevcut içerik (dosya yoksa boş)."""
+        ...
+
+
+class BitcoinVerifier(Protocol):
+    async def verify(self, height: int, merkle_root: bytes) -> bool:
+        """Bitcoin'in `height` bloğunun merkle kökü `merkle_root` mu? Bağımsız kaynaklarda uzlaşma yoksa False."""
         ...

@@ -57,6 +57,9 @@ func (c *Chain) AddHeader(h *Header) (added bool, err error) {
 		return false, ErrInvalidBody
 	}
 	n := c.newNodeLocked(h, id, parent, base)
+	if err := c.branchPolicyLocked(n); err != nil {
+		return false, err
+	}
 	c.nodes[id] = n
 	c.noteHeaderLocked(n)
 	return true, nil

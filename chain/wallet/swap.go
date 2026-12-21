@@ -41,8 +41,11 @@ func (w *Wallet) NewBid(fikir chain.Hash, price uint64, key int) (*Bid, error) {
 	if fee < swapFee {
 		fee = swapFee
 	}
+	if price > chain.MaxMoney || fee > chain.MaxMoney {
+		return nil, errors.New("fiyat ya da ücret geçersiz (üst sınırı aşıyor)")
+	}
 	var coins []Coin
-	all, err := w.spendable()
+	all, err := w.spendableAsset(chain.AssetTelif)
 	if err != nil {
 		return nil, err
 	}
@@ -158,43 +161,36 @@ func (w *Wallet) Finish(tx *chain.Tx, b *Bid) error {
 	if tx.Inputs[0].Prev != (chain.Outpoint{Tx: hexHash(iv.Tx), Idx: iv.Idx}) {
 		return errors.New("işlemin ilk girdisi fikrin güncel çıktısı değil")
 	}
+	if err := checkBidAmounts(b); err != nil {
+		return err
+	}
+	if err := tx.CheckStateless(); err != nil {
+		return fmt.Errorf("işlem biçimi geçersiz: %w", err)
+	}
 	owned, err := w.C.Owner(buyer)
 	if err != nil {
 		return err
 	}
 	vals := map[chain.Outpoint]uint64{}
 	for _, o := range owned.Outputs {
-		vals[chain.Outpoint{Tx: hexHash(o.Tx), Idx: o.Idx}] = o.Value
+		if o.Asset == chain.AssetTelif && o.Fikir == nil { // alıcı yalnız düz TELIF girdisi verebilir
+			vals[chain.Outpoint{Tx: hexHash(o.Tx), Idx: o.Idx}] = o.Value
+		}
 	}
-	inSum := iv.Value
+	var buyerIn uint64
 	for _, in := range tx.Inputs[1:] {
 		v, ok := vals[in.Prev]
 		if !ok {
-			return errors.New("alıcı girdisi cüzdanda yok")
+			return errors.New("alıcı girdisi cüzdanda yok ya da düz TELIF değil")
 		}
-		inSum += v
+		if buyerIn+v < buyerIn {
+			return errors.New("alıcı girdi toplamı taşıyor")
+		}
+		buyerIn += v
 	}
-	var outSum, others uint64
-	gotFikir := false
-	var keep *chain.Record
-	for _, o := range tx.Outputs {
-		outSum += o.Value
-		if o.Owner != buyer {
-			others += o.Value
-		}
-		if o.Rec.Kind == chain.RecKeep && o.Rec.FikirID == id && o.Owner == buyer {
-			gotFikir = true
-			rec := o.Rec
-			keep = &rec
-		}
-	}
-	switch {
-	case !gotFikir:
-		return errors.New("işlem fikri alıcıya vermiyor")
-	case others > b.Price:
-		return errors.New("işlem alıcı dışına fiyattan fazla ödeme yapıyor")
-	case inSum < outSum || inSum-outSum > b.Fee:
-		return errors.New("işlemin ücreti teklifi aşıyor")
+	keep, err := checkSwapAmounts(tx, id, buyer, b, iv.Asset, iv.Value, buyerIn)
+	if err != nil {
+		return err
 	}
 	if iv.Fikir != nil && iv.Fikir.Mode == chain.ModePrivate {
 		if err := w.verifyHandoverKey(id, keep, bk); err != nil {
@@ -235,4 +231,46 @@ func checkBidAmounts(b *Bid) error {
 		return errors.New("teklifteki fiyat ya da ücret geçersiz (üst sınırı aşıyor)")
 	}
 	return nil
+}
+
+// checkSwapAmounts, satıcının kurduğu işlemin teklife uyup uymadığını VARLIK BAŞINA denetler (saf işlev, ağ yok):
+// telif ve patent ayrı korunur, alıcı dışına yalnız fiyat kadar TELIF çıkar, fikir kaydı yalnız alıcıya giden KEEP çıktısındadır.
+// Başarılıysa alıcıya giden KEEP kaydını verir.
+func checkSwapAmounts(tx *chain.Tx, id chain.Hash, buyer [32]byte, b *Bid, fikirAsset uint8, fikirValue, buyerTelifIn uint64) (*chain.Record, error) {
+	if fikirAsset >= chain.NumAssets {
+		return nil, errors.New("fikir çıktısının varlığı bilinmiyor")
+	}
+	var inSum, outSum, others [chain.NumAssets]uint64
+	inSum[fikirAsset] = fikirValue
+	inSum[chain.AssetTelif] += buyerTelifIn
+	var keep *chain.Record
+	for _, o := range tx.Outputs {
+		if o.Asset >= chain.NumAssets {
+			return nil, errors.New("işlemde bilinmeyen varlık var")
+		}
+		outSum[o.Asset] += o.Value
+		if o.Owner != buyer {
+			others[o.Asset] += o.Value
+		}
+		isKeep := o.Rec.Kind == chain.RecKeep && o.Rec.FikirID == id && o.Owner == buyer
+		if isKeep && keep == nil {
+			rec := o.Rec
+			keep = &rec
+		} else if o.Rec.Kind != chain.RecNone {
+			return nil, errors.New("işlem fikir kaydı taşıyan beklenmeyen bir çıktı içeriyor")
+		}
+	}
+	switch {
+	case keep == nil:
+		return nil, errors.New("işlem fikri alıcıya vermiyor")
+	case others[chain.AssetPatent] != 0:
+		return nil, errors.New("işlem patent varlığını alıcı dışına yolluyor")
+	case others[chain.AssetTelif] > b.Price:
+		return nil, errors.New("işlem alıcı dışına fiyattan fazla ödeme yapıyor")
+	case inSum[chain.AssetTelif] < outSum[chain.AssetTelif] || inSum[chain.AssetTelif]-outSum[chain.AssetTelif] > b.Fee:
+		return nil, errors.New("işlemin ücreti teklifi aşıyor")
+	case inSum[chain.AssetPatent] != outSum[chain.AssetPatent]:
+		return nil, errors.New("patent varlığı korunmuyor")
+	}
+	return keep, nil
 }

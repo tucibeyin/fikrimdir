@@ -6,7 +6,7 @@ import time
 
 from app.domain.errors import NotFoundError
 from app.domain.models import Anchor
-from app.services.anchor_ports import AnchorStore, CheckpointSink, Timestamper
+from app.services.anchor_ports import AnchorStore, BitcoinVerifier, CheckpointSink, Timestamper, Upgraded
 from app.services.ports import ChainGateway
 
 log = logging.getLogger("fikrimdir.anchor")
@@ -40,10 +40,12 @@ class AnchorJob:
         depth: int,
         checkpoints: CheckpointSink | None = None,
         checkpoint_depth: int = 100,
+        verifier: BitcoinVerifier | None = None,
     ) -> None:
         self._gw, self._stamper, self._store = gateway, stamper, store
         self._interval, self._depth = interval, depth
         self._ckpts, self._ckpt_depth = checkpoints, checkpoint_depth
+        self._verifier = verifier
 
     async def run_once(self, now: int | None = None) -> None:
         now = int(time.time()) if now is None else now
@@ -58,26 +60,47 @@ class AnchorJob:
         if self._ckpts is not None:
             await self._write_checkpoints(tip, self._ckpts)
 
+    async def _verified_height(self, up: Upgraded) -> int | None:
+        """Doğrulayıcı varsa yükseklik YALNIZ gerçek Bitcoin başlığıyla uzlaşan kanıtlamadan gelir."""
+        if self._verifier is None:
+            return up.bitcoin_height
+        for height, root in up.attestations:
+            if await self._verifier.verify(height, root):
+                return height
+        if up.attestations:
+            log.warning("kanıt Bitcoin başlığıyla doğrulanamadı (kaynak yok ya da uyuşmuyor): çıpa pending kalır")
+        return None
+
     async def _write_checkpoints(self, tip: int, sink: CheckpointSink) -> None:
         """Bitcoin'de ONAYLANMIŞ çıpaları fkmd kontrol noktası dosyası olarak yazar (`fkmd -checkpoints`).
 
-        Güvenlik: çıpa damgalandıktan sonra o blok reorg ile değişmiş olabilir; bu yüzden yalnız (a) Bitcoin'de onaylı,
-        (b) uçtan en az `checkpoint_depth` blok geride ve (c) şu anki en iyi zincirdeki blokla AYNI kimliğe sahip
-        çıpalar yazılır. Dosya atomik değiştirilir, yalnız büyür (yeni onaylar eklenir).
+        Güvenlik: çıpa damgalandıktan sonra o blok reorg ile değişmiş olabilir; bu yüzden yeni noktalar yalnız
+        (a) Bitcoin başlığıyla doğrulanmış, (b) uçtan en az `checkpoint_depth` blok geride ve (c) şu anki en iyi
+        zincirdeki blokla AYNI kimliğe sahip çıpalardan alınır. Dosya YALNIZ BÜYÜR: düğümler tabloyu yalnız büyüyen
+        kabul ettiğinden yazılmış satır asla düşürülmez (sonradan uyuşmazlık çıkarsa uyarılır, satır kalır; insan
+        müdahalesi gerekir).
         """
-        lines = []
+        points: dict[int, str] = {}
+        for line in (await asyncio.to_thread(sink.read)).splitlines():
+            parts = line.split()
+            if len(parts) == 2 and parts[0].isdigit():
+                points[int(parts[0])] = parts[1]
         for anchor in sorted(self._store.list(), key=lambda a: a.height):
             if anchor.status != "confirmed" or anchor.height > tip - self._ckpt_depth:
                 continue
             if (await self._gw.block(anchor.height)).id != anchor.block_id:
-                log.warning("çıpa %d zincirdeki blokla uyuşmuyor, kontrol noktasına alınmadı", anchor.height)
+                log.error("çıpa %d zincirdeki blokla uyuşmuyor: kontrol noktasına alınmadı", anchor.height)
                 continue
-            lines.append(f"{anchor.height} {anchor.block_id}")
-        text = "# fikrimdir kontrol noktaları: Bitcoin'de onaylı çıpalar (otomatik üretilir)\n" + "".join(
-            line + "\n" for line in lines
+            old = points.get(anchor.height)
+            if old is not None and old != anchor.block_id:
+                log.error("çıpa %d için kontrol noktası zaten farklı bir kimlikle yazılı: dokunulmadı", anchor.height)
+                continue
+            points[anchor.height] = anchor.block_id
+        text = "# fikrimdir kontrol noktaları: Bitcoin'de onaylı çıpalar (otomatik üretilir, yalnız büyür)\n" + "".join(
+            f"{h} {points[h]}\n" for h in sorted(points)
         )
         if await asyncio.to_thread(sink.write, text):
-            log.info("kontrol noktası dosyası güncellendi: %d nokta", len(lines))
+            log.info("kontrol noktası dosyası güncellendi: %d nokta", len(points))
 
     async def _stamp(self, height: int, now: int) -> None:
         block = await self._gw.block(height)
@@ -90,9 +113,10 @@ class AnchorJob:
         if raw is None:
             return
         up = await self._stamper.upgrade(raw)
-        if up.bitcoin_height is not None:
-            done = anchor.model_copy(update={"status": "confirmed", "bitcoin_height": up.bitcoin_height})
+        confirmed_at = await self._verified_height(up)
+        if confirmed_at is not None:
+            done = anchor.model_copy(update={"status": "confirmed", "bitcoin_height": confirmed_at})
             self._store.save(done, up.raw)
-            log.info("çıpa Bitcoin'de onaylandı: yükseklik %d -> btc %d", anchor.height, up.bitcoin_height)
+            log.info("çıpa Bitcoin'de onaylandı: yükseklik %d -> btc %d", anchor.height, confirmed_at)
         elif up.raw != raw:
             self._store.save(anchor, up.raw)

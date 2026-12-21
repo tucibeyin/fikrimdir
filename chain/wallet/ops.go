@@ -20,7 +20,6 @@ type Wallet struct {
 	Magic [5]byte // imza alan ayrımındaki ağ kimliği (Open anındaki UseMainnet ayarı)
 	Fee   uint64  // sonraki işlemlere konan madenci ücreti (TELIF tanesi); 0 = hashcash ile ücretsiz
 	Class uint8   // Mint için fikir sınıfı: chain.ClassEser (varsayılan) | chain.ClassBulus (patent harcı yakılır)
-	burn  uint64  // yalnız build içinde: yakılacak patent (başvuru harcı)
 }
 
 func Open(mnemonic string, c *Client) *Wallet {
@@ -65,7 +64,8 @@ func (c Coin) SpendableAt(nextHeight uint32) bool {
 	return !(c.Coinbase && nextHeight < c.Born+chain.CoinbaseMaturity)
 }
 
-// Coins, cüzdan anahtarlarının tüm harcanmamış çıktılarıdır.
+// Coins, cüzdan anahtarlarının tüm harcanmamış çıktılarıdır. Dönen toplam yalnız TELIF bakiyesidir; patent çıktıları
+// listede `Asset` alanıyla ayrılır (toplamı çağıran varlığa göre hesaplar).
 func (w *Wallet) Coins() ([]Coin, uint64, error) {
 	var out []Coin
 	var total uint64
@@ -162,7 +162,10 @@ func (w *Wallet) selectAsset(asset uint8, need uint64) ([]Coin, error) {
 // build, ins'i harcayan, outs'u üreten işlemi kurar: ücret/değişim hesaplar, gerekirse hashcash çözer ve imzalar.
 // ins'teki fikir çıktılarının fikirleri outs'ta devam etmelidir (kurallar zincirde denetlenir).
 // extraFee: ins para çıktılarını da kapsıyorsa ücret için yeterli para olmalı (çağıran seçer).
-func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.Tx, error) {
+func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int, burn uint64) (*chain.Tx, error) {
+	if len(ins) > chain.MaxInputs {
+		return nil, fmt.Errorf("işlem %d girdi gerektiriyor (en çok %d): tutarı parçalara bölerek gönderin", len(ins), chain.MaxInputs)
+	}
 	tx := &chain.Tx{Kind: chain.KindNormal, Outputs: append([]chain.Output(nil), outs...)}
 	var inA, outA [chain.NumAssets]uint64
 	for _, c := range ins {
@@ -175,7 +178,7 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 	for a := range inA {
 		need := outA[a]
 		if a == int(chain.AssetPatent) {
-			need += w.burn
+			need += burn
 		}
 		if inA[a] < need {
 			return nil, errors.New("çıktılar girdilerden büyük")
@@ -183,11 +186,11 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 	}
 	// telif dışındaki varlıklarda ücret yoktur: fazlası para üstü olarak aynı varlıkta geri döner
 	for a := chain.AssetTelif + 1; a < chain.NumAssets; a++ {
-		burn := uint64(0)
+		b := uint64(0)
 		if a == chain.AssetPatent {
-			burn = w.burn
+			b = burn
 		}
-		if ch := inA[a] - outA[a] - burn; ch > 0 {
+		if ch := inA[a] - outA[a] - b; ch > 0 {
 			tx.Outputs = append(tx.Outputs, chain.Output{Value: ch, Asset: a, Owner: w.Pub(changeKey)})
 		}
 	}
@@ -306,9 +309,7 @@ func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []b
 			}
 			ins = append(ins, more...)
 		}
-		w.burn = chain.PatentFilingFee
-		defer func() { w.burn = 0 }()
-		return w.build(ins, []chain.Output{out}, key)
+		return w.build(ins, []chain.Output{out}, key, chain.PatentFilingFee)
 	}
 	if w.Fee == 0 {
 		if sz := (&chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{out}}).Size() + 8 + 64; sz > chain.HashcashMaxSize {
@@ -325,7 +326,7 @@ func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []b
 	if err != nil {
 		return nil, err
 	}
-	return w.build(ins, []chain.Output{out}, key)
+	return w.build(ins, []chain.Output{out}, key, 0)
 }
 
 // fikirTx, fikir çıktısını (ve ücret paraları gerekirse) girdi yapan işlemi kurar.
@@ -339,7 +340,7 @@ func (w *Wallet) fikirTx(c Coin, out chain.Output) (*chain.Tx, error) {
 		}
 		ins = append(ins, more...)
 	}
-	return w.build(ins, []chain.Output{out}, c.Key)
+	return w.build(ins, []chain.Output{out}, c.Key, 0)
 }
 
 // secretKey, güncel sahibin K anahtarını (PRIVATE) çıktıdaki sarılı anahtardan açar.
@@ -401,7 +402,7 @@ func (w *Wallet) Pay(to [32]byte, amount uint64) (*chain.Tx, error) {
 	if err != nil {
 		return nil, err
 	}
-	return w.build(ins, []chain.Output{{Value: amount, Owner: to}}, ins[0].Key)
+	return w.build(ins, []chain.Output{{Value: amount, Owner: to}}, ins[0].Key, 0)
 }
 
 // PayAsset, amount tane patent (ya da verilen telif dışı varlığı) to adresine gönderir; ücret (varsa) telif girdisinden ödenir.
@@ -423,7 +424,7 @@ func (w *Wallet) PayAsset(asset uint8, to [32]byte, amount uint64) (*chain.Tx, e
 		}
 		ins = append(ins, more...)
 	}
-	return w.build(ins, []chain.Output{{Value: amount, Asset: asset, Owner: to}}, ins[0].Key)
+	return w.build(ins, []chain.Output{{Value: amount, Asset: asset, Owner: to}}, ins[0].Key, 0)
 }
 
 // AssetName, varlığın borsa sembolüdür.

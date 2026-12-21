@@ -96,7 +96,8 @@ type peer struct {
 	lastFill time.Time
 	tail     chain.Hash // son istenen blok toplu işinin son kimliği (eski getblocks akışı)
 	hdrs     bool       // eş headers-first (getheaders/headers) destekliyor
-	lastGB   time.Time
+	lastGB   time.Time  // getblocks için hız sınırı
+	lastGH   time.Time  // getheaders için ayrı hız sınırı (el sıkışma yarışında biri ötekini yutmasın)
 }
 
 func (p *peer) getAddr() string { p.mu.Lock(); defer p.mu.Unlock(); return p.addr }
@@ -328,6 +329,11 @@ func (p *peer) sendGetBlocks() {
 	p.send("getblocks", b)
 }
 
+// invDirectMax, tek bir inv ile doğrudan getdata'ya çevrilen en çok blok sayısıdır (yeni blok duyurusu 1-2 kimliktir).
+const invDirectMax = 8
+
+func (p *peer) usesHeaders() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.hdrs }
+
 func (p *peer) getHeight() uint32 { p.mu.Lock(); defer p.mu.Unlock(); return p.height }
 
 // syncMore, eşten eksik zinciri istemenin ilk adımıdır: headers-first eşte başlıkları, eski eşte bloklar listesini ister.
@@ -344,11 +350,11 @@ func (p *peer) syncMore() {
 
 func (p *peer) sendGetHeaders() {
 	p.mu.Lock()
-	if time.Since(p.lastGB) < time.Second {
+	if time.Since(p.lastGH) < time.Second {
 		p.mu.Unlock()
 		return
 	}
-	p.lastGB = time.Now()
+	p.lastGH = time.Now()
 	p.mu.Unlock()
 	loc := p.n.Chain.HeaderLocator()
 	b := make([]byte, 0, len(loc)*32)
@@ -460,6 +466,11 @@ func (p *peer) onInv(b []byte) error {
 		p.misbehave(50)
 		return err
 	}
+	if kind == invBlock && len(ids) > invDirectMax && p.usesHeaders() {
+		// headers-first eşten toplu blok duyurusu: başlıkların PoW'u denetlenmeden tam blok çekilmez; başlık iste
+		p.sendGetHeaders()
+		return nil
+	}
 	var want []chain.Hash
 	for _, id := range ids {
 		switch kind {
@@ -561,6 +572,7 @@ func (p *peer) onBlock(b *chain.Block) error {
 // yalnızca nesnel olarak geçersiz veri (PoW, imza, merkle...) eşi cezalandırır.
 func benignReject(err error) bool {
 	return errors.Is(err, chain.ErrTimeTooNew) || errors.Is(err, chain.ErrStorage) ||
+		errors.Is(err, chain.ErrDeepReorg) || errors.Is(err, chain.ErrCheckpoint) ||
 		errors.Is(err, chain.ErrUnknownInput) || errors.Is(err, ErrPoolFull) || errors.Is(err, ErrPoolConflict)
 }
 

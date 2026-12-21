@@ -8,6 +8,7 @@ import httpx
 from app.config import get_settings
 from app.infrastructure.anchor_store import FileAnchorStore
 from app.infrastructure.atomic_file import FileCheckpointSink
+from app.infrastructure.bitcoin_headers import ExplorerBitcoinVerifier
 from app.infrastructure.fkmd_gateway import FkmdGateway
 from app.infrastructure.ots_stamper import OtsStamper
 from app.services.anchor_service import AnchorJob
@@ -24,6 +25,9 @@ async def main() -> None:
             s.anchor_depth,
             FileCheckpointSink(s.checkpoint_file) if s.checkpoint_file else None,
             s.checkpoint_depth,
+            ExplorerBitcoinVerifier(
+                [u.strip() for u in s.btc_header_sources.split(",") if u.strip()], s.btc_header_quorum, s.ots_timeout_s
+            ),
         )
         await job.run_once()
 

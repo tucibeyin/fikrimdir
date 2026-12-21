@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"math/bits"
 	"runtime"
 	"sort"
 	"sync"
@@ -28,6 +29,7 @@ type cnode struct {
 	invalid  bool
 	hdrOnly  bool   // yalnız başlık biliniyor (headers-first); gövde henüz gelmedi
 	base     uint32 // durma kolaylaştırması UYGULANMAMIŞ taban hedef (v1 bloklarda = h.Bits)
+	forkH    uint32 // en iyi zincirle ayrıldığı yükseklik (oluşturulurken; yan dal derinliğini ucuza ölçer)
 	anchor   *cnode // ASERT çıpası (yükseklik HardenHeight−1); çıpadan önceki bloklarda nil
 
 	undo []Undo // yalnızca en iyi zincirin son MaxReorgDepth+1 bloğunda
@@ -182,8 +184,20 @@ func (c *Chain) MainIDs(from uint32, max int) []Hash {
 	return out
 }
 
-// IsFreeTx, işlemin ücret yerine hashcash ile girip girmediğini söyler (ücreti asgari ücretin altında).
-func IsFreeTx(t *Tx, fee uint64) bool { return fee < MinFee(t.Size()) }
+// IsFreeTx, işlemin ücretsiz (spam) kotasına sayılıp sayılmadığını söyler: ücret yerine hashcash ile girer (ücret asgari
+// altı) VE ekonomik maliyet taşımaz (buluş başvuru harcı ödeyen işlem sayılmaz).
+func IsFreeTx(t *Tx, fee uint64) bool {
+	if fee >= MinFee(t.Size()) {
+		return false
+	}
+	// Buluş kaydı başvuru harcı olarak patent yakar: gerçek bir maliyet öder, ücretsiz (spam) kotasına sayılmaz.
+	for i := range t.Outputs {
+		if t.Outputs[i].Rec.Kind == RecNew && t.Outputs[i].Rec.Class == ClassBulus {
+			return false
+		}
+	}
+	return true
+}
 
 // CheckTx, işlemin uç durumuna uygulanabilirliğini denetler (uygular ve geri alır; mempool kabulü).
 func (c *Chain) CheckTx(t *Tx) (uint64, error) {
@@ -297,11 +311,54 @@ func (c *Chain) checkHeaderLocked(h *Header, parent *cnode, trusted bool) (base 
 	return base, nil
 }
 
+// onMainLocked, düğümün en iyi zincirde olup olmadığını söyler.
+func (c *Chain) onMainLocked(n *cnode) bool {
+	return int(n.height) < len(c.main) && c.main[n.height] == n
+}
+
+// branchPolicyLocked, yeni düğümün dalı node politikalarına uyuyor mu diye bakar: MaxReorg'dan derin ya da kontrol
+// noktasını geri alacak dal baştan reddedilir (iş kanıtı taşısa da): başlık/gövde sığdırılmaz, eşitleme hedefi olmaz.
+func (c *Chain) branchPolicyLocked(n *cnode) error {
+	if c.tip.height > n.forkH && c.tip.height-n.forkH > c.MaxReorg {
+		return ErrDeepReorg
+	}
+	if len(c.ckpt) != 0 && c.ckptBlocksForkLocked(n.forkH, c.tip.height) {
+		return ErrCheckpoint
+	}
+	return nil
+}
+
+// pruneStaleLocked, en iyi zincirin MaxReorg'dan çok gerisinde kalan yan dalları bellekten atar (her 32 blokta bir):
+// bu dallara artık geçilemez (politika), gövdeleri ise (blok başına ≤16 MiB) sonsuza dek bellekte kalırdı.
+func (c *Chain) pruneStaleLocked() {
+	if c.tip.height%32 != 0 {
+		return
+	}
+	limit := int64(c.tip.height) - int64(c.MaxReorg) - 16
+	if limit <= 0 {
+		return
+	}
+	for id, n := range c.nodes {
+		if int64(n.height) < limit && !c.onMainLocked(n) {
+			delete(c.nodes, id)
+			n.b, n.undo = nil, nil
+		}
+	}
+	if !c.onMainLocked(c.bestHdr) && c.nodes[c.bestHdr.id] == nil {
+		c.bestHdr = c.tip
+	}
+}
+
 // newNodeLocked, doğrulanmış bir başlıktan zincir düğümü kurar (gövde olmadan).
 func (c *Chain) newNodeLocked(h *Header, id Hash, parent *cnode, base uint32) *cnode {
 	tg, _ := CompactToBig(h.Bits)
 	n := &cnode{h: *h, id: id, parent: parent, height: h.Height, base: base,
 		work: new(big.Int).Add(parent.work, Work(tg)), anchor: parent.anchor, hdrOnly: true}
+	if c.onMainLocked(parent) {
+		n.forkH = parent.height
+	} else {
+		n.forkH = parent.forkH
+	}
 	if c.P.HardenHeight != 0 && h.Height == c.P.HardenHeight-1 {
 		n.anchor = n // ASERT çıpası: çatalın hemen önündeki blok
 	}
@@ -382,18 +439,26 @@ func (c *Chain) addBlock(b *Block, trusted bool) error {
 	}
 	if !exists {
 		n = c.newNodeLocked(h, id, parent, base)
+		if err := c.branchPolicyLocked(n); err != nil {
+			return err
+		}
 		c.nodes[id] = n
 		c.noteHeaderLocked(n)
 	}
 	n.b, n.bodySize, n.hdrOnly = b, size, false
 	if n.work.Cmp(c.tip.work) > 0 {
 		if err := c.switchTo(n); err != nil {
-			if errors.Is(err, ErrStorage) { // yerel disk hatası: blok kusursuz olabilir, sonra yeniden denenebilsin
+			switch {
+			case errors.Is(err, ErrStorage): // yerel disk hatası: blok kusursuz olabilir, sonra yeniden denenebilsin
 				n.b, n.bodySize, n.hdrOnly = nil, 0, true
+			case errors.Is(err, ErrDeepReorg) || errors.Is(err, ErrCheckpoint):
+				// politika dışı dal: eşitleme hedefi olmasın, gövdesi bellekte kalmasın (bellek sızıntısı/sonsuz istek)
+				n.invalid, n.b = true, nil
 			}
 			return err
 		}
 	}
+	c.pruneStaleLocked()
 	return nil
 }
 
@@ -415,7 +480,11 @@ func (c *Chain) applyBlock(n *cnode) error {
 			return fmt.Errorf("%w: işlem %d: %v", ErrInvalidBody, i, err)
 		}
 		n.undo = append(n.undo, u)
-		fees += fee
+		var carry uint64
+		if fees, carry = bits.Add64(fees, fee, 0); carry != 0 {
+			c.revertBlock(n)
+			return fmt.Errorf("%w: ücret toplamı taşıyor", ErrInvalidBody)
+		}
 		if IsFreeTx(n.b.Txs[i], fee) {
 			free++
 		}
@@ -424,7 +493,12 @@ func (c *Chain) applyBlock(n *cnode) error {
 		c.revertBlock(n)
 		return fmt.Errorf("%w: blokta %d ücretsiz işlem var, en çok %d olabilir", ErrInvalidBody, free, MaxFreeTxsPerBlock)
 	}
-	u, err := c.state.ApplyCoinbase(n.b.Txs[0], Subsidy(n.height)+fees)
+	reward, carry := bits.Add64(Subsidy(n.height), fees, 0)
+	if carry != 0 || reward > MaxMoney {
+		c.revertBlock(n)
+		return fmt.Errorf("%w: ödül sınırı aşıyor", ErrInvalidBody)
+	}
+	u, err := c.state.ApplyCoinbase(n.b.Txs[0], reward)
 	if err != nil {
 		c.revertBlock(n)
 		return fmt.Errorf("%w: %v", ErrInvalidBody, err)
@@ -565,6 +639,10 @@ func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byt
 		}
 		fee, u, err := c.state.ApplyTx(t)
 		if err != nil {
+			continue
+		}
+		if fees+fee < fees || Subsidy(height)+fees+fee > MaxMoney { // taşma: bu işlemi alma
+			u()
 			continue
 		}
 		if IsFreeTx(t, fee) {

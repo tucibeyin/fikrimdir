@@ -98,6 +98,9 @@ func New(cfg Config) (*Node, error) {
 	n.addrs.load()
 	n.Pool = NewMempool(ch)
 	ch.OnTip = func(fork uint32, blocks []*chain.Block) error {
+		if ctx.Err() != nil {
+			return errors.New("düğüm durduruluyor") // depo kapanırken gelen blok: sessizce reddedilir (kapanış yarışı)
+		}
 		if err := st.SaveMain(fork, blocks); err != nil {
 			n.logf("depo yazma hatası: %v", err)
 			return err // zincir geçişi geri alır; düğüm diskte olmayan bir uca ilerlemez

@@ -51,6 +51,7 @@ func (n *Node) loadCheckpoints() (changed bool, err error) {
 const (
 	checkpointMaxBytes   = 64 << 10
 	checkpointFetchEvery = 10 * time.Minute
+	checkpointMinDepth   = 6 // dışarıdan gelen yeni nokta, uçtan en az bu kadar derinde olmalı
 )
 
 // fetchCheckpoints, kontrol noktası kaynağından (https) tabloyu çeker ve yalnız GÜVENLİYSE dosyaya yazar:
@@ -61,7 +62,12 @@ func (n *Node) fetchCheckpoints() error {
 	if err != nil || (u.Scheme != "https" && u.Hostname() != "127.0.0.1") {
 		return errors.New("kontrol noktası adresi https olmalı")
 	}
-	cl := &http.Client{Timeout: 20 * time.Second}
+	cl := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(req *http.Request, _ []*http.Request) error {
+		if req.URL.Scheme != "https" && req.URL.Hostname() != "127.0.0.1" {
+			return errors.New("https dışı yönlendirme reddedildi")
+		}
+		return nil
+	}}
 	resp, err := cl.Get(n.cfg.CheckpointURL)
 	if err != nil {
 		return err
@@ -86,7 +92,7 @@ func (n *Node) fetchCheckpoints() error {
 			return fmt.Errorf("kaynak mevcut kontrol noktasını (yükseklik %d) kaldırıyor ya da değiştiriyor: reddedildi", h)
 		}
 	}
-	if err := n.Chain.CheckCheckpoints(m); err != nil { // dosyaya yazmadan önce zincirle tutarlılık
+	if err := n.Chain.CheckNewCheckpoints(m, checkpointMinDepth); err != nil { // dosyaya yazmadan önce zincirle tutarlılık
 		return err
 	}
 	dir := filepath.Dir(n.cfg.CheckpointFile)

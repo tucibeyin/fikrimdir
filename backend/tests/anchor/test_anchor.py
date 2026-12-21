@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from opentimestamps.calendar import CommitmentNotFoundError
 from opentimestamps.core.notary import BitcoinBlockHeaderAttestation
@@ -9,6 +10,7 @@ from app.domain.models import Anchor, Block
 from app.infrastructure import ots_stamper
 from app.infrastructure.anchor_store import FileAnchorStore
 from app.infrastructure.atomic_file import FileCheckpointSink
+from app.infrastructure.bitcoin_headers import ExplorerBitcoinVerifier
 from app.infrastructure.ots_stamper import OtsStamper
 from app.services.anchor_ports import Upgraded
 from app.services.anchor_service import AnchorJob, AnchorReader
@@ -158,13 +160,95 @@ async def test_checkpoints_only_confirmed_deep_and_matching(tmp_path):
     await job.run_once()
     lines = [x for x in ck.read_text().splitlines() if not x.startswith("#")]
     assert lines == [f"144 {144:064x}", f"288 {288:064x}"]
-    # çıpadaki kimlik zincirdeki blokla uyuşmuyorsa (reorg) kontrol noktasına girmez
+    # yazılmış satırlar düşmez (dosya yalnız büyür): uyuşmazlık ve uca yakınlık yalnız YENİ noktaları engeller
     store.save(store.get(288).model_copy(update={"block_id": "ee" * 32}), b"x")
-    await job.run_once()
-    lines = [x for x in ck.read_text().splitlines() if not x.startswith("#")]
-    assert lines == [f"144 {144:064x}"]
-    # uca çok yakın çıpa yazılmaz
     gw.height = 300
     await job.run_once()
     lines = [x for x in ck.read_text().splitlines() if not x.startswith("#")]
-    assert lines == [f"144 {144:064x}"]
+    assert lines == [f"144 {144:064x}", f"288 {288:064x}"]
+
+
+async def test_new_mismatching_or_shallow_anchor_not_added(tmp_path):
+    store, st = FileAnchorStore(str(tmp_path / "a")), FakeStamper()
+    ck = tmp_path / "ck.txt"
+    job = AnchorJob(TallGateway(300), st, store, 144, 6, FileCheckpointSink(str(ck)), 100)
+    await job.run_once()
+    st.confirm_at = 900_000
+    store.save(store.get(144).model_copy(update={"block_id": "ee" * 32, "status": "confirmed"}), b"x")
+    await job.run_once()
+    lines = [x for x in ck.read_text().splitlines() if not x.startswith("#")]
+    assert lines == []  # 144 zincirdeki blokla uyuşmuyor; 288 uca fazla yakın (300-100 < 288)
+
+
+ROOT = bytes(range(32))
+
+
+class FakeVerifier:
+    def __init__(self, ok: bool) -> None:
+        self.ok, self.calls = ok, []
+
+    async def verify(self, height: int, merkle_root: bytes) -> bool:
+        self.calls.append((height, merkle_root))
+        return self.ok
+
+
+class AttStamper(FakeStamper):
+    async def upgrade(self, raw: bytes) -> Upgraded:
+        if not self.confirm_at:
+            return Upgraded(raw, None)
+        return Upgraded(raw=b"confirmed", bitcoin_height=self.confirm_at, attestations=((self.confirm_at, ROOT),))
+
+
+async def test_unverified_attestation_stays_pending(tmp_path):
+    store, st, v = FileAnchorStore(str(tmp_path)), AttStamper(), FakeVerifier(False)
+    job = AnchorJob(TallGateway(200), st, store, 144, 6, verifier=v)
+    await job.run_once()
+    st.confirm_at = 900_000  # takvim "onaylandı" der ama Bitcoin başlığı uyuşmaz
+    await job.run_once()
+    assert store.get(144).status == "pending" and v.calls == [(900_000, ROOT)]
+    v.ok = True
+    await job.run_once()
+    assert store.get(144).status == "confirmed" and store.get(144).bitcoin_height == 900_000
+
+
+async def test_checkpoint_file_only_grows(tmp_path):
+    store, st = FileAnchorStore(str(tmp_path / "a")), FakeStamper()
+    ck = tmp_path / "ck.txt"
+    gw = TallGateway(400)
+    job = AnchorJob(gw, st, store, 144, 6, FileCheckpointSink(str(ck)), 100)
+    await job.run_once()
+    st.confirm_at = 900_000
+    await job.run_once()
+    before = [x for x in ck.read_text().splitlines() if not x.startswith("#")]
+    assert len(before) == 2
+    for a in store.list():  # çıpalardan biri kaybolur/bozulur: yazılmış satır düşmez
+        (tmp_path / "a" / f"{a.height}.json").unlink()
+    await job.run_once()
+    assert [x for x in ck.read_text().splitlines() if not x.startswith("#")][:2] == before
+
+
+def _explorer(roots: dict[str, str]) -> httpx.MockTransport:
+    def handler(req: httpx.Request) -> httpx.Response:
+        host = req.url.host
+        if req.url.path.startswith("/api/block-height/"):
+            return httpx.Response(200, text="h" + host)
+        if host in roots and req.url.path == f"/api/block/h{host}":
+            return httpx.Response(200, json={"merkle_root": roots[host]})
+        return httpx.Response(404)
+
+    return httpx.MockTransport(handler)
+
+
+async def test_explorer_verifier_quorum_and_byte_order():
+    good = ROOT.hex()
+    srcs = ["https://a.example/api", "https://b.example/api"]
+    v = ExplorerBitcoinVerifier(srcs, 2, 5, _explorer({"a.example": good, "b.example": good}))
+    assert await v.verify(7, ROOT) and await v.verify(7, ROOT[::-1])  # iki bayt sırası da eşleşir
+    assert not await v.verify(7, bytes(32))
+    # bir kaynak uyuşmazsa ya da yoksa uzlaşma olmaz
+    v = ExplorerBitcoinVerifier(srcs, 2, 5, _explorer({"a.example": good, "b.example": "00" * 32}))
+    assert not await v.verify(7, ROOT)
+    v = ExplorerBitcoinVerifier(srcs, 2, 5, _explorer({"a.example": good}))
+    assert not await v.verify(7, ROOT)
+    with pytest.raises(ValueError):
+        ExplorerBitcoinVerifier(srcs[:1], 2, 5)

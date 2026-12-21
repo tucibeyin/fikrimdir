@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # Bitcoin'de onaylı çıpalardan fkmd kontrol noktası dosyası üretilir (boş: üretilmez); uçtan en az bu kadar geride
     checkpoint_file: str = "/var/lib/fikrimdir/checkpoints.txt"
     checkpoint_depth: int = Field(default=100, ge=6)
+    # Bitcoin başlık doğrulaması (bağımsız Esplora kaynakları, virgülle); en az `btc_header_quorum` kaynak uzlaşmalıdır
+    btc_header_sources: str = "https://mempool.space/api,https://blockstream.info/api"
+    btc_header_quorum: int = Field(default=2, ge=1)
     ots_calendars: str = "https://alice.btc.calendar.opentimestamps.org,https://bob.btc.calendar.opentimestamps.org"
     ots_timeout_s: float = Field(default=20.0, gt=0)
     max_tx_bytes: int = (12 << 20) + (1 << 20) + 96 * 1024 + 128 * 64 + 8192  # zincir MaxTxSize + imzalar (ikili)

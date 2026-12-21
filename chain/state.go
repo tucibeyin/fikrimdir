@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math/bits"
 	"sort"
 )
 
@@ -280,7 +281,10 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		if !tx.verifyScheme(e.Scheme, i, e.Owner, s.Magic) {
 			return 0, nil, fmt.Errorf("girdi %d imzası geçersiz", i)
 		}
-		inSum[e.Asset] += e.Value
+		var carry uint64
+		if inSum[e.Asset], carry = bits.Add64(inSum[e.Asset], e.Value, 0); carry != 0 {
+			return 0, nil, errors.New("girdi toplamı taşıyor")
+		}
 		if e.HasFikir {
 			fikirIn[e.Fikir.ID] = i
 		}
@@ -291,7 +295,10 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 	}
 	var burn uint64 // buluş türü her yeni fikir için başvuru harcı (patent), yakılır
 	for _, o := range tx.Outputs {
-		outSum[o.Asset] += o.Value
+		var carry uint64
+		if outSum[o.Asset], carry = bits.Add64(outSum[o.Asset], o.Value, 0); carry != 0 {
+			return 0, nil, errors.New("çıktı toplamı taşıyor")
+		}
 		if o.Rec.Kind == RecNew && o.Rec.Class == ClassBulus {
 			burn += PatentFilingFee
 		}
@@ -379,7 +386,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 				if err := s.checkRefs(r, old.Fikir.ID); err != nil {
 					return 0, nil, err
 				}
-				ent.Fikir = FikirInfo{ID: old.Fikir.ID, Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id, ContentOut: uint16(idx),
+				ent.Fikir = FikirInfo{ID: old.Fikir.ID, Mode: r.Mode, Class: old.Fikir.Class, ContentHash: r.ContentHash, ContentTx: id, ContentOut: uint16(idx),
 					ContentHeight: s.Height, Wrapped: r.Wrapped, Counter: bump(old.Fikir.Counter)}
 				puts = append(puts, put{ContentKey(id, uint16(idx)), r.Content()})
 			case RecReveal:

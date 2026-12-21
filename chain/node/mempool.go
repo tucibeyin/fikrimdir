@@ -31,7 +31,7 @@ type poolEntry struct {
 }
 
 // free, işlemin ücretsiz (hashcash ile giren) sayılıp sayılmadığıdır.
-func (e *poolEntry) free() bool { return e.fee < chain.MinFee(e.size) }
+func (e *poolEntry) free() bool { return chain.IsFreeTx(e.tx, e.fee) }
 
 // rateLess, a'nın bayt başına ücretinin b'ninkinden küçük olup olmadığını tam sayıyla (128 bit çarpım) söyler:
 // a.fee/a.size < b.fee/b.size  ⇔  a.fee*b.size < b.fee*a.size. Kayan noktanın uint64'te yuvarlama hatası yoktur.

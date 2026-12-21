@@ -66,5 +66,11 @@ class OtsStamper:
                     pass  # henüz Bitcoin'e girmedi
                 except Exception as exc:  # noqa: BLE001
                     log.warning("yükseltme %s başarısız: %s", att.uri, exc)
-        heights = [a.height for _, a in f.timestamp.all_attestations() if isinstance(a, BitcoinBlockHeaderAttestation)]
-        return Upgraded(raw=_dump(f), bitcoin_height=min(heights) if heights else None)
+        atts = tuple(
+            sorted(
+                (a.height, bytes(msg))
+                for msg, a in f.timestamp.all_attestations()
+                if isinstance(a, BitcoinBlockHeaderAttestation)
+            )
+        )
+        return Upgraded(raw=_dump(f), bitcoin_height=atts[0][0] if atts else None, attestations=atts)

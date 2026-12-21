@@ -2,6 +2,7 @@ package wallet
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"strings"
 	"testing"
 
@@ -110,5 +111,91 @@ func TestCheckBidAmountsRejectsOverflow(t *testing.T) {
 	}
 	if err := checkBidAmounts(&Bid{Price: 1, Fee: chain.MaxMoney + 1}); err == nil {
 		t.Fatal("aşırı ücret reddedilmeli")
+	}
+}
+
+func swapTx(buyer, seller [32]byte, id chain.Hash, outs ...chain.Output) *chain.Tx {
+	keep := chain.Output{Value: 5, Asset: chain.AssetTelif, Owner: buyer, Rec: chain.Record{Kind: chain.RecKeep, FikirID: id}}
+	return &chain.Tx{Kind: chain.KindNormal, Outputs: append([]chain.Output{keep, {Value: 100, Owner: seller}}, outs...)}
+}
+
+func TestCheckSwapAmountsPerAsset(t *testing.T) {
+	buyer, seller := [32]byte{1}, [32]byte{2}
+	id := chain.Hash{7}
+	bid := &Bid{Price: 100, Fee: 10}
+	// fikir çıktısı 5 TELIF taşıyor; alıcı 105 TELIF veriyor: fiyat 100, ücret 5 (≤10)
+	if _, err := checkSwapAmounts(swapTx(buyer, seller, id), id, buyer, bid, chain.AssetTelif, 5, 105); err != nil {
+		t.Fatalf("doğru takas reddedildi: %v", err)
+	}
+	cases := map[string]func() error{
+		"alıcı dışına fazla telif": func() error {
+			_, err := checkSwapAmounts(swapTx(buyer, seller, id, chain.Output{Value: 1, Owner: seller}), id, buyer, bid, chain.AssetTelif, 5, 106)
+			return err
+		},
+		"patent satıcıya": func() error {
+			tx := swapTx(buyer, seller, id, chain.Output{Value: 3, Asset: chain.AssetPatent, Owner: seller})
+			_, err := checkSwapAmounts(tx, id, buyer, bid, chain.AssetPatent, 3, 105)
+			return err
+		},
+		"ücret aşımı": func() error {
+			_, err := checkSwapAmounts(swapTx(buyer, seller, id), id, buyer, bid, chain.AssetTelif, 5, 130)
+			return err
+		},
+		"fazladan fikir kaydı": func() error {
+			extra := chain.Output{Value: 1, Owner: seller, Rec: chain.Record{Kind: chain.RecNew}}
+			_, err := checkSwapAmounts(swapTx(buyer, seller, id, extra), id, buyer, bid, chain.AssetTelif, 5, 106)
+			return err
+		},
+		"patent korunmuyor (girdi çıktıdan fazla)": func() error {
+			// fikir çıktısı 9 PATENT taşıyor ama işlem alıcıya yalnız 5 PATENT veriyor
+			keep := chain.Output{Value: 5, Asset: chain.AssetPatent, Owner: buyer, Rec: chain.Record{Kind: chain.RecKeep, FikirID: id}}
+			tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{keep, {Value: 100, Owner: seller}}}
+			_, err := checkSwapAmounts(tx, id, buyer, bid, chain.AssetPatent, 9, 105)
+			return err
+		},
+		"fikir alıcıya gitmiyor": func() error {
+			tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{{Value: 100, Owner: seller}}}
+			_, err := checkSwapAmounts(tx, id, buyer, bid, chain.AssetTelif, 5, 105)
+			return err
+		},
+	}
+	for name, f := range cases {
+		if f() == nil {
+			t.Errorf("%s: kabul edildi", name)
+		}
+	}
+	// patent taşıyan fikir çıktısı alıcıya olduğu gibi geçebilir
+	keep := chain.Output{Value: 9, Asset: chain.AssetPatent, Owner: buyer, Rec: chain.Record{Kind: chain.RecKeep, FikirID: id}}
+	tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{keep, {Value: 100, Owner: seller}}}
+	if _, err := checkSwapAmounts(tx, id, buyer, bid, chain.AssetPatent, 9, 105); err != nil {
+		t.Fatalf("patent taşıyan fikir takası reddedildi: %v", err)
+	}
+}
+
+func TestBuildRejectsTooManyInputsAndKeepsBurnPerCall(t *testing.T) {
+	w := &Wallet{privs: []ed25519.PrivateKey{DeriveKey("test", 0)}}
+	var coins []Coin
+	for i := 0; i < chain.MaxInputs+1; i++ {
+		coins = append(coins, Coin{Out: chain.Outpoint{Tx: chain.Hash{byte(i + 1)}}, Value: 10, Asset: chain.AssetTelif})
+	}
+	if _, err := w.build(coins, []chain.Output{{Value: 1, Owner: w.Pub(0)}}, 0, 0); err == nil {
+		t.Fatal("MaxInputs'tan fazla girdi reddedilmeli")
+	}
+	pat := []Coin{{Out: chain.Outpoint{Tx: chain.Hash{200}}, Value: 5 * chain.PatentFilingFee, Asset: chain.AssetPatent}}
+	tx, err := w.build(pat, []chain.Output{{Value: 1, Asset: chain.AssetPatent, Owner: w.Pub(0)}}, 0, chain.PatentFilingFee)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out uint64
+	for _, o := range tx.Outputs {
+		if o.Asset == chain.AssetPatent {
+			out += o.Value
+		}
+	}
+	if out != 5*chain.PatentFilingFee-chain.PatentFilingFee { // harç yakıldı, kalan para üstü
+		t.Fatalf("patent çıktı toplamı %d: harç yakılmadı", out)
+	}
+	if w.Class != 0 { // alan paylaşımı yok: burn artık parametre
+		t.Fatal("beklenmeyen durum")
 	}
 }

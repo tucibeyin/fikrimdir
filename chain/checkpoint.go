@@ -63,6 +63,12 @@ func (c *Chain) SetCheckpoints(m map[uint32]Hash) error {
 		}
 	}
 	c.ckpt, c.ckMax = cp, max
+	// tablo yenilendi: noktayla çelişen (yan dal) düğümler geçersiz sayılır, eşitleme hedefi bunlardan seçilmez
+	for _, n := range c.nodes {
+		if c.ckptConflictLocked(n.height, n.id) {
+			n.invalid, n.b = true, nil
+		}
+	}
 	return nil
 }
 
@@ -80,6 +86,26 @@ func (c *Chain) checkTableLocked(m map[uint32]Hash) error {
 		}
 		if n, ok := c.nodes[id]; ok && n.height != h {
 			return fmt.Errorf("%w: %x… yükseklik %d değil", ErrCheckpoint, id[:4], h)
+		}
+	}
+	return nil
+}
+
+// CheckNewCheckpoints, DIŞARIDAN (ağ kaynağından) gelen tablonun uygulanabilirliğini denetler: yeni her nokta zaten
+// en iyi zincirimizdeki bir bloğa, uçtan en az minDepth geride olmalıdır. Gelecekteki (henüz görmediğimiz) bir
+// yüksekliğe nokta eklenemez: aksi hâlde kaynağı ele geçiren biri sahte bir kimlikle ağı kalıcı kilitlerdi.
+func (c *Chain) CheckNewCheckpoints(m map[uint32]Hash, minDepth uint32) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err := c.checkTableLocked(m); err != nil {
+		return err
+	}
+	for h, id := range m {
+		if old, ok := c.ckpt[h]; ok && old == id {
+			continue
+		}
+		if int(h) >= len(c.main) || c.main[h].id != id || c.tip.height < h+minDepth {
+			return fmt.Errorf("%w: yeni nokta %d en iyi zincirimizde yeterince derin değil", ErrCheckpoint, h)
 		}
 	}
 	return nil

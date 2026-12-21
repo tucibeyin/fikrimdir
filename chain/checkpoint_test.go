@@ -40,7 +40,7 @@ func TestCheckpointBlocksConflictingBranch(t *testing.T) {
 	if _, h := a.Tip(); h != 6 {
 		t.Fatalf("zincir değişmemeli: yükseklik %d", h)
 	}
-	if _, e := a.AddHeader(&fork[2].Header); !errors.Is(e, ErrCheckpoint) {
+	if _, e := a.AddHeader(&fork[0].Header); !errors.Is(e, ErrCheckpoint) {
 		t.Fatalf("çelişen başlık ErrCheckpoint ile reddedilmeli: %v", e)
 	}
 }

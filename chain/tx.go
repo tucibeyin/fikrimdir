@@ -411,7 +411,7 @@ func (t *Tx) CheckStateless() error {
 	if len(t.Outputs) == 0 {
 		return errors.New("çıktı yok")
 	}
-	var sum uint64
+	var sum [NumAssets]uint64 // varlık başına: telif ve patent bağımsız korunur
 	for i := range t.Outputs {
 		o := &t.Outputs[i]
 		if o.Asset >= NumAssets {
@@ -423,8 +423,8 @@ func (t *Tx) CheckStateless() error {
 		if o.Value > MaxMoney {
 			return errors.New("çıktı değeri sınır dışı")
 		}
-		sum += o.Value
-		if sum > MaxMoney {
+		sum[o.Asset] += o.Value
+		if sum[o.Asset] > MaxMoney {
 			return errors.New("çıktı toplamı sınır dışı")
 		}
 		if err := o.Rec.check(o.Value); err != nil {
