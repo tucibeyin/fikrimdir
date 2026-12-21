@@ -36,8 +36,8 @@
     <meta name="twitter:description" content="Fikirler için izinsiz, PoW tabanlı zincir.">
     <meta name="twitter:image" content="https://fikrimdir.com/og.png">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind: derlenmiş CSS (docs/tools: npm run css) -->
+    <link rel="stylesheet" href="assets/site.css?v=84366b6fd5">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts: Inter + Source Serif 4 -->
@@ -45,50 +45,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        serif: ['Source Serif 4', 'serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#ecfeff',
-                            100: '#cffafe',
-                            200: '#a5f3fc',
-                            300: '#67e8f9',
-                            400: '#22d3ee',
-                            500: '#14b8a6',
-                            600: '#0d9488',
-                            700: '#0f766e',
-                            800: '#115e59',
-                            900: '#134e4a',
-                        },
-                        navy: {
-                            50: '#f0f6fc',
-                            100: '#d9e7f5',
-                            200: '#b3cfe9',
-                            300: '#7fa9d4',
-                            400: '#4a7daf',
-                            500: '#2b5a8a',
-                            600: '#1e4268',
-                            700: '#173553',
-                            800: '#0f2a43',
-                            900: '#0a1f33',
-                        },
-                        violet: {
-                            500: '#7c3aed',
-                            600: '#6d28d9',
-                            700: '#5b21b6',
-                        },
-                    },
-                }
-            }
-        }
-    </script>
 </head>
 
 <body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
@@ -216,7 +172,7 @@
                 <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-right-left text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Devret ve sat</h3><p class="mt-2 text-slate-300 text-sm">Fikir bir çıktıdır; telif ile karşılığında atomik takas yapılır. Para ve fikir aynı işlemde el değiştirir.</p></div>
                 <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-image text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Metin ve görsel birlikte</h3><p class="mt-2 text-slate-300 text-sm">Görsel de zincirdedir. Ayrı bir depoya ya da bir şirketin sunucusuna bağımlı değilsin.</p></div>
                 <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-network-wired text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">İzinsiz ağ</h3><p class="mt-2 text-slate-300 text-sm">Herkes düğüm çalıştırabilir, herkes madencilik yapabilir. fikrimdir.com ağın sahibi değil, ilk düğümüdür.</p></div>
-                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-brands fa-bitcoin text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Bitcoin çıpası <span class="text-xs font-normal text-amber-300">(blok 144 Bitcoin'e sabitlendi)</span></h3><p class="mt-2 text-slate-300 text-sm">Her 36 blokta bir (yaklaşık altı saatte bir) zincirin durumu OpenTimestamps ile Bitcoin'e damgalanır; geçmiş böylece ayrıca güvence altına alınır. Blok 144'ün damgası Bitcoin'in 981040. bloğunda onaylandı.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-brands fa-bitcoin text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Bitcoin çıpası</h3><p class="mt-2 text-slate-300 text-sm">Her 36 blokta bir (yaklaşık altı saatte bir) zincirin durumu OpenTimestamps ile Bitcoin'e damgalanır; geçmiş böylece ayrıca güvence altına alınır.</p></div>
             </div>
         </div>
     </section>

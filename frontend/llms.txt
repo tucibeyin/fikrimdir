@@ -10,9 +10,10 @@ Temel olgular:
 - Değişmezlik: bir fikir bir kez yazılır, kalır (UPDATE kapalı); düzeltme için yeni fikir yazılır ve eskisine başvurulur.
 - Her fikrin zincir sayacı vardır (devir ve açma sayısı).
 - Anahtarlar kullanıcıda kalır: imza ve şifreleme yerelde yapılır.
-- Zincirin durumu her 36 blokta bir (yaklaşık altı saat) OpenTimestamps ile Bitcoin'e damgalanır (blok 144 damgası Bitcoin'in 981040. bloğunda onaylandı).
+- Zincirin durumu her 36 blokta bir (yaklaşık altı saat) OpenTimestamps ile Bitcoin'e damgalanır.
 
 ## Belgeler
+- [Tüm belgeler tek dosyada (llms-full.txt)](https://fikrimdir.com/llms-full.txt): whitepaper, telif, patent ve kurucu fikir ham metinleri art arda
 - [Whitepaper (HTML)](https://fikrimdir.com/whitepaper.html): protokolün tam anlatımı. Ham metin: [whitepaper.md](https://fikrimdir.com/whitepaper.md)
 - [telif coin whitepaper](https://fikrimdir.com/whitepaper-telif.html): telifin matematiksel modeli (emisyon, kuyruk ödülü, enflasyon, ASERT, güvenlik; formüller ve grafikler). Ham metin: [whitepaper-telif.md](https://fikrimdir.com/whitepaper-telif.md)
 - [patent coin whitepaper](https://fikrimdir.com/whitepaper-patent.html): patentin matematiksel modeli (varlık başına korunum, harç ve yakım, süre işareti, öncelik). Ham metin: [whitepaper-patent.md](https://fikrimdir.com/whitepaper-patent.md)

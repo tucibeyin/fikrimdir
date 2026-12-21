@@ -125,6 +125,7 @@ def charts_in(body: str) -> str:
 
 
 def main() -> None:
+    full: list[str] = []
     for src, dst, md_name, fallback, published in PAGES:
         text = (ROOT / "docs" / src).read_text(encoding="utf-8")
         m = re.match(r"#\s+(.+)", text)
@@ -149,6 +150,10 @@ def main() -> None:
         (ROOT / "frontend" / md_name).write_text(text_src, encoding="utf-8")
         (ROOT / "frontend" / dst).write_text(out, encoding="utf-8")
         print(f"{src} -> frontend/{dst}")
+        full.append(f"\n\n<!-- {SITE}/{dst} -->\n\n{text_src}")
+    (ROOT / "frontend" / "llms-full.txt").write_text(
+        "# fikrimdir: tüm belgeler (ham metin)\n" + "".join(full), encoding="utf-8")
+    print("-> frontend/llms-full.txt")
 
 
 if __name__ == "__main__":

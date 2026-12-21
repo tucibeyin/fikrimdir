@@ -1,6 +1,12 @@
 {
   "name": "fikrimdir-docs-tools",
   "private": true,
-  "description": "Whitepaper matematik gösterimi (KaTeX) için derleme aracı; çıktı statik HTML'dir, sunucuda çalışmaz.",
-  "dependencies": { "katex": "0.16.11" }
+  "description": "Whitepaper matematik gösterimi (KaTeX) ve site CSS'i (Tailwind) için derleme araçları; çıktı statiktir, sunucuda çalışmaz.",
+  "dependencies": {
+    "katex": "0.16.11",
+    "tailwindcss": "3.4.17"
+  },
+  "scripts": {
+    "css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o ../../frontend/assets/site.css --minify"
+  }
 }
