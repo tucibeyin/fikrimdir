@@ -50,7 +50,8 @@ TEMPLATE = """<!DOCTYPE html>
 <meta property="og:image" content="{site}/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld}</script>
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/chrome.css">
+<link rel="stylesheet" href="assets/doc.css">
 {extra_head}
 </head>
 <body>
