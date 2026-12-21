@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://fikrimdir.com"
 # (kaynak, çıktı html, ham markdown adı, yedek başlık, yayın tarihi)
 PAGES = [
-    ("whitepaper.tr.md", "whitepaper.html", "whitepaper.md", "Whitepaper", "2026-12-19"),
+    ("whitepaper.tr.md", "whitepaper.html", "whitepaper.md", "Whitepaper", "2026-12-22"),
     ("whitepaper-telif.tr.md", "whitepaper-telif.html", "whitepaper-telif.md", "telif coin whitepaper", "2026-12-21"),
     ("whitepaper-patent.tr.md", "whitepaper-patent.html", "whitepaper-patent.md", "patent coin whitepaper", "2026-12-21"),
     ("kurucu-fikir.tr.md", "kurucu-fikir.html", "kurucu-fikir.md", "Kurucu fikir", "2026-12-19"),
