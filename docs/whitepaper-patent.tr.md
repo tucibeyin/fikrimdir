@@ -1,4 +1,4 @@
-# patent coin: matematiksel whitepaper
+# patent coin: whitepaper
 
 **Fuli** · fikrimdir.com · Sürüm 1.0 · 21 Aralık 2026
 

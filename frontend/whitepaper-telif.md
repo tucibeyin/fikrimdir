@@ -1,4 +1,4 @@
-# telif coin: matematiksel whitepaper
+# telif coin: whitepaper
 
 **Fuli** · fikrimdir.com · Sürüm 1.0 · 21 Aralık 2026
 

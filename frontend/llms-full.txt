@@ -665,7 +665,7 @@ Genesis bloğu **21 Aralık 2026**'da sabitlenmiştir. Bloğun mesajı, 170 bayt
 
 <!-- https://fikrimdir.com/whitepaper-telif.html -->
 
-# telif coin: matematiksel whitepaper
+# telif coin: whitepaper
 
 **Fuli** · fikrimdir.com · Sürüm 1.0 · 21 Aralık 2026
 
@@ -842,7 +842,7 @@ PoW tarafı: Grover algoritması bir hash araması için $2^{b}$ yerine $\approx
 
 <!-- https://fikrimdir.com/whitepaper-patent.html -->
 
-# patent coin: matematiksel whitepaper
+# patent coin: whitepaper
 
 **Fuli** · fikrimdir.com · Sürüm 1.0 · 21 Aralık 2026
 
