@@ -84,13 +84,25 @@ func fundedState(t *testing.T, a ed25519.PrivateKey) (*State, []Owned) {
 	st := NewState()
 	for h := uint32(1); h <= 3; h++ {
 		st.Height = h
-		cb := &Tx{Kind: KindCoinbase, Height: h, Outputs: []Output{{Value: Subsidy(h), Owner: pubOf(a)}}}
+		cb := testCoinbase(h, pubOf(a), nil)
 		if _, err := st.ApplyCoinbase(cb, Subsidy(h)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	st.Height = 3 + CoinbaseMaturity
-	return st, st.OwnedBy(pubOf(a))
+	var tel []Owned
+	for _, o := range st.OwnedBy(pubOf(a)) {
+		if o.Asset == AssetTelif {
+			tel = append(tel, o)
+		}
+	}
+	return st, tel
+}
+
+// testCoinbase, testlerde kullanılan iki varlıklı (telif + patent) ödül işlemidir; telif değeri yalnız ödüldür (ücretsiz).
+func testCoinbase(h uint32, owner [32]byte, msg []byte) *Tx {
+	return &Tx{Kind: KindCoinbase, Height: h, Msg: msg, Outputs: []Output{
+		{Value: Subsidy(h), Asset: AssetTelif, Owner: owner}, {Value: PatentSubsidy(h), Asset: AssetPatent, Owner: owner}}}
 }
 
 func TestTxRoundTripAndWork(t *testing.T) {
@@ -116,7 +128,7 @@ func TestTxRoundTripAndWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	// ağ kimliği imzaya bağlı: testnet imzası başka ağda geçmez
-	if tx.VerifyInput(0, pubOf(A), [4]byte{'F', 'K', 'M', 'D'}) {
+	if tx.VerifyInput(0, pubOf(A), [5]byte{'f', 'i', 'k', 'i', 'r'}) {
 		t.Fatal("başka ağda imza geçmemeli")
 	}
 	// içeriği bozulmuş işlem: ID değişir, imza geçmez
@@ -197,7 +209,7 @@ func TestUTXOFlowMintUpdateTransferReveal(t *testing.T) {
 	coin2 := st.OwnedBy(pubOf(A))
 	var feeCoin Owned
 	for _, o := range coin2 {
-		if !o.HasFikir {
+		if !o.HasFikir && o.Asset == AssetTelif {
 			feeCoin = o
 			break
 		}
@@ -218,13 +230,13 @@ func TestUTXOFlowMintUpdateTransferReveal(t *testing.T) {
 
 	// 3) B güncelleme yapar (public yeni içerik), ücret için A'nın parası kullanılamaz: B'nin parası yok
 	//    → ücretsiz yol: hashcash gerekir; burada A parayı B'ye gönderir
-	pay := spend(t, st.OwnedBy(pubOf(A))[:1], []ed25519.PrivateKey{A}, []Output{{Value: 5 * CoinUnit, Owner: pubOf(B)}}, pubOf(A))
+	pay := spend(t, telifOnly(st.OwnedBy(pubOf(A)))[:1], []ed25519.PrivateKey{A}, []Output{{Value: 5 * CoinUnit, Owner: pubOf(B)}}, pubOf(A))
 	if _, _, err := st.ApplyTx(pay); err != nil {
 		t.Fatal("ödeme", err)
 	}
 	var bCoin Owned
 	for _, o := range st.OwnedBy(pubOf(B)) {
-		if !o.HasFikir {
+		if !o.HasFikir && o.Asset == AssetTelif {
 			bCoin = o
 		}
 	}
@@ -286,7 +298,7 @@ func TestRevealAndConservationRules(t *testing.T) {
 	fikir, _ := st.Fikir(iid)
 	coin := func() Owned {
 		for _, o := range st.OwnedBy(pubOf(A)) {
-			if !o.HasFikir {
+			if !o.HasFikir && o.Asset == AssetTelif {
 				return o
 			}
 		}
@@ -348,11 +360,11 @@ func TestRevealAndConservationRules(t *testing.T) {
 	// olgunlaşmamış coinbase harcanamaz
 	st2 := NewState()
 	st2.Height = 5
-	cb := &Tx{Kind: KindCoinbase, Height: 5, Outputs: []Output{{Value: Subsidy(5), Owner: pubOf(A)}}}
+	cb := testCoinbase(5, pubOf(A), nil)
 	if _, err := st2.ApplyCoinbase(cb, Subsidy(5)); err != nil {
 		t.Fatal(err)
 	}
-	early := spend(t, st2.OwnedBy(pubOf(A)), []ed25519.PrivateKey{A}, []Output{{Value: 1, Owner: pubOf(B)}}, pubOf(A))
+	early := spend(t, telifOnly(st2.OwnedBy(pubOf(A))), []ed25519.PrivateKey{A}, []Output{{Value: 1, Owner: pubOf(B)}}, pubOf(A))
 	if _, _, err := st2.ApplyTx(early); err == nil {
 		t.Fatal("olgunlaşmamış coinbase harcandı")
 	}
@@ -362,15 +374,45 @@ func TestSubsidySchedule(t *testing.T) {
 	if Subsidy(0) != InitialSubsidy || Subsidy(HalvingInterval-1) != InitialSubsidy || Subsidy(HalvingInterval) != InitialSubsidy/2 {
 		t.Fatal("yarılanma yanlış")
 	}
-	if Subsidy(63*HalvingInterval) != 0 {
-		t.Fatal("63. yarılanma sonrası 0 olmalı")
+	// kuyruk emisyonu: ödül TailSubsidy'nin altına inmez ve sonsuza kadar sürer
+	if Subsidy(8*HalvingInterval) <= TailSubsidy || Subsidy(9*HalvingInterval) != TailSubsidy {
+		t.Fatalf("kuyruk ödülü 9. yarılanmada başlamalı: %d %d", Subsidy(8*HalvingInterval), Subsidy(9*HalvingInterval))
 	}
+	if Subsidy(63*HalvingInterval) != TailSubsidy || Subsidy(1<<31) != TailSubsidy {
+		t.Fatal("kuyruk ödülü sonsuza kadar TailSubsidy olmalı")
+	}
+	prev := Subsidy(0)
+	for h := uint32(1); h < 64; h++ {
+		if s := Subsidy(h * HalvingInterval); s > prev || s < TailSubsidy {
+			t.Fatalf("ödül tek yönlü azalmalı ve tabana dayanmalı: h=%d %d", h, s)
+		} else {
+			prev = s
+		}
+	}
+	// arz doğrusal büyür; 64 bit gösterim sınırına binlerce yılda ulaşır (blok başına 600 sn)
 	var total uint64
-	for h := uint32(0); h < 64; h++ {
+	for h := uint32(0); h < 9; h++ {
 		total += uint64(HalvingInterval) * Subsidy(h*HalvingInterval)
 	}
-	if total+FounderPremine > MaxMoney || total+FounderPremine < MaxMoney-CoinUnit {
-		t.Fatalf("toplam arz %d, üst sınır %d", total, MaxMoney)
+	years := (uint64(MaxMoney) - FounderPremine - total) / (TailSubsidy * 52_560)
+	if years < 5000 {
+		t.Fatalf("gösterim sınırına yalnızca %d yılda ulaşılıyor", years)
+	}
+}
+
+func TestUnknownAssetRejected(t *testing.T) {
+	A := keyOf(42)
+	tx := &Tx{Kind: KindNormal, Outputs: []Output{{Asset: 1, Owner: pubOf(A), Rec: Record{Kind: RecNone}}}}
+	if err := tx.CheckStateless(); err == nil {
+		t.Fatal("bilinmeyen varlık reddedilmeli")
+	}
+}
+
+func TestUnknownSignatureSchemeRejected(t *testing.T) {
+	A := keyOf(41)
+	tx := &Tx{Kind: KindNormal, Outputs: []Output{{Scheme: 1, Owner: pubOf(A), Rec: Record{Kind: RecNone}}}}
+	if err := tx.CheckStateless(); err == nil {
+		t.Fatal("bilinmeyen imza şeması reddedilmeli")
 	}
 }
 
@@ -536,7 +578,7 @@ func TestCoinbaseRulesAndFees(t *testing.T) {
 	if err := c.AddBlock(b1); err != nil {
 		t.Fatal(err)
 	}
-	if got := c.Balance(testMiner); got != Subsidy(1) {
+	if got := c.Balance(testMiner, AssetTelif); got != Subsidy(1) {
 		t.Fatalf("ödül: %d", got)
 	}
 	// kural ihlalleri
@@ -568,7 +610,7 @@ func TestCoinbaseRulesAndFees(t *testing.T) {
 
 	// olgunlaşma: 100 blok sonra harcanır; ücret madenci ödülüne eklenir
 	last := mineN(t, c, CoinbaseMaturity, b1.Header.Time)
-	coins := c.OwnedBy(testMiner)
+	coins := telifOnly(c.OwnedBy(testMiner))
 	pay := spend(t, coins[:1], []ed25519.PrivateKey{testMinerKey}, []Output{{Value: 7 * CoinUnit, Owner: pubOf(keyOf(0x0b))}}, testMiner)
 	blk := mineBlock(t, c, last.Header.Time, []*Tx{pay}, 600)
 	fee := MinFee(pay.Size())
@@ -578,7 +620,7 @@ func TestCoinbaseRulesAndFees(t *testing.T) {
 	if err := c.AddBlock(blk); err != nil {
 		t.Fatal(err)
 	}
-	if got := c.Balance(pubOf(keyOf(0x0b))); got != 7*CoinUnit {
+	if got := c.Balance(pubOf(keyOf(0x0b)), AssetTelif); got != 7*CoinUnit {
 		t.Fatalf("alıcı bakiyesi %d", got)
 	}
 	// arz korunumu: toplam = blok ödülleri toplamı (ücret yalnızca el değiştirir)
@@ -586,7 +628,7 @@ func TestCoinbaseRulesAndFees(t *testing.T) {
 	for h := uint32(1); h <= blk.Header.Height; h++ {
 		supply += Subsidy(h)
 	}
-	if got := c.Balance(testMiner) + c.Balance(pubOf(keyOf(0x0b))); got != supply {
+	if got := c.Balance(testMiner, AssetTelif) + c.Balance(pubOf(keyOf(0x0b)), AssetTelif); got != supply {
 		t.Fatalf("arz korunmadı: %d != %d", got, supply)
 	}
 }
@@ -741,7 +783,7 @@ func TestVectors(t *testing.T) {
 	e := freeMint(A, recPublic("merhaba fikrimdir", "not"))
 	p := TestParams()
 	g := p.Genesis()
-	cb := &Tx{Kind: KindCoinbase, Height: 1, Msg: []byte("merhaba"), Outputs: []Output{{Value: Subsidy(1), Owner: pubOf(A)}}}
+	cb := testCoinbase(1, pubOf(A), []byte("merhaba"))
 	ea := freeMint(A, recMedia("ses ve görsel", []byte("IMG"), []byte("OggS-demo")))
 	got := map[string]string{
 		"tx_audio_id":    ea.ID().String(),
@@ -790,4 +832,15 @@ func TestMainnetParamsReady(t *testing.T) {
 	if p.Genesis().Header.ID() != p.Genesis().Header.ID() {
 		t.Fatal("genesis kimliği kararsız")
 	}
+}
+
+// telifOnly, çıktı listesinden yalnız telif varlığındakileri bırakır (testler para harcarken patent çıktısına takılmasın).
+func telifOnly(os []Owned) []Owned {
+	var out []Owned
+	for _, o := range os {
+		if o.Asset == AssetTelif {
+			out = append(out, o)
+		}
+	}
+	return out
 }

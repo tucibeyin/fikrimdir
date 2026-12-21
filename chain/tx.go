@@ -20,6 +20,7 @@ type Record struct {
 	Kind        uint8
 	FikirID     Hash // KEEP/UPDATE/REVEAL'da tel üzerinde; NEW'de türetilir (tel üzerinde yok)
 	Mode        uint8
+	Class       uint8 // yalnız NEW: ClassEser | ClassBulus
 	ContentHash Hash
 	Wrapped     [WrappedKeySize]byte
 	NoteLen     uint16
@@ -40,9 +41,11 @@ func (r *Record) Audio() []byte { return r.Payload[uint32(r.NoteLen)+r.ContentLe
 
 // Output, değer + sahip + isteğe bağlı fikir kaydıdır.
 type Output struct {
-	Value uint64
-	Owner [32]byte
-	Rec   Record
+	Value  uint64
+	Asset  uint8 // varlık kimliği (AssetTelif)
+	Scheme uint8 // sahibin imza şeması (SchemeEd25519)
+	Owner  [32]byte
+	Rec    Record
 }
 
 type Input struct{ Prev Outpoint }
@@ -86,12 +89,13 @@ func (t *Tx) Body() []byte {
 	for i := range t.Outputs {
 		o := &t.Outputs[i]
 		b = be64(b, o.Value)
+		b = append(b, o.Asset, o.Scheme)
 		b = append(b, o.Owner[:]...)
 		r := &o.Rec
 		b = append(b, r.Kind)
 		switch r.Kind {
 		case RecNew:
-			b = append(b, r.Mode)
+			b = append(b, r.Mode, r.Class)
 			b = append(b, r.ContentHash[:]...)
 			b = append(b, r.Wrapped[:]...)
 			b = be16(b, r.NoteLen)
@@ -265,6 +269,8 @@ func ParseTx(b []byte) (*Tx, int, error) {
 	for i := 0; i < nout && r.err == nil; i++ {
 		var o Output
 		o.Value = r.u64()
+		o.Asset = r.u8()
+		o.Scheme = r.u8()
 		copy(o.Owner[:], r.take(32))
 		rec := &o.Rec
 		rec.Kind = r.u8()
@@ -272,6 +278,7 @@ func ParseTx(b []byte) (*Tx, int, error) {
 		case RecNone:
 		case RecNew:
 			rec.Mode = r.u8()
+			rec.Class = r.u8()
 			rec.ContentHash = r.hash()
 			copy(rec.Wrapped[:], r.take(WrappedKeySize))
 			rec.NoteLen, rec.ContentLen, rec.ImageLen, rec.AudioLen = r.u16(), r.u32(), r.u32(), r.u32()
@@ -346,22 +353,30 @@ func (t *Tx) Mine() {
 	}
 }
 
-func (t *Tx) sigMessage(i int, magic [4]byte) []byte {
+func (t *Tx) sigMessage(i int, magic [5]byte) []byte {
 	id := t.ID()
 	m := H(TagSig, magic[:], id[:], be64(nil, t.Nonce), be16(nil, uint16(i)))
 	return m[:]
 }
 
 // SignInput, i. imzayı (girdi veya serbest mint için 0) verilen anahtarla atar.
-func (t *Tx) SignInput(i int, priv ed25519.PrivateKey, magic [4]byte) {
+func (t *Tx) SignInput(i int, priv ed25519.PrivateKey, magic [5]byte) {
 	for len(t.Sigs) < t.wantSigs() {
 		t.Sigs = append(t.Sigs, [64]byte{})
 	}
 	copy(t.Sigs[i][:], ed25519.Sign(priv, t.sigMessage(i, magic)))
 }
 
+// verifyScheme, i. imzayı sahibin şemasına göre doğrular; bilinmeyen şema geçersizdir.
+func (t *Tx) verifyScheme(scheme uint8, i int, pub [32]byte, magic [5]byte) bool {
+	if scheme != SchemeEd25519 {
+		return false
+	}
+	return t.VerifyInput(i, pub, magic)
+}
+
 // VerifyInput, i. imzayı verilen açık anahtarla doğrular.
-func (t *Tx) VerifyInput(i int, pub [32]byte, magic [4]byte) bool {
+func (t *Tx) VerifyInput(i int, pub [32]byte, magic [5]byte) bool {
 	if i >= len(t.Sigs) {
 		return false
 	}
@@ -399,6 +414,12 @@ func (t *Tx) CheckStateless() error {
 	var sum uint64
 	for i := range t.Outputs {
 		o := &t.Outputs[i]
+		if o.Asset >= NumAssets {
+			return fmt.Errorf("çıktı %d: bilinmeyen varlık %d", i, o.Asset)
+		}
+		if o.Scheme != SchemeEd25519 {
+			return fmt.Errorf("çıktı %d: bilinmeyen imza şeması %d", i, o.Scheme)
+		}
 		if o.Value > MaxMoney {
 			return errors.New("çıktı değeri sınır dışı")
 		}
@@ -411,9 +432,13 @@ func (t *Tx) CheckStateless() error {
 		}
 	}
 	if t.Kind == KindCoinbase {
-		if len(t.Inputs) != 0 || len(t.Outputs) != 1 || t.Outputs[0].Rec.Kind != RecNone || t.Nonce != 0 || !validText(t.Msg) ||
-			zero(t.Outputs[0].Owner[:]) {
+		if len(t.Inputs) != 0 || len(t.Outputs) != NumAssets || t.Nonce != 0 || !validText(t.Msg) || zero(t.Outputs[0].Owner[:]) {
 			return errors.New("COINBASE biçimi geçersiz")
+		}
+		for a, o := range t.Outputs { // her varlık için bir ödül çıktısı, aynı sahibe
+			if o.Asset != uint8(a) || o.Rec.Kind != RecNone || o.Owner != t.Outputs[0].Owner || o.Scheme != t.Outputs[0].Scheme {
+				return errors.New("COINBASE biçimi geçersiz")
+			}
 		}
 		return nil
 	}
@@ -421,7 +446,7 @@ func (t *Tx) CheckStateless() error {
 		return errors.New("normal işlemde coinbase alanları olamaz")
 	}
 	if len(t.Inputs) == 0 { // serbest mint
-		if len(t.Outputs) != 1 || t.Outputs[0].Rec.Kind != RecNew || t.Outputs[0].Value != 0 {
+		if len(t.Outputs) != 1 || t.Outputs[0].Rec.Kind != RecNew || t.Outputs[0].Value != 0 || t.Outputs[0].Asset != AssetTelif {
 			return errors.New("girdisiz işlem yalnızca değeri 0 olan tek RecNew çıktısı olabilir")
 		}
 	}
@@ -459,6 +484,9 @@ func (r *Record) check(value uint64) error {
 	}
 	if r.Mode != ModePublic && r.Mode != ModePrivate {
 		return errors.New("mod bilinmiyor")
+	}
+	if r.Class > ClassBulus || (r.Kind != RecNew && r.Class != ClassEser) {
+		return errors.New("fikir sınıfı bilinmiyor")
 	}
 	if r.ContentLen == 0 {
 		return errors.New("içerik zorunlu")

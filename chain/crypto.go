@@ -205,6 +205,25 @@ func openMedia(ik [32]byte, blob []byte, what string) ([]byte, error) {
 	return aead.Open(nil, blob[:chacha20poly1305.NonceSizeX], blob[chacha20poly1305.NonceSizeX:], nil)
 }
 
+// SchemeEd25519, çıktı sahibinin imza şemasıdır (şimdilik tek geçerli değer). Çıktıdaki Scheme alanı, ileride
+// kuantum dirençli bir şemanın (örn. hash tabanlı imza) çatalsız eklenmesi için ayrılmıştır; bilinmeyen şema reddedilir.
+const SchemeEd25519 uint8 = 0
+
+// Varlıklar: çıktının taşıdığı birim. Aynı ağda iki coin vardır: telif (eser fikirlerin birimi) ve patent (buluş
+// fikirlerin birimi). İkisinin de arz kuralı aynıdır (madenciye her blokta ikisi birden; yarılanma ve kuyruk ödülü).
+// Değer korunumu varlık başına ayrı denetlenir; işlem ücreti her zaman telif ile ödenir. Bilinmeyen varlık reddedilir.
+const (
+	AssetTelif  uint8 = 0
+	AssetPatent uint8 = 1
+	NumAssets         = 2
+)
+
+// Fikir sınıfı: eser (varsayılan, ücretsiz/hashcash) ya da buluş (patent harcı yakılır; 20 yıllık süre işareti).
+const (
+	ClassEser  uint8 = 0
+	ClassBulus uint8 = 1
+)
+
 // ValidOwnerKey, bir çıktı sahibi anahtarının sertleştirme kuralına uyup uymadığını söyler: kanonik kodlanmış, eğri
 // üzerinde bir nokta olmalı ve küçük mertebeli (kimlik, mertebe 2/4/8) olmamalıdır. Küçük mertebeli bir anahtar
 // "herkes harcayabilir" imzalar kabul eder ve Ed25519 gerçeklemeleri arasında ayrışmaya yol açar; bu yüzden

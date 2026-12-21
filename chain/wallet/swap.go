@@ -8,7 +8,7 @@ import (
 	"github.com/tucibeyin/fikrimdir/chain"
 )
 
-// Atomik alışveriş (fikir ⇄ HAYAL): tek işlemde hem fikir devri hem ödeme; ya ikisi olur ya hiçbiri.
+// Atomik alışveriş (fikir ⇄ TELIF): tek işlemde hem fikir devri hem ödeme; ya ikisi olur ya hiçbiri.
 // Akış: alıcı Bid verir → satıcı Accept ile kısmen imzalı işlemi kurar → alıcı Finish ile kendi girdilerini imzalar ve yayar.
 
 type BidInput struct {
@@ -58,7 +58,7 @@ func (w *Wallet) NewBid(fikir chain.Hash, price uint64, key int) (*Bid, error) {
 		}
 	}
 	if sum < price+fee {
-		return nil, fmt.Errorf("anahtar %d bakiyesi yetersiz: %s HAYAL gerekli", key, FormatHayal(price+fee))
+		return nil, fmt.Errorf("anahtar %d bakiyesi yetersiz: %s TELIF gerekli", key, FormatTelif(price+fee))
 	}
 	b := &Bid{Fikir: hex.EncodeToString(fikir[:]), Price: price, Fee: fee, Buyer: Address(w.Pub(key))}
 	for _, c := range coins {
@@ -84,7 +84,7 @@ func (w *Wallet) Accept(b *Bid) (*chain.Tx, error) {
 	}
 	have := map[chain.Outpoint]uint64{}
 	for _, o := range bo.Outputs {
-		if o.Fikir == nil {
+		if o.Fikir == nil && o.Asset == chain.AssetTelif {
 			have[chain.Outpoint{Tx: hexHash(o.Tx), Idx: o.Idx}] = o.Value
 		}
 	}
@@ -118,7 +118,7 @@ func (w *Wallet) Accept(b *Bid) (*chain.Tx, error) {
 	}
 	tx.Outputs = []chain.Output{
 		{Value: b.Price, Owner: w.Pub(seller.Key)},
-		{Value: seller.Value, Owner: buyer, Rec: rec},
+		{Value: seller.Value, Asset: seller.Asset, Owner: buyer, Rec: rec},
 	}
 	if ch := buyerIn - b.Price - b.Fee; ch > 0 {
 		tx.Outputs = append(tx.Outputs, chain.Output{Value: ch, Owner: buyer})

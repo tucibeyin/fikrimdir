@@ -65,7 +65,7 @@ func TestUseMainnetSetsNetwork(t *testing.T) {
 	old := net
 	defer func() { net = old }()
 	UseMainnet()
-	if Network() != [4]byte{'F', 'K', 'M', 'D'} {
+	if Network() != [5]byte{'f', 'i', 'k', 'i', 'r'} {
 		t.Fatalf("ağ kimliği %q", Network())
 	}
 }

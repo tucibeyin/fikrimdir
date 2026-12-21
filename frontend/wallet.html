@@ -10,7 +10,7 @@
 </head>
 <body>
 <main>
-  <h1>HAYAL cüzdanı</h1>
+  <h1>telif cüzdanı</h1>
   <div class="mut">Anahtarlar bu tarayıcıdan çıkmaz: imza ve şifreleme sayfada çalışan WebAssembly'dedir, sunucu yalnız imzalı işlemi iletir.
     · <a href="/">ana sayfa</a> · <a href="explorer.html">gezgin</a></div>
 
@@ -65,7 +65,8 @@
       <label class="mut">Başvurulan fikirler (isteğe bağlı; film, dizi, derleme ya da atıf için: kimlikleri boşluk/virgülle, en çok 16, sıra korunur)</label>
       <input id="m-refs" class="mono" spellcheck="false">
       <label><input id="m-private" type="checkbox" checked> Özel (şifreli; yalnız siz açabilirsiniz)</label><br>
-      <label class="mut">Ücret (HAYAL). Boşsa küçük işlem (≤64 KiB: metin + küçük görsel) hashcash ile ücretsiz yazılır; daha büyük ortam (klip, uzun ses) için ücret ZORUNLUdur: ≥ 1 tane/bayt (12 MB ≈ 0,12 HAYAL)</label>
+      <label><input id="m-bulus" type="checkbox"> Buluş (1 PATENT başvuru harcı yakılır; 20 yıllık süre işareti). Gerçek bir patent başvurusu düşünüyorsanız herkese açık yazmayın: kamuya açıklama yeniliği bozabilir. Süre işareti yasal koruma süresi değildir.</label><br>
+      <label class="mut">Ücret (TELIF). Boşsa küçük işlem (≤64 KiB: metin + küçük görsel) hashcash ile ücretsiz yazılır; daha büyük ortam (klip, uzun ses) için ücret ZORUNLUdur: ≥ 1 tane/bayt (12 MB ≈ 0,12 TELIF)</label>
       <input id="m-fee" placeholder="0.0001">
       <button id="btn-mint">Yeni fikir olarak yaz</button>
       <div id="mint-msg"></div>
@@ -101,7 +102,8 @@
     </section>
 
     <section>
-      <h2>HAYAL gönder</h2>
+      <h2>telif / patent gönder</h2>
+      <select id="p-asset"><option value="telif">TELIF</option><option value="patent">PATENT</option></select>
       <input id="p-to" placeholder="alıcı adresi (fkm1…)">
       <input id="p-amount" placeholder="miktar">
       <input id="p-fee" placeholder="ücret (isteğe bağlı)">
@@ -113,7 +115,7 @@
       <h2>Fikir takası (atomik)</h2>
       <div class="mut">Alıcı: fikir kimliği + fiyatla teklif üretir → satıcı "Kabul et" ile işlemi imzalar → alıcı teklif + işlemle "Tamamla".</div>
       <input id="s-id" class="mono" placeholder="fikir kimliği">
-      <input id="s-price" placeholder="fiyat (HAYAL)">
+      <input id="s-price" placeholder="fiyat (TELIF)">
       <button id="btn-bid">1) Teklif üret (alıcı)</button>
       <textarea id="s-in" placeholder="gelen teklif veya işlem"></textarea>
       <textarea id="s-bid" placeholder="tamamlama için kendi teklifiniz"></textarea>

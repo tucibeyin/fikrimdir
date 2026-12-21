@@ -40,12 +40,18 @@ func (n *Node) RPCHandler() http.Handler {
 		return [32]byte(h), ok
 	}
 	hx := func(b []byte) string { return hex.EncodeToString(b) }
+	expires := func(i chain.FikirInfo) uint32 { // buluş kaydının süre işareti (yalnız işaret, yasal süre değil)
+		if i.Class != chain.ClassBulus {
+			return 0
+		}
+		return i.ContentHeight + chain.PatentTermBlocks
+	}
 	ownedJSON := func(o chain.Owned) map[string]any {
-		m := map[string]any{"tx": hx(o.Out.Tx[:]), "idx": o.Out.Idx, "value": o.Value, "born": o.Born, "coinbase": o.Coinbase, "lock": o.Lock}
+		m := map[string]any{"tx": hx(o.Out.Tx[:]), "idx": o.Out.Idx, "value": o.Value, "asset": o.Asset, "born": o.Born, "coinbase": o.Coinbase, "lock": o.Lock}
 		if o.HasFikir {
 			i := o.Fikir
 			m["fikir"] = map[string]any{"id": hx(i.ID[:]), "mode": i.Mode, "revealed": i.Revealed, "content_hash": hx(i.ContentHash[:]),
-				"content_tx": hx(i.ContentTx[:]), "content_out": i.ContentOut, "content_height": i.ContentHeight, "wrapped": hx(i.Wrapped[:]), "counter": i.Counter}
+				"content_tx": hx(i.ContentTx[:]), "content_out": i.ContentOut, "content_height": i.ContentHeight, "class": i.Class, "expires": expires(i), "wrapped": hx(i.Wrapped[:]), "counter": i.Counter}
 		}
 		return m
 	}
@@ -72,7 +78,7 @@ func (n *Node) RPCHandler() http.Handler {
 		for _, o := range n.Chain.OwnedBy(pub) {
 			outs = append(outs, ownedJSON(o))
 		}
-		js(w, map[string]any{"balance": n.Chain.Balance(pub), "outputs": outs})
+		js(w, map[string]any{"balance": n.Chain.Balance(pub, chain.AssetTelif), "balance_patent": n.Chain.Balance(pub, chain.AssetPatent), "outputs": outs})
 	})
 	mux.HandleFunc("/fikir/", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := parseHash(strings.TrimPrefix(r.URL.Path, "/fikir/"))
@@ -213,7 +219,7 @@ func (n *Node) RPCHandler() http.Handler {
 			txid := t.ID()
 			outs := []map[string]any{}
 			for i, o := range t.Outputs {
-				m := map[string]any{"value": o.Value, "owner": hx(o.Owner[:]), "record": o.Rec.Kind}
+				m := map[string]any{"value": o.Value, "asset": o.Asset, "owner": hx(o.Owner[:]), "record": o.Rec.Kind}
 				switch o.Rec.Kind {
 				case chain.RecNew:
 					iid := chain.DeriveFikirID(txid, uint16(i))

@@ -1,6 +1,6 @@
 # fikrimdir
 
-**fikrimdir.com**: fikirlerin (yazı, ses, görüntü) bir zincire yazıldığı, sahibinin anahtarında durduğu ve el değiştirebildiği, izinsiz (permissionless) bir kayıt defteri. Zincirin yerel coini **HAYAL**'dir (üst sınır 21 milyar; %5 kurucu payı genesis'te kilitli). Yazar takma adı **Fully**.
+**fikrimdir.com**: fikirlerin (yazı, ses, görüntü) bir zincire yazıldığı, sahibinin anahtarında durduğu ve el değiştirebildiği, izinsiz (permissionless) bir kayıt defteri. Ağın adı **fikir**'dir. Ağda iki coin vardır: **telif** (sembol `TELIF`; eser fikirlerin serbest dolaşan birimi, ücret ve ödeme) ve **patent** (sembol `PATENT`; buluş türü fikirlerin başvuru harcı birimi). İkisinin de arzı sınırsızdır (kuyruk emisyonu: ödül yarılanır, telifte 100, patentte 10 coin/blokta sabitlenir). Kurucu payı genesis'te sabit miktarda kilitlidir (telif 1,05 milyar, patent 105 milyon; başlangıç arzının ≈ %5'i, arz büyüdükçe oranı düşer). Yazar takma adı **Fuli**.
 
 Sistem **kayıtlı sahiplik ve zaman kaydı** üretir; yasal koruma, telif veya patent iddiası taşımaz.
 
@@ -13,7 +13,7 @@ Bir A4 metin (≤10 KiB) + isteğe bağlı ≈1 dk ses (≤1 MiB) + isteğe bağ
 | `chain/` | Go: zincir (`fkmd` düğümü, `fkm` CLI cüzdanı, `fkmwasm` tarayıcı cüzdanı) |
 | `backend/` | FastAPI: `/api/v1` genel API, `/api/rpc/*` cüzdan geçidi, kanıt paketi |
 | `frontend/` | Statik site: ana sayfa, gezgin, tarayıcı cüzdanı (WASM) |
-| `docs/` | `whitepaper.tr.md` (taslak 0.5), `kurucu-fikir.tr.md` |
+| `docs/` | `whitepaper.tr.md` (protokol), `whitepaper-telif.tr.md`, `whitepaper-patent.tr.md` (formüller KaTeX ile, grafikler `docs/tools/charts.py` ile derlenir), `kurucu-fikir.tr.md` |
 | `deploy/scale/V1.0/` | **`01_architecture.md`** (tek mimari belge; protokol spesifikasyonu §6), **`CLAUDE.md`** (çalışma kılavuzu, değişmezler, durum ve devam rehberi), node yapılandırması, scriptler |
 
 ## Nereden devam edilir?

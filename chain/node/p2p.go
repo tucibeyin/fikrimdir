@@ -44,10 +44,10 @@ type frame struct {
 	payload []byte
 }
 
-func writeFrame(w io.Writer, magic [4]byte, cmd string, payload []byte) error {
+func writeFrame(w io.Writer, magic [5]byte, cmd string, payload []byte) error {
 	hdr := make([]byte, 24)
 	copy(hdr, magic[:])
-	copy(hdr[4:16], cmd)
+	copy(hdr[5:16], cmd)
 	binary.BigEndian.PutUint32(hdr[16:], uint32(len(payload)))
 	sum := sha256.Sum256(payload)
 	copy(hdr[20:], sum[:4])
@@ -55,12 +55,12 @@ func writeFrame(w io.Writer, magic [4]byte, cmd string, payload []byte) error {
 	return err
 }
 
-func readFrame(r io.Reader, magic [4]byte) (*frame, error) {
+func readFrame(r io.Reader, magic [5]byte) (*frame, error) {
 	hdr := make([]byte, 24)
 	if _, err := io.ReadFull(r, hdr); err != nil {
 		return nil, err
 	}
-	if !bytes.Equal(hdr[:4], magic[:]) {
+	if !bytes.Equal(hdr[:5], magic[:]) {
 		return nil, errors.New("yanlış ağ sihirli baytı")
 	}
 	n := binary.BigEndian.Uint32(hdr[16:])
@@ -75,7 +75,7 @@ func readFrame(r io.Reader, magic [4]byte) (*frame, error) {
 	if !bytes.Equal(sum[:4], hdr[20:24]) {
 		return nil, errors.New("sağlama toplamı hatalı")
 	}
-	return &frame{cmd: strings.TrimRight(string(hdr[4:16]), "\x00"), payload: p}, nil
+	return &frame{cmd: strings.TrimRight(string(hdr[5:16]), "\x00"), payload: p}, nil
 }
 
 type peer struct {

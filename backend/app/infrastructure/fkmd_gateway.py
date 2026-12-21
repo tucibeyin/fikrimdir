@@ -13,6 +13,7 @@ _MODES = {0: "public", 1: "private"}
 def _info(d: dict[str, Any]) -> FikirInfo:
     return FikirInfo(
         id=d["id"], mode=_MODES[d["mode"]], revealed=d["revealed"], counter=d.get("counter", 0),
+        fikir_class=d.get("class", 0), expires=d.get("expires", 0),
         content_hash=d["content_hash"], content_tx=d["content_tx"], content_out=d["content_out"],
         content_height=d["content_height"],
         wrapped_key=d["wrapped"],
@@ -21,7 +22,7 @@ def _info(d: dict[str, Any]) -> FikirInfo:
 
 def _output(d: dict[str, Any]) -> Output:
     return Output(
-        tx=d["tx"], idx=d["idx"], value=d["value"], born=d["born"], coinbase=d["coinbase"],
+        tx=d["tx"], idx=d["idx"], value=d["value"], asset=d.get("asset", 0), born=d["born"], coinbase=d["coinbase"],
         fikir=_info(d["fikir"]) if d.get("fikir") else None,
     )
 
@@ -60,7 +61,7 @@ class FkmdGateway:
 
     async def address(self, address: str) -> Address:
         d = await self._request("GET", f"/owner/{address}")
-        return Address(balance=d["balance"], outputs=[_output(o) for o in d["outputs"]])
+        return Address(balance=d["balance"], balance_patent=d.get("balance_patent", 0), outputs=[_output(o) for o in d["outputs"]])
 
     async def block(self, height: int) -> Block:
         d = await self._request("GET", f"/block/{height}")

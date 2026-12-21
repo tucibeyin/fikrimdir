@@ -19,7 +19,7 @@ async function run(btn, msgId, f) {
   btn.disabled = true; say(msgId, "çalışıyor…", false);
   try { await f(); } catch (e) { say(msgId, e.message, true); } finally { btn.disabled = false; }
 }
-const opts = (extra) => JSON.stringify(Object.assign({ key: 0, private: $("m-private").checked, note: $("m-note").value, text: $("m-text").value, fee: $("m-fee").value, refs: ($("m-refs").value.match(/[0-9a-f]{64}/g) || []) }, extra));
+const opts = (extra) => JSON.stringify(Object.assign({ key: 0, private: $("m-private").checked, bulus: $("m-bulus").checked, note: $("m-note").value, text: $("m-text").value, fee: $("m-fee").value, refs: ($("m-refs").value.match(/[0-9a-f]{64}/g) || []) }, extra));
 async function imageBytes() {
   const f = $("m-image").files[0];
   if (f && f.size > 12 * 1024 * 1024 - 64) throw new Error("görsel/klip 12 MiB'den büyük");
@@ -40,7 +40,7 @@ function showMain(addrs) {
 async function refresh() {
   try {
     const b = await wasm("balance");
-    $("balance").textContent = b.balance + " HAYAL";
+    $("balance").textContent = b.balance + " TELIF · " + b.balance_patent + " PATENT";
     const rows = $("coins"); rows.replaceChildren();
     for (const c of b.coins) {
       const tr = el("tr"); tr.append(el("td", c.value), el("td", c.mode ? (c.mode + (c.revealed ? " (açıldı)" : "")) : "—"),
@@ -104,7 +104,7 @@ $("btn-transfer").onclick = (ev) => run(ev.target, "fikir-msg", async () => {
   const r = await wasm("transfer", $("i-id").value.trim(), $("i-to").value.trim(), $("i-fee").value); say("fikir-msg", "gönderildi: " + r.txid, false); refresh();
 });
 $("btn-pay").onclick = (ev) => run(ev.target, "pay-msg", async () => {
-  const r = await wasm("pay", $("p-to").value.trim(), $("p-amount").value.trim(), $("p-fee").value); say("pay-msg", "gönderildi: " + r.txid, false); refresh();
+  const r = await wasm("pay", $("p-to").value.trim(), $("p-amount").value.trim(), $("p-fee").value, $("p-asset").value); say("pay-msg", "gönderildi: " + r.txid, false); refresh();
 });
 $("btn-bid").onclick = (ev) => run(ev.target, "swap-msg", async () => {
   const b = await wasm("swapBid", $("s-id").value.trim(), $("s-price").value.trim(), 0); $("s-out").value = JSON.stringify(b); say("swap-msg", "teklif hazır: satıcıya gönderin", false);

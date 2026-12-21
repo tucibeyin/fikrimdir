@@ -17,8 +17,10 @@ const KeyCount = 20 // taranan türetilmiş anahtar sayısı
 type Wallet struct {
 	privs []ed25519.PrivateKey
 	C     *Client
-	Magic [4]byte // imza alan ayrımındaki ağ kimliği (Open anındaki UseMainnet ayarı)
-	Fee   uint64  // sonraki işlemlere konan madenci ücreti (HAYAL tanesi); 0 = hashcash ile ücretsiz
+	Magic [5]byte // imza alan ayrımındaki ağ kimliği (Open anındaki UseMainnet ayarı)
+	Fee   uint64  // sonraki işlemlere konan madenci ücreti (TELIF tanesi); 0 = hashcash ile ücretsiz
+	Class uint8   // Mint için fikir sınıfı: chain.ClassEser (varsayılan) | chain.ClassBulus (patent harcı yakılır)
+	burn  uint64  // yalnız build içinde: yakılacak patent (başvuru harcı)
 }
 
 func Open(mnemonic string, c *Client) *Wallet {
@@ -46,6 +48,7 @@ func hexHash(s string) (h chain.Hash) { b, _ := hex.DecodeString(s); copy(h[:], 
 type Coin struct {
 	Out      chain.Outpoint
 	Value    uint64
+	Asset    uint8 // varlık (chain.AssetTelif / chain.AssetPatent)
 	Key      int
 	Born     uint32
 	Coinbase bool
@@ -73,7 +76,7 @@ func (w *Wallet) Coins() ([]Coin, uint64, error) {
 		}
 		total += o.Balance
 		for _, v := range o.Outputs {
-			out = append(out, Coin{Out: chain.Outpoint{Tx: hexHash(v.Tx), Idx: v.Idx}, Value: v.Value, Key: i, Born: v.Born, Coinbase: v.Coinbase, Lock: v.Lock, Fikir: v.Fikir})
+			out = append(out, Coin{Out: chain.Outpoint{Tx: hexHash(v.Tx), Idx: v.Idx}, Value: v.Value, Asset: v.Asset, Key: i, Born: v.Born, Coinbase: v.Coinbase, Lock: v.Lock, Fikir: v.Fikir})
 		}
 	}
 	return out, total, nil
@@ -109,7 +112,10 @@ func (w *Wallet) FindFikir(id chain.Hash) (Coin, error) {
 }
 
 // spendable, harcanabilir (olgun, kilidi açılmış, fikirsiz) para çıktılarını büyükten küçüğe verir.
-func (w *Wallet) spendable() ([]Coin, error) {
+func (w *Wallet) spendable() ([]Coin, error) { return w.spendableAsset(chain.AssetTelif) }
+
+// spendableAsset, verilen varlığın harcanabilir çıktılarını büyükten küçüğe verir.
+func (w *Wallet) spendableAsset(asset uint8) ([]Coin, error) {
 	st, err := w.C.Status()
 	if err != nil {
 		return nil, err
@@ -120,7 +126,7 @@ func (w *Wallet) spendable() ([]Coin, error) {
 	}
 	var out []Coin
 	for _, c := range cs {
-		if c.SpendableAt(st.Height + 1) {
+		if c.Asset == asset && c.SpendableAt(st.Height+1) {
 			out = append(out, c)
 		}
 	}
@@ -129,7 +135,12 @@ func (w *Wallet) spendable() ([]Coin, error) {
 }
 
 func (w *Wallet) selectCoins(need uint64) ([]Coin, error) {
-	cs, err := w.spendable()
+	return w.selectAsset(chain.AssetTelif, need)
+}
+
+// selectAsset, verilen varlıkta en az need değerinde çıktı seçer.
+func (w *Wallet) selectAsset(asset uint8, need uint64) ([]Coin, error) {
+	cs, err := w.spendableAsset(asset)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +154,7 @@ func (w *Wallet) selectCoins(need uint64) ([]Coin, error) {
 		sum += c.Value
 	}
 	if sum < need {
-		return nil, fmt.Errorf("bakiye yetersiz: %s HAYAL gerekli, harcanabilir %s", FormatHayal(need), FormatHayal(sum))
+		return nil, fmt.Errorf("bakiye yetersiz: %s %s gerekli, harcanabilir %s", FormatTelif(need), AssetName(asset), FormatTelif(sum))
 	}
 	return sel, nil
 }
@@ -153,17 +164,34 @@ func (w *Wallet) selectCoins(need uint64) ([]Coin, error) {
 // extraFee: ins para çıktılarını da kapsıyorsa ücret için yeterli para olmalı (çağıran seçer).
 func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.Tx, error) {
 	tx := &chain.Tx{Kind: chain.KindNormal, Outputs: append([]chain.Output(nil), outs...)}
-	var in, out uint64
+	var inA, outA [chain.NumAssets]uint64
 	for _, c := range ins {
 		tx.Inputs = append(tx.Inputs, chain.Input{Prev: c.Out})
-		in += c.Value
+		inA[c.Asset] += c.Value
 	}
 	for _, o := range outs {
-		out += o.Value
+		outA[o.Asset] += o.Value
 	}
-	if in < out {
-		return nil, errors.New("çıktılar girdilerden büyük")
+	for a := range inA {
+		need := outA[a]
+		if a == int(chain.AssetPatent) {
+			need += w.burn
+		}
+		if inA[a] < need {
+			return nil, errors.New("çıktılar girdilerden büyük")
+		}
 	}
+	// telif dışındaki varlıklarda ücret yoktur: fazlası para üstü olarak aynı varlıkta geri döner
+	for a := chain.AssetTelif + 1; a < chain.NumAssets; a++ {
+		burn := uint64(0)
+		if a == chain.AssetPatent {
+			burn = w.burn
+		}
+		if ch := inA[a] - outA[a] - burn; ch > 0 {
+			tx.Outputs = append(tx.Outputs, chain.Output{Value: ch, Asset: a, Owner: w.Pub(changeKey)})
+		}
+	}
+	in, out := inA[chain.AssetTelif], outA[chain.AssetTelif]
 	tx.Outputs = append(tx.Outputs, chain.Output{Value: 1, Owner: w.Pub(changeKey)}) // değişim yer tutucusu
 	tx.Sigs = make([][64]byte, len(ins))
 	fee := uint64(0)
@@ -174,7 +202,7 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 		}
 	}
 	if in < out+fee {
-		return nil, fmt.Errorf("ücret için bakiye yetersiz (gerekli: %s HAYAL)", FormatHayal(out+fee))
+		return nil, fmt.Errorf("ücret için bakiye yetersiz (gerekli: %s TELIF)", FormatTelif(out+fee))
 	}
 	change := in - out - fee
 	if change == 0 {
@@ -191,8 +219,8 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int) (*chain.T
 	tx.Invalidate()
 	if sz := tx.Size(); fee < chain.MinFee(sz) { // ücret hashcash yerine geçmiyor: iş çöz
 		if sz > chain.HashcashMaxSize { // hashcash bu boyutta kabul edilmez: boşuna madencilik yapma, ücret iste
-			return nil, fmt.Errorf("işlem %d KiB: %d KiB üstü işlemde ücretsiz (hashcash) yazılamaz, -fee ile en az %s HAYAL ücret verin",
-				sz/1024, chain.HashcashMaxSize/1024, FormatHayal(chain.MinFee(sz)))
+			return nil, fmt.Errorf("işlem %d KiB: %d KiB üstü işlemde ücretsiz (hashcash) yazılamaz, -fee ile en az %s TELIF ücret verin",
+				sz/1024, chain.HashcashMaxSize/1024, FormatTelif(chain.MinFee(sz)))
 		}
 		tx.Mine()
 	}
@@ -255,7 +283,7 @@ func newRecord(kind uint8, fikirID chain.Hash, owner [32]byte, private bool, not
 	return r, nil
 }
 
-// Mint, yeni fikir yazar. Ücret verilmediyse (Fee=0) girdisiz işlem + hashcash kullanılır (HAYAL gerekmez).
+// Mint, yeni fikir yazar. Ücret verilmediyse (Fee=0) girdisiz işlem + hashcash kullanılır (TELIF gerekmez).
 func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []byte, refs []chain.Hash) (*chain.Tx, error) {
 	if key < 0 || key >= len(w.privs) {
 		return nil, errors.New("anahtar dizini sınır dışı")
@@ -264,11 +292,28 @@ func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []b
 	if err != nil {
 		return nil, err
 	}
+	rec.Class = w.Class
 	out := chain.Output{Owner: w.Pub(key), Rec: rec}
+	if w.Class == chain.ClassBulus { // buluş: başvuru harcı olarak patent yakılır (serbest mint yok; girdi gerekir)
+		ins, err := w.selectAsset(chain.AssetPatent, chain.PatentFilingFee)
+		if err != nil {
+			return nil, fmt.Errorf("buluş için %s PATENT başvuru harcı gerekli: %w", FormatTelif(chain.PatentFilingFee), err)
+		}
+		if w.Fee > 0 {
+			more, err := w.selectCoins(w.Fee + 1)
+			if err != nil {
+				return nil, err
+			}
+			ins = append(ins, more...)
+		}
+		w.burn = chain.PatentFilingFee
+		defer func() { w.burn = 0 }()
+		return w.build(ins, []chain.Output{out}, key)
+	}
 	if w.Fee == 0 {
 		if sz := (&chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{out}}).Size() + 8 + 64; sz > chain.HashcashMaxSize {
-			return nil, fmt.Errorf("işlem %d KiB: %d KiB üstü işlemde ücretsiz (hashcash) yazılamaz, -fee ile HAYAL ücreti verin (≥ %s HAYAL)",
-				sz/1024, chain.HashcashMaxSize/1024, FormatHayal(chain.MinFee(sz)))
+			return nil, fmt.Errorf("işlem %d KiB: %d KiB üstü işlemde ücretsiz (hashcash) yazılamaz, -fee ile TELIF ücreti verin (≥ %s TELIF)",
+				sz/1024, chain.HashcashMaxSize/1024, FormatTelif(chain.MinFee(sz)))
 		}
 		tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{out}}
 		tx.Sigs = make([][64]byte, 1)
@@ -286,7 +331,7 @@ func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []b
 // fikirTx, fikir çıktısını (ve ücret paraları gerekirse) girdi yapan işlemi kurar.
 func (w *Wallet) fikirTx(c Coin, out chain.Output) (*chain.Tx, error) {
 	ins := []Coin{c}
-	out.Value = c.Value
+	out.Value, out.Asset = c.Value, c.Asset
 	if w.Fee > 0 {
 		more, err := w.selectCoins(w.Fee + 1)
 		if err != nil {
@@ -347,7 +392,7 @@ func (w *Wallet) Reveal(c Coin) (*chain.Tx, error) {
 	return w.fikirTx(c, chain.Output{Owner: w.Pub(c.Key), Rec: rec})
 }
 
-// Pay, amount tane HAYAL'yı to adresine gönderir.
+// Pay, amount tane TELIF'i to adresine gönderir.
 func (w *Wallet) Pay(to [32]byte, amount uint64) (*chain.Tx, error) {
 	if amount == 0 {
 		return nil, errors.New("tutar 0 olamaz")
@@ -357,6 +402,36 @@ func (w *Wallet) Pay(to [32]byte, amount uint64) (*chain.Tx, error) {
 		return nil, err
 	}
 	return w.build(ins, []chain.Output{{Value: amount, Owner: to}}, ins[0].Key)
+}
+
+// PayAsset, amount tane patent (ya da verilen telif dışı varlığı) to adresine gönderir; ücret (varsa) telif girdisinden ödenir.
+func (w *Wallet) PayAsset(asset uint8, to [32]byte, amount uint64) (*chain.Tx, error) {
+	if asset == chain.AssetTelif {
+		return w.Pay(to, amount)
+	}
+	if amount == 0 {
+		return nil, errors.New("tutar 0 olamaz")
+	}
+	ins, err := w.selectAsset(asset, amount)
+	if err != nil {
+		return nil, err
+	}
+	if w.Fee > 0 {
+		more, err := w.selectCoins(w.Fee + 1)
+		if err != nil {
+			return nil, err
+		}
+		ins = append(ins, more...)
+	}
+	return w.build(ins, []chain.Output{{Value: amount, Asset: asset, Owner: to}}, ins[0].Key)
+}
+
+// AssetName, varlığın borsa sembolüdür.
+func AssetName(a uint8) string {
+	if a == chain.AssetPatent {
+		return "PATENT"
+	}
+	return "TELIF"
 }
 
 // Shown, bir fikrin okunabilir hali.
@@ -432,13 +507,13 @@ func (w *Wallet) Show(id chain.Hash) (*Shown, error) {
 	return s, nil
 }
 
-// FormatHayal, tane cinsinden tutarı "12.50000000" biçiminde yazar.
-func FormatHayal(n uint64) string {
+// FormatTelif, tane cinsinden tutarı "12.50000000" biçiminde yazar.
+func FormatTelif(n uint64) string {
 	return fmt.Sprintf("%d.%08d", n/chain.CoinUnit, n%chain.CoinUnit)
 }
 
-// ParseHayal, "12.5" gibi ondalık yazımı tane'ye çevirir (en çok 8 ondalık).
-func ParseHayal(s string) (uint64, error) {
+// ParseTelif, "12.5" gibi ondalık yazımı tane'ye çevirir (en çok 8 ondalık).
+func ParseTelif(s string) (uint64, error) {
 	whole, frac, _ := strings.Cut(strings.TrimSpace(s), ".")
 	if whole == "" && frac == "" || len(frac) > 8 {
 		return 0, errors.New("geçersiz tutar")

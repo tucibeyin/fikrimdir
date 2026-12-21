@@ -3,6 +3,8 @@
 // birini değiştiren diğerini aynı değişiklikte günceller ve test vektörlerini yeniler.
 package chain
 
+import "math"
+
 // İşlem sürümü ve türleri.
 const (
 	TxVersion = 4 // 4: fikir kaydında görselin yanında isteğe bağlı SES alanı
@@ -42,43 +44,63 @@ const (
 	HeaderSize        = 92
 )
 
-// HAYAL coin birimi (spec §6.13). Tüm tutarlar en küçük birim ("tane") cinsindendir.
+// TELIF coin birimi (spec §6.13). Tüm tutarlar en küçük birim ("tane") cinsindendir.
 const (
-	CoinUnit        = 100_000_000      // 1 HAYAL
-	InitialSubsidy  = 47500 * CoinUnit // ilk blok ödülü; blok ödülüyle çıkan toplam 19,95 milyar HAYAL
+	CoinUnit        = 100_000_000      // 1 TELIF
+	InitialSubsidy  = 47500 * CoinUnit // ilk blok ödülü
 	HalvingInterval = 210_000          // blok
-	// Kurucu payı: genesis'te %5 (1,05 milyar), 4 eşit dilimde kilitli. Toplam arz = 21 milyar HAYAL.
-	FounderPremine   = 1_050_000_000 * CoinUnit
+	// TailSubsidy, kalıcı blok ödülüdür: yarılanan ödül bunun altına inecek olunca (9. yarılanma) sabit kalır ve
+	// sonsuza kadar sürer. Arzın sabit bir üst sınırı yoktur; yıllık enflasyon sıfıra yaklaşır.
+	TailSubsidy = 100 * CoinUnit
+	// Kurucu payı: genesis'te 1,05 milyar, 4 eşit dilimde kilitli. Yarılanan ödüllerle çıkan toplam ≈ 19,95 milyar TELIF.
+	FounderPremine = 1_050_000_000 * CoinUnit
+	// Patent coini: telifin onda biri ölçeğinde (başlangıç ödülü, kuyruk ödülü ve kurucu payı); yarılanma aynı.
+	PatentInitialSubsidy = InitialSubsidy / 10
+	PatentTailSubsidy    = TailSubsidy / 10
+	PatentFounderPremine = FounderPremine / 10
+	// PatentFilingFee, buluş türü bir fikir yazmanın başvuru harcıdır: işlem başına her buluş fikri için yakılır (geri dönmez).
+	PatentFilingFee = 1 * CoinUnit
+	// PatentTermBlocks, buluş kaydının süre işaretidir: 20 yıl ≈ 20·52.560 blok. Yalnız işarettir, yasal koruma süresi değildir.
+	PatentTermBlocks = 20 * 52_560
 	VestTranches     = 4
-	VestInterval     = 52_500 // blok; dilim k, k*VestInterval yüksekliğinde harcanabilir (≈ yılda bir)
-	MaxMoney         = FounderPremine + 2*HalvingInterval*InitialSubsidy
-	CoinbaseMaturity = 100 // bloktan sonra harcanabilir
-	MinFeeRate       = 1   // tane/bayt: bu ücret hashcash yerine geçer
+	VestInterval     = 52_500        // blok; dilim k, k*VestInterval yüksekliğinde harcanabilir (≈ yılda bir)
+	MaxMoney         = math.MaxInt64 // tek tutar ve işlem toplamı için gösterim sınırı (≈ 92 milyar TELIF); arz sınırı değildir
+	CoinbaseMaturity = 100           // bloktan sonra harcanabilir
+	MinFeeRate       = 1             // tane/bayt: bu ücret hashcash yerine geçer
 )
 
-// Subsidy, verilen yükseklikteki blok ödülüdür (yarılanmalı; 63 yarılanmadan sonra 0).
+// Subsidy, verilen yükseklikteki blok ödülüdür: her HalvingInterval blokta yarılanır, TailSubsidy'nin altına inmez
+// (kuyruk emisyonu: madenci ödülü sonsuza kadar sürer).
 func Subsidy(height uint32) uint64 {
 	h := height / HalvingInterval
 	if h >= 63 {
-		return 0
+		return uint64(TailSubsidy)
 	}
-	return InitialSubsidy >> h
+	return max(uint64(InitialSubsidy)>>h, uint64(TailSubsidy))
 }
 
-// MainnetStallFixHeight, durma kuralı düzeltmesinin (v2) mainnet'te başladığı yüksekliktir. Bu yükseklikten önceki
-// bloklar v1 kuralıyla doğrulanır; böylece mevcut zincir geçerli kalır. Tüm düğümler bu yükseklikten önce güncellenmelidir.
-const MainnetStallFixHeight = 85
+// PatentSubsidy, verilen yükseklikteki patent blok ödülüdür (telif gibi yarılanır, PatentTailSubsidy'nin altına inmez).
+func PatentSubsidy(height uint32) uint64 {
+	h := height / HalvingInterval
+	if h >= 63 {
+		return uint64(PatentTailSubsidy)
+	}
+	return max(uint64(PatentInitialSubsidy)>>h, uint64(PatentTailSubsidy))
+}
 
-// MainnetUpdateOffHeight, UPDATE kaydının kapandığı ilk yüksekliktir ("bir kez yazılır, kalır"). Bu yükseklikten önceki
-// bloklar UPDATE içerebilir ve geçerli kalır; bu yükseklikten itibaren UPDATE içeren işlem geçersizdir. Tüm düğümler bu
-// yükseklikten önce güncellenmelidir.
-const MainnetUpdateOffHeight = 140
+// MainnetStallFixHeight, durma kuralı düzeltmesinin (v2) mainnet'te başladığı yüksekliktir. Mainnet genesis'i yenilendiğinden 0:
+// v2 kuralı baştan geçerlidir (v1 yalnız testlerde kalır).
+const MainnetStallFixHeight = 0
 
-// MainnetHardenHeight, üçüncü sert çatalın (sertleştirme) mainnet'te başladığı ilk yüksekliktir. Bu yükseklikten
+// MainnetUpdateOffHeight, UPDATE kaydının kapandığı ilk yüksekliktir ("bir kez yazılır, kalır"). Yeni genesis'ten beri 1:
+// genesis'ten sonraki hiçbir blokta UPDATE içeren işlem geçerli değildir.
+const MainnetUpdateOffHeight = 1
+
+// MainnetHardenHeight, sertleştirme kurallarının mainnet'te başladığı ilk yüksekliktir (yeni genesis'ten beri en erken olan 2). Bu yükseklikten
 // itibaren: (1) blok başına en çok MaxFreeTxsPerBlock ücretsiz (yalnız hashcash'li) işlem, (2) zorluk her blokta ASERT
 // ile ayarlanır (144'lük pencere ve durma kuralı kalkar), (3) çıktı sahibi geçerli, küçük mertebesiz bir Ed25519
-// anahtarı olmalıdır. Önceki bloklar eski kurallarla geçerli kalır. Tüm düğümler bu yükseklikten önce güncellenmelidir.
-const MainnetHardenHeight = 400
+// anahtarı olmalıdır.
+const MainnetHardenHeight = 2
 
 // Ağ parametreleri (spec §6.1).
 const (
@@ -119,7 +141,7 @@ const (
 
 // TestnetMagic, test ağının kimliğidir (varsayılan). İmza alan ayrımına katılan ağ kimliği (replay koruması:
 // testnet imzası mainnet'te geçmez) artık küresel değil, State.Magic ve cüzdanın ağ kimliği olarak açıkça taşınır.
-var TestnetMagic = [4]byte{'F', 'K', 'M', 'T'}
+var TestnetMagic = [5]byte{'f', 't', 'e', 's', 't'}
 
 // TxBits, işlem boyutuna göre gereken hashcash bitidir (ücret ≥ MinFee ise hashcash gerekmez).
 func TxBits(size int) int {

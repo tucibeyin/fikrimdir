@@ -115,6 +115,7 @@ func ContentKey(tx Hash, idx uint16) Hash { return H(TagContent, tx[:], be16(nil
 type FikirInfo struct {
 	ID            Hash
 	Mode          uint8
+	Class         uint8 // ClassEser | ClassBulus
 	ContentHash   Hash
 	ContentTx     Hash // içeriği yazan işlem
 	ContentOut    uint16
@@ -130,6 +131,8 @@ type FikirInfo struct {
 // Entry, harcanmamış bir çıktıdır (UTXO).
 type Entry struct {
 	Value    uint64
+	Asset    uint8
+	Scheme   uint8
 	Owner    [32]byte
 	Born     uint32
 	Lock     uint32 // bu yükseklikten önce harcanamaz (kurucu payı dilimleri)
@@ -157,7 +160,7 @@ type State struct {
 	// HardenFrom, sertleştirme kurallarının (sahip anahtarı denetimi) başladığı ilk yüksekliktir (0: hiç).
 	HardenFrom uint32
 	// Magic, imza alan ayrımına giren ağ kimliğidir (zincir parametrelerinden gelir; NewState varsayılanı testnet).
-	Magic [4]byte
+	Magic [5]byte
 }
 
 func NewState() *State {
@@ -226,10 +229,12 @@ func (s *State) OwnedBy(pub [32]byte) []Owned {
 	return out
 }
 
-// Balance, adresin toplam değeridir.
-func (s *State) Balance(pub [32]byte) (v uint64) {
+// Balance, adresin verilen varlıktaki toplam değeridir.
+func (s *State) Balance(pub [32]byte, asset uint8) (v uint64) {
 	for op := range s.owners[pub] {
-		v += s.utxo[op].Value
+		if e := s.utxo[op]; e.Asset == asset {
+			v += e.Value
+		}
 	}
 	return
 }
@@ -260,7 +265,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 	}
 	ins := make([]inEnt, 0, len(tx.Inputs))
 	fikirIn := map[Hash]int{}
-	var inSum uint64
+	var inSum, outSum [NumAssets]uint64
 	for i, in := range tx.Inputs {
 		e, ok := s.utxo[in.Prev]
 		if !ok {
@@ -272,26 +277,38 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		if e.Coinbase && s.Height < e.Born+CoinbaseMaturity {
 			return 0, nil, errors.New("coinbase çıktısı henüz olgunlaşmadı")
 		}
-		if !tx.VerifyInput(i, e.Owner, s.Magic) {
+		if !tx.verifyScheme(e.Scheme, i, e.Owner, s.Magic) {
 			return 0, nil, fmt.Errorf("girdi %d imzası geçersiz", i)
 		}
-		inSum += e.Value
+		inSum[e.Asset] += e.Value
 		if e.HasFikir {
 			fikirIn[e.Fikir.ID] = i
 		}
 		ins = append(ins, inEnt{in.Prev, e})
 	}
-	if len(tx.Inputs) == 0 && !tx.VerifyInput(0, tx.Outputs[0].Owner, s.Magic) {
+	if len(tx.Inputs) == 0 && !tx.verifyScheme(tx.Outputs[0].Scheme, 0, tx.Outputs[0].Owner, s.Magic) {
 		return 0, nil, errors.New("serbest mint imzası geçersiz")
 	}
-	var outSum uint64
+	var burn uint64 // buluş türü her yeni fikir için başvuru harcı (patent), yakılır
 	for _, o := range tx.Outputs {
-		outSum += o.Value
+		outSum[o.Asset] += o.Value
+		if o.Rec.Kind == RecNew && o.Rec.Class == ClassBulus {
+			burn += PatentFilingFee
+		}
 	}
-	if outSum > inSum {
+	if outSum[AssetTelif] > inSum[AssetTelif] {
 		return 0, nil, errors.New("çıktılar girdilerden büyük")
 	}
-	fee := inSum - outSum
+	for a := AssetTelif + 1; a < NumAssets; a++ { // ücret yalnız telif ile; diğer varlıklarda girdi = çıktı
+		need := outSum[a]
+		if a == AssetPatent {
+			need += burn
+		}
+		if need != inSum[a] {
+			return 0, nil, fmt.Errorf("varlık %d korunmuyor: girdi %d, çıktı %d (+ yakılan harç %d)", a, inSum[a], outSum[a], burn)
+		}
+	}
+	fee := inSum[AssetTelif] - outSum[AssetTelif]
 	if !tx.HasWork() && fee < MinFee(tx.Size()) {
 		return 0, nil, errors.New("yetersiz hashcash ve ücret")
 	}
@@ -309,7 +326,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		if s.HardenFrom != 0 && s.Height >= s.HardenFrom && !ValidOwnerKey(o.Owner) {
 			return 0, nil, errors.New("çıktı sahibi geçerli bir Ed25519 anahtarı değil (küçük mertebe ya da kanonik olmayan)")
 		}
-		ent := Entry{Value: o.Value, Owner: o.Owner, Born: s.Height}
+		ent := Entry{Value: o.Value, Asset: o.Asset, Scheme: o.Scheme, Owner: o.Owner, Born: s.Height}
 		switch r.Kind {
 		case RecNone:
 		case RecNew:
@@ -320,7 +337,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 				return 0, nil, err
 			}
 			ent.HasFikir = true
-			ent.Fikir = FikirInfo{ID: DeriveFikirID(id, uint16(idx)), Mode: r.Mode, ContentHash: r.ContentHash, ContentTx: id,
+			ent.Fikir = FikirInfo{ID: DeriveFikirID(id, uint16(idx)), Mode: r.Mode, Class: r.Class, ContentHash: r.ContentHash, ContentTx: id,
 				ContentOut: uint16(idx), ContentHeight: s.Height, Wrapped: r.Wrapped}
 			puts = append(puts, put{ContentKey(id, uint16(idx)), r.Content()})
 		default:
@@ -338,7 +355,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 			switch r.Kind {
 			case RecKeep:
 				switch {
-				case o.Owner == old.Owner:
+				case o.Owner == old.Owner && o.Scheme == old.Scheme:
 					if !zero(r.Wrapped[:]) {
 						return 0, nil, errors.New("KEEP: sahip aynıyken wrapped_key sıfır olmalı")
 					}
@@ -356,7 +373,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 				if s.NoUpdateFrom != 0 && s.Height >= s.NoUpdateFrom {
 					return 0, nil, errors.New("UPDATE kapalı: bir fikir bir kez yazılır; yeni sürüm için yeni fikir yazıp başvurun")
 				}
-				if o.Owner != old.Owner {
+				if o.Owner != old.Owner || o.Scheme != old.Scheme {
 					return 0, nil, errors.New("UPDATE: sahip değişemez")
 				}
 				if err := s.checkRefs(r, old.Fikir.ID); err != nil {
@@ -366,7 +383,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 					ContentHeight: s.Height, Wrapped: r.Wrapped, Counter: bump(old.Fikir.Counter)}
 				puts = append(puts, put{ContentKey(id, uint16(idx)), r.Content()})
 			case RecReveal:
-				if o.Owner != old.Owner || old.Fikir.Mode != ModePrivate || old.Fikir.Revealed {
+				if o.Owner != old.Owner || o.Scheme != old.Scheme || old.Fikir.Mode != ModePrivate || old.Fikir.Revealed {
 					return 0, nil, errors.New("REVEAL: yalnızca sahibin açıklanmamış PRIVATE fikri")
 				}
 				if err := s.checkReveal(r, &old.Fikir); err != nil {
@@ -444,7 +461,8 @@ func (s *State) checkReveal(r *Record, cur *FikirInfo) error {
 	return nil
 }
 
-// ApplyCoinbase, blok ödülü işlemini uygular; değer = Subsidy(height) + blok ücretleri olmalıdır.
+// ApplyCoinbase, blok ödülü işlemini uygular. Telif çıktısının değeri expect (= Subsidy + blok ücretleri), patent
+// çıktısının değeri Subsidy(height) olmalıdır.
 func (s *State) ApplyCoinbase(tx *Tx, expect uint64) (Undo, error) {
 	if tx.Kind != KindCoinbase {
 		return nil, errors.New("COINBASE bekleniyordu")
@@ -455,16 +473,25 @@ func (s *State) ApplyCoinbase(tx *Tx, expect uint64) (Undo, error) {
 	if tx.Height != s.Height {
 		return nil, errors.New("COINBASE yüksekliği blok yüksekliği olmalı")
 	}
-	o := &tx.Outputs[0]
-	if o.Value != expect {
-		return nil, fmt.Errorf("COINBASE değeri %d, beklenen %d", o.Value, expect)
+	want := [NumAssets]uint64{expect, PatentSubsidy(s.Height)}
+	for a := range tx.Outputs {
+		if tx.Outputs[a].Value != want[a] {
+			return nil, fmt.Errorf("COINBASE varlık %d değeri %d, beklenen %d", a, tx.Outputs[a].Value, want[a])
+		}
 	}
+	o := &tx.Outputs[0]
 	if s.HardenFrom != 0 && s.Height >= s.HardenFrom && !ValidOwnerKey(o.Owner) {
 		return nil, errors.New("COINBASE sahibi geçerli bir Ed25519 anahtarı değil")
 	}
-	op := Outpoint{tx.ID(), 0}
-	s.put(op, Entry{Value: o.Value, Owner: o.Owner, Born: s.Height, Coinbase: true})
-	return func() { s.del(op) }, nil
+	id := tx.ID()
+	var ops []func()
+	for a := range tx.Outputs {
+		o := &tx.Outputs[a]
+		op := Outpoint{id, uint16(a)}
+		s.put(op, Entry{Value: o.Value, Asset: o.Asset, Scheme: o.Scheme, Owner: o.Owner, Born: s.Height, Coinbase: true})
+		ops = append(ops, func() { s.del(op) })
+	}
+	return undoAll(ops), nil
 }
 
 // bump, sayacı +1 yapar; uint64 tavanında doyar (taşma yok).
@@ -475,23 +502,29 @@ func bump(c uint64) uint64 {
 	return c + 1
 }
 
-// GenesisOutpoint, kurucu payı k. diliminin (0 tabanlı) çıktı konumudur.
+// GenesisOutpoint, kurucu payı k. çıktısının konumudur: k = varlık·VestTranches + dilim (0 tabanlı).
 func GenesisOutpoint(k int) Outpoint {
 	return Outpoint{H(TagGen, []byte("premine"), be32(nil, uint32(k))), 0}
 }
 
-// applyGenesis, ağın kurucu payını dört kilitli çıktı olarak yazar (Params.Founder sıfırsa pay yoktur).
+// applyGenesis, ağın kurucu payını her varlık için dört kilitli çıktı olarak yazar (Params.Founder sıfırsa pay yoktur).
 func (s *State) applyGenesis(p *Params) {
 	if p.Founder == ([32]byte{}) {
 		return
 	}
-	part := uint64(FounderPremine / VestTranches)
-	for k := 0; k < VestTranches; k++ {
-		v := part
-		if k == VestTranches-1 {
-			v = FounderPremine - part*(VestTranches-1)
+	for a := 0; a < NumAssets; a++ {
+		total := uint64(FounderPremine)
+		if a == int(AssetPatent) {
+			total = PatentFounderPremine
 		}
-		s.put(GenesisOutpoint(k), Entry{Value: v, Owner: p.Founder, Lock: uint32(k+1) * VestInterval})
+		part := total / VestTranches
+		for k := 0; k < VestTranches; k++ {
+			v := part
+			if k == VestTranches-1 {
+				v = total - part*(VestTranches-1)
+			}
+			s.put(GenesisOutpoint(a*VestTranches+k), Entry{Value: v, Asset: uint8(a), Owner: p.Founder, Lock: uint32(k+1) * VestInterval})
+		}
 	}
 }
 

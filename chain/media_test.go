@@ -161,7 +161,7 @@ func TestLargeTxNeedsFeeNotHashcash(t *testing.T) {
 }
 
 func TestInitialSubsidyAndSupply(t *testing.T) {
-	if InitialSubsidy != 47500*CoinUnit || MaxMoney != 21_000_000_000*CoinUnit {
-		t.Fatalf("arz parametreleri: %d %d", InitialSubsidy, MaxMoney)
+	if InitialSubsidy != 47500*CoinUnit || TailSubsidy != 100*CoinUnit {
+		t.Fatalf("arz parametreleri: %d %d", InitialSubsidy, TailSubsidy)
 	}
 }

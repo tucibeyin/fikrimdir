@@ -13,3 +13,17 @@ body{margin:0;font:17px/1.7 "Source Serif 4",Georgia,serif;color:#1e293b;backgro
 .doc hr{border:0;border-top:1px solid #e2e8f0;margin:2em 0}
 .foot{text-align:center;color:#94a3b8;font:13px system-ui,sans-serif;padding:24px}
 @media(prefers-color-scheme:dark){body{background:#0a1f33;color:#cbd5e1}.top{border-color:#1e4268}.top a,.doc h1,.doc h2,.doc h3{color:#e2e8f0}.doc code{background:#173553}.doc th{background:#173553}.doc th,.doc td{border-color:#1e4268}.doc hr{border-color:#1e4268}}
+
+/* matematik (KaTeX, derleme anında statik) ve grafikler */
+.doc .math{margin:1.1em 0;overflow-x:auto;overflow-y:hidden;text-align:center;padding:2px 0}
+.doc .katex{font-size:1.08em}
+.doc .thm{border-left:3px solid #0d9488;background:#f8fafc;padding:8px 16px;margin:1.2em 0;border-radius:0 8px 8px 0}
+.doc .thm p{margin:.4em 0}
+figure.chart{margin:1.6em 0}
+figure.chart figcaption{font:13px/1.5 system-ui,sans-serif;color:#64748b;margin-top:6px}
+.chart-svg{width:100%;height:auto;font-family:system-ui,sans-serif}
+.chart-svg .gr{stroke:#e2e8f0;stroke-width:1}.chart-svg .ax{stroke:#64748b;stroke-width:1.2}.chart-svg .mk{stroke:#94a3b8;stroke-width:1;stroke-dasharray:3 3}
+.chart-svg .tk{font-size:11px;fill:#64748b}.chart-svg .al{font-size:12px;fill:#334155}.chart-svg .lg{font-size:12px;fill:#334155}.chart-svg .lb{font-size:11px;fill:#64748b}
+.chart-svg .s{stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.chart-svg .c1{stroke:#0d9488}.chart-svg .c2{stroke:#e11d48}.chart-svg .c3{stroke:#d97706}.chart-svg .c4{stroke:#6366f1}
+@media(prefers-color-scheme:dark){.doc .thm{background:#0f2a43}figure.chart figcaption{color:#94a3b8}.chart-svg .gr{stroke:#1e4268}.chart-svg .ax{stroke:#94a3b8}.chart-svg .tk,.chart-svg .lb{fill:#94a3b8}.chart-svg .al,.chart-svg .lg{fill:#cbd5e1}.chart-svg .c1{stroke:#2dd4bf}.chart-svg .c2{stroke:#fb7185}.chart-svg .c3{stroke:#fbbf24}.chart-svg .c4{stroke:#a5b4fc}}

@@ -76,7 +76,7 @@ async function loadStatus() {
   const box = $("status"); box.replaceChildren(
     card(s.height.toLocaleString("tr-TR"), "yükseklik"), card(s.fikirler.toLocaleString("tr-TR"), "fikir"),
     card(String(s.mempool), "bekleyen işlem"), card(String(s.peers), "eş"),
-    card(fikir(s.subsidy) + " HAYAL", "sonraki blok ödülü"));
+    card(fikir(s.subsidy) + " TELIF", "sonraki blok ödülü"));
 }
 async function loadBlocks() {
   const list = await api("/blocks?limit=10");
@@ -93,7 +93,7 @@ $("addr-form").addEventListener("submit", async (e) => {
   const out = $("addr-out"); out.replaceChildren();
   try {
     const a = await api("/addresses/" + encodeURIComponent($("addr").value.trim()));
-    out.append(card(fikir(a.balance) + " HAYAL", "bakiye"));
+    out.append(card(fikir(a.balance) + " TELIF", "bakiye"), card(fikir(a.balance_patent || 0) + " PATENT", "patent bakiyesi"));
     const t = el("table"); t.style.marginTop = "10px";
     const head = el("tr"); ["Çıktı", "Değer", "Fikir", "Sayaç"].forEach((h) => head.append(el("th", h))); t.append(head);
     for (const o of a.outputs) {
@@ -117,7 +117,7 @@ $("fikir-form").addEventListener("submit", async (e) => {
     const i = f.output.fikir;
     out.append(el("div", undefined, "grid"));
     out.firstChild.append(card(String(i.counter), "zincir sayacı"), card(i.mode === "private" ? (c.revealed ? "PRIVATE (açıklandı)" : "PRIVATE") : "PUBLIC", "mod"),
-      card(String(i.content_height), "içerik bloğu"), card(confText(i.content_height), "güvence"), card(f.owner.slice(0, 16) + "…", "güncel sahip (açık anahtar)"));
+      card(i.fikir_class === 1 ? "buluş" : "eser", i.fikir_class === 1 ? "tür (süre işareti: blok " + i.expires + ")" : "tür"), card(String(i.content_height), "içerik bloğu"), card(confText(i.content_height), "güvence"), card(f.owner.slice(0, 16) + "…", "güncel sahip (açık anahtar)"));
     const meta = el("div", undefined, "mut"); meta.style.marginTop = "8px";
     meta.textContent = "ses: " + (c.has_audio ? "var" : "yok") + " · görsel: " + (c.has_image ? "var" : "yok") + " · başvuru: " + c.refs.length;
     out.append(meta);

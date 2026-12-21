@@ -98,7 +98,7 @@ wireguard:
     node2:   ["8200/tcp on wg0 from 10.10.0.21 ve 10.10.0.102 (ufw insert 1), ardından deny in on wg0 from aynı peer'ler"]
 
 chain:   # spec: 01_architecture.md §6 (v0.2 taslak)
-  model: permissionless-pow-utxo-hayal
+  model: permissionless-pow-utxo-telif
   language: go
   hash: sha256
   signature: ed25519
@@ -110,7 +110,7 @@ chain:   # spec: 01_architecture.md §6 (v0.2 taslak)
   default_mode: private          # private | public (sürüm başına seçilir); reveal ile kalıcı açılır
   max_image_bytes: 1048576       # görsel işlemin içinde
   max_block_body_bytes: 2097152
-  coin: {name: HAYAL, unit: 100000000, subsidy: 47500, halving_blocks: 210000, max_supply: 21000000000, maturity: 100, premine: 1050000000, premine_lock: "4 dilim, 52500 blokta bir"}
+  coin: {name: telif, symbol: TELIF, unit: 100000000, subsidy: 47500, halving_blocks: 210000, max_supply: unlimited, tail_subsidy: 100, second_coin: {name: patent, symbol: PATENT, subsidy: 4750, tail_subsidy: 10, premine: 105000000, filing_fee: 1, term_blocks: 1051200}, maturity: 100, premine: 1050000000, premine_lock: "4 dilim, 52500 blokta bir"}
   p2p_port: 7717
   on_chain: encrypted_or_public_text_and_image   # görsel de işlemin içinde
   anchors:

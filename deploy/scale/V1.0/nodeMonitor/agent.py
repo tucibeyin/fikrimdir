@@ -80,7 +80,7 @@ def short(a):
     return a[:6] + "…" + a[-6:]
 
 
-def hayal(v):
+def telif(v):
     return f"{v / COIN:,.2f}".replace(",", ".")  # 47.500,00 değil: yalın gösterim
 
 
@@ -106,8 +106,8 @@ def block_events(b, owners, counts=None):
                 plain.append(o)
         if plain:
             tot = sum(o["value"] for o in plain)
-            lines.append(f"💸 transfer: {hayal(tot)} HAYAL, {len(plain)} çıktı\n  " +
-                         "\n  ".join(f"{hayal(o['value'])} → {short(o['owner'])}" for o in plain[:5]))
+            lines.append(f"💸 transfer: {telif(tot)} TELIF, {len(plain)} çıktı\n  " +
+                         "\n  ".join(f"{telif(o['value'])} → {short(o['owner'])}" for o in plain[:5]))
             count("transfer")
         for a in new_owners:
             lines.append(f"👤 ilk kez görünen adres {short(a)}")

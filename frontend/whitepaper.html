@@ -16,18 +16,19 @@
 <meta property="og:locale" content="tr_TR">
 <meta property="og:image" content="https://fikrimdir.com/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "fikrimdir: Fikirler İçin Eşler Arası Bir Kayıt Defteri", "inLanguage": "tr", "datePublished": "2026-12-19", "dateModified": "2026-12-19", "url": "https://fikrimdir.com/whitepaper.html", "author": {"@type": "Person", "name": "Fully"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "image": "https://fikrimdir.com/og.png"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "fikrimdir: Fikirler İçin Eşler Arası Bir Kayıt Defteri", "inLanguage": "tr", "datePublished": "2026-12-19", "dateModified": "2026-12-19", "url": "https://fikrimdir.com/whitepaper.html", "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "image": "https://fikrimdir.com/og.png"}</script>
 <link rel="stylesheet" href="assets/doc.css">
+
 </head>
 <body>
 <header class="top"><a href="/">fikrim<b>dir</b></a>
-<nav><a href="whitepaper.html">Whitepaper</a><a href="kurucu-fikir.html">Kurucu fikir</a><a href="explorer.html">Gezgin</a></nav></header>
+<nav><a href="whitepaper.html">Protokol</a><a href="whitepaper-telif.html">telif</a><a href="whitepaper-patent.html">patent</a><a href="kurucu-fikir.html">Kurucu fikir</a><a href="explorer.html">Gezgin</a></nav></header>
 <main class="doc">
 <h1 id="fikrimdir-fikirler-icin-esler-aras-bir-kayt-defteri">fikrimdir: Fikirler İçin Eşler Arası Bir Kayıt Defteri</h1>
-<p><strong>Fully</strong> · fikrimdir.com · Taslak 0.6 · 20 Aralık 2026</p>
+<p><strong>Fuli</strong> · fikrimdir.com · Taslak 0.6 · 20 Aralık 2026</p>
 <hr />
 <h2 id="ozet">Özet</h2>
-<p>İnsanın bir fikri ifade etme biçimi, bir an için, yazı, görüntü ve sestir: bir şiir, bir şarkı sözü ve ezgisi, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu bit dizileri (metin, bir sayfa görüntü, kısa bir ses) birbirini tamamlayarak anlamı oluşturur; görüntü ve ses isteğe bağlıdır, boş da bırakılabilir. Biz bu ifadenin <strong>kendisini</strong>, bir kuruma ya da otoriteye bağlı kalmadan, yıllar sonra bile gösterilebilecek biçimde dijital dünyaya yazmak istiyoruz. Bunun için fikri (en çok 10 KiB metin, 12 MiB'a kadar bir görsel ya da yaklaşık bir dakikalık klip ve 1 MiB ses) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan HAYAL çıktısıyla birlikte devredilebilir ve satılabilir. Fikir <strong>özel</strong> (şifreli; yalnızca sahibi açar) ya da <strong>açık</strong> yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı bağımsız olarak doğrulanabilir. Protokol ve kurallar belgelenmiştir.</p>
+<p>İnsanın bir fikri ifade etme biçimi, bir an için, yazı, görüntü ve sestir: bir şiir, bir şarkı sözü ve ezgisi, bir fotoğraf ve ona eşlik eden birkaç cümle, bir çizim, bir buluşun tarifi. Bu bit dizileri (metin, bir sayfa görüntü, kısa bir ses) birbirini tamamlayarak anlamı oluşturur; görüntü ve ses isteğe bağlıdır, boş da bırakılabilir. Biz bu ifadenin <strong>kendisini</strong>, bir kuruma ya da otoriteye bağlı kalmadan, yıllar sonra bile gösterilebilecek biçimde dijital dünyaya yazmak istiyoruz. Bunun için fikri (en çok 10 KiB metin, 12 MiB'a kadar bir görsel ya da yaklaşık bir dakikalık klip ve 1 MiB ses) iş kanıtıyla korunan bir zincirin içine yazan, merkezi bir yazıcısı olmayan, eşler arası bir defter öneriyoruz. Kayıt, onu taşıyan telif çıktısıyla birlikte devredilebilir ve satılabilir. Fikir <strong>özel</strong> (şifreli; yalnızca sahibi açar) ya da <strong>açık</strong> yazılır; özel bir kayıt sonradan, geri alınamaz biçimde açıklanabilir. Defterin başlıkları günlük olarak Bitcoin'e damgalanır; böylece kaydın zamanı bağımsız olarak doğrulanabilir. Protokol ve kurallar belgelenmiştir.</p>
 <hr />
 <h2 id="1-giris">1. Giriş</h2>
 <p>İnsanlık fikirlerini hep bir şeyle ifade etti: bir söz, bir ezgi, bir resim, bir çizim, bir tarif. Dijital çağda bunların hepsi ortak bir özelliği paylaşır: <strong>bit'tir</strong>. Bir fikrin bir insandaki anlık ifadesi, bir <strong>metin</strong> (bir şiir, bir şarkı sözü, bir açıklama, bir buluşun anlatımı) ve ona eşlik eden <strong>bir sayfa görüntüden</strong> (bir fotoğraf, bir çizim, bir şema) ve <strong>kısa bir sesten</strong> (bir ezgi, bir okuyuş, bir kayıt) oluşur. Bunlar birbirini tamamlar: gerçek dünyadan bir fotoğraf, onu anlatan birkaç cümleyle bir anlam bütünü olur; bir şiir, okunuşuyla tamamlanır. Görüntü ve ses gerekmiyorsa boş bırakılabilir; yalnızca metin de bir fikirdir.</p>
@@ -45,13 +46,14 @@
 <li><strong>Devir ve atomik satış:</strong> fikir, onu taşıyan çıktıyla el değiştirir; fikir ve ödeme aynı işlemde, aracısız gerçekleşir.</li>
 <li><strong>Bitcoin çıpası ve taşınabilir kanıt paketi:</strong> küçük bir ağın zayıflığı, defterin Bitcoin'e günlük bağlanmasıyla giderilir; kayıt, tek bir dosyayla bağımsız olarak doğrulanır.</li>
 </ol>
-<p>Sistem, Bitcoin gibi, hiçbir otoriteye dayanmaz ve bir otoritenin tanımasına ihtiyaç duymaz: kayıt, kuralları sağlayan herkesçe doğrulanabilir. Sınırımız da açıktır: defter, bir içeriğin defterde <em>ilk ne zaman yazıldığını</em> ve hangi anahtarın sahibi olduğunu kanıtlar; fikri ilk düşüneni göstermez. HAYAL coininin değeri garanti değildir. Bu sınırlar §12'de ayrıntılıdır. Protokol ve kurallar belgelenmiştir.</p>
+<p>Sistem, Bitcoin gibi, hiçbir otoriteye dayanmaz ve bir otoritenin tanımasına ihtiyaç duymaz: kayıt, kuralları sağlayan herkesçe doğrulanabilir. Sınırımız da açıktır: defter, bir içeriğin defterde <em>ilk ne zaman yazıldığını</em> ve hangi anahtarın sahibi olduğunu kanıtlar; fikri ilk düşüneni göstermez. telif coininin değeri garanti değildir. Bu sınırlar §12'de ayrıntılıdır. Protokol ve kurallar belgelenmiştir.</p>
 <p>Belgenin geri kalanı iki bölümdür. <strong>Bölüm I</strong> (§2–§12) protokolü anlatır: fikir çıktıları, bloklar, iş kanıtı, ağ ve teşvik (§2–§5), gizlilik ve devir (§6–§7), Bitcoin çıpası ve kanıt paketi (§8–§9), spam, maliyet ve anahtarlar (§10–§11), tehdit modeli ve sınırlar (§12). <strong>Bölüm II</strong> (§13–§22) aynı protokolü matematiksel olarak modeller ve kanıtlar: durum modeli ve değişmezler, iş kanıtı süreci, zorluk ayarı ve canlılık, arz takvimi, çifte harcama olasılığı, çıpanın güvenlik indirgemesi, gizlilik, atomik takas ve depolama ekonomisi. Okuyucu yalnızca protokolü merak ediyorsa Bölüm I yeter. Parametreler lansman sürümü (protokol sürümü 2) içindir.</p>
 <h2 id="2-fikir-cktlar">2. Fikir çıktıları</h2>
-<p>Bitcoin gibi, zincirin yerel coini <strong>HAYAL</strong> bir <strong>çıktı</strong> (UTXO) zinciridir: her işlem önceki çıktıları harcar, yeni çıktılar yaratır. Fark şudur: her çıktı <strong>değer + sahip + isteğe bağlı bir fikir kaydı</strong> taşır.</p>
+<p><strong>Ad ve semboller.</strong> Ağın adı <strong>fikir</strong>'dir; zincirin yerel coini <strong>telif</strong>, borsa sembolü <strong>TELIF</strong>'tir. İnsanların hayal ettiği, düşündüğü ve ifade ettiği şeyler (yazı, görüntü, ses) fikir ağına yazılır, sahibinin anahtarında kayıtlı kalır ve telif coiniyle el değiştirir. Ağda <strong>iki coin</strong> vardır: telif (sembol TELIF; eser fikirlerin serbest dolaşan birimi, işlem ücreti ve ödeme) ve <strong>patent</strong> (sembol PATENT; buluş türü fikirlerin birimi). Buluş türü bir fikir yazmak <strong>1 PATENT başvuru harcı yakar</strong> ve kayıt 20 yıllık bir <strong>süre işareti</strong> taşır (yalnız işaret; yasal koruma süresi değildir). Gerçek bir patent başvurusu düşünen biri buluşunu herkese açık (PUBLIC) yazmamalıdır: kamuya açıklama yeniliği bozabilir; PRIVATE kayıt yalnızca taahhüt ve zaman damgası bırakır. Bu, <strong>dijital sahiplik ve zaman kaydıdır</strong>; yasal telif hakkı ya da patent tescilinin yerine geçmez (§12).</p>
+<p>Bitcoin gibi, zincirin yerel coini <strong>telif</strong> bir <strong>çıktı</strong> (UTXO) zinciridir: her işlem önceki çıktıları harcar, yeni çıktılar yaratır. Fark şudur: her çıktı <strong>değer + sahip + isteğe bağlı bir fikir kaydı</strong> taşır.</p>
 <pre><code>çıktı = { değer, sahip (Ed25519 açık anahtar), [fikir kaydı] }
 </code></pre>
-<p>Bir fikir kaydı dört türdendir (UPDATE, blok 140'tan itibaren kapalıdır):</p>
+<p>Bir fikir kaydı dört türdendir (UPDATE kapalıdır):</p>
 <table>
 <thead>
 <tr>
@@ -70,7 +72,7 @@
 </tr>
 <tr>
 <td><strong>UPDATE</strong></td>
-<td><strong>Blok 140'tan itibaren kapalıdır.</strong> Eskiden fikrin yeni bir sürümünü yazardı. O yüksekliğe kadar yazılmış güncellemeler geçerli kalır; sonrasında UPDATE içeren işlem geçersizdir.</td>
+<td><strong>Kapalıdır.</strong> Fikrin yeni bir sürümünü yazma işlemidir; genesis'ten itibaren UPDATE içeren işlem geçersizdir.</td>
 </tr>
 <tr>
 <td><strong>REVEAL</strong></td>
@@ -85,7 +87,7 @@
 <p><strong>Fikir korunumu:</strong> girdilerdeki her fikir, çıktılarda tam olarak bir yerde devam etmek zorundadır. Bir fikir yok edilemez, ikiye bölünemez, aynı kimlik ikinci kez yaratılamaz. Böylece fikrin sahibi her an tek ve tartışmasızdır: onu taşıyan çıktının sahibi.</p>
 <p><strong>Sınırlar.</strong> Bir fikir, en çok üç parçadan oluşur: düz metin ≤ <strong>10 KiB</strong> (UTF-8; sıkı yazılmış tam bir A4 sayfası), ses ≤ <strong>1 MiB</strong> (yaklaşık bir dakikalık kaliteli ses) ve görüntü alanı ≤ <strong>12 MiB</strong> (tek bir görüntü ya da yaklaşık bir dakikalık 1080p klip); açık not ≤ 512 bayt. Metin boş bırakılamaz, görüntü ve ses bırakılabilir. Bu sınırlar bilinçlidir: bir fikrin anlık ifadesini (söz, ses ve görüntü) taşır. Daha büyük çalışmalar (bir kitap, bir kaynak kod ağacı, uzun metrajlı bir film) kendi yerinde durur; defterde onların <strong>özeti ve tanıtım sayfası</strong> yazılır.</p>
 <p><strong>Başvurular.</strong> Bir fikir, zincirde zaten var olan en çok 16 başka fikre <strong>başvurabilir</strong> (<code>refs</code>). Böylece fikirler birleşir: bir film, bir dizi, bir kısa film, bir portre, bir ticari fikir; kendisi birçok fikrin bileşimi olabilir. Başvurulan fikrin sahibi olmak gerekmez; başvuru bir bağdır, sahiplik vermez. Yinelenen, kendine ya da zincirde olmayan bir fikre başvuru geçersizdir.</p>
-<p><strong>Sayaç.</strong> Her fikrin zincirde tutulan bir <strong>sayacı</strong> vardır: fikir yeni yazıldığında 0'dır; her devirde ve açıklamada kural gereği bir artar (blok 140'tan önce yazılmış güncellemeler de sayacı artırmıştır). Sayacı kimse elle değiştiremez. (Fikrin görüntülenmesi ya da dinlenmesi zincire yazılmaz; bunlar defterin bilemediği olaylardır.)</p>
+<p><strong>Sayaç.</strong> Her fikrin zincirde tutulan bir <strong>sayacı</strong> vardır: fikir yeni yazıldığında 0'dır; her devirde ve açıklamada kural gereği bir artar. Sayacı kimse elle değiştiremez. (Fikrin görüntülenmesi ya da dinlenmesi zincire yazılmaz; bunlar defterin bilemediği olaylardır.)</p>
 <p>Görüntü alanı, cüzdan düzeyinde tek bir görüntü yerine <strong>yaklaşık bir dakikalık bir klip</strong> (WebM; AV1/VP9) de taşıyabilir. 1080p bir dakika, AV1 ile yaklaşık 11 MB tutar. Böylece bir fikir <strong>metin, görüntü (ya da kare dizisi) ve ses</strong> olarak, bir insanın dünyayı algıladığı biçime yakın bir bütünlükte yazılabilir. Zincir görüntünün, klibin ve sesin ne olduğuna bakmaz, yalnızca uzunluklarını sınırlar. <strong>Ses</strong>: cüzdan düzeyinde Ogg kabındaki <strong>Opus</strong> (açık bir standart, RFC 6716) ve en ilkel biçim olarak <strong>WAV</strong> kabul edilir. Biçim ve çözünürlük önerisi (1080p, WebP/AV1, üstveri temizlenmiş) cüzdana aittir; bu sayede defterin bir görüntü çözücü kütüphanenin güvenlik açıklarından etkilenmesi önlenir. Tam medyalı tipik bir fikir yaklaşık 12 MB tutar.</p>
 <h2 id="3-zaman-damgas-defteri-bloklar">3. Zaman damgası defteri: bloklar</h2>
 <p>Çıktıları sıraya koymak ve çifte harcamayı engellemek için Bitcoin'deki çözümü kullanırız: işlemler <strong>bloklarda</strong> toplanır, her blok bir öncekinin kimliğine bağlanır, blok başlığı işlemlerin Merkle kökünü [2] taşır.</p>
@@ -94,7 +96,7 @@ blok_kimliği   = SHA-256(başlık)
 </code></pre>
 <p>İşlemlerin Merkle ağacı RFC 6962/9162 biçimindedir: yaprak ve düğümler farklı önek alır, tek kalan düğüm çoğaltılmaz. Bu, bir işlemin bir blokta olduğunu yalnızca birkaç yüz baytlık bir denetim yoluyla göstermeyi mümkün kılar (§9).</p>
 <p>Bir bloğun gövdesi en çok 16 MiB'dir; hedef blok süresi 10 dakikadır. Zorluk 144 blokta bir ayarlanır (bir seferde en çok dört kat); ağ aniden küçülürse, bir önceki bloktan sonra 240 dakika geçmişse (her tam 240 dakika için) o bloğun hedefi yarı zorluğa iner (durma kuralı). Kolaylaşma yalnız o bloğa uygulanır, sonraki blok taban hedefe döner; aralık, blok zaman damgasının gelecekte olabileceği 2 saatlik sınırdan uzun seçilmiştir, böylece bir madenci zaman damgasıyla zorluğu düşüremez.</p>
-<p><strong>Sertleştirme çatalı (blok 400).</strong> Blok 400'den itibaren zorluk her blokta <strong>ASERT</strong> ile ayarlanır (144'lük pencere ve durma kuralı kalkar; §16.5), blokta ücret ödemeyen işlem sayısı en çok 32'dir (§10) ve çıktı sahibi geçerli, küçük mertebesiz bir Ed25519 anahtarı olmalıdır. Önceki bloklar eski kurallarla geçerli kalır.</p>
+<p><strong>Sertleştirme kuralları (genesis'ten).</strong> Blok 2'den itibaren zorluk her blokta <strong>ASERT</strong> ile ayarlanır (144'lük pencere ve durma kuralı kalkar; §16.5), blokta ücret ödemeyen işlem sayısı en çok 32'dir (§10) ve çıktı sahibi geçerli, küçük mertebesiz bir Ed25519 anahtarı olmalıdır. Kurallar zincirin başından geçerlidir; ayrı bir çatal yoktur.</p>
 <h2 id="4-is-kant">4. İş kanıtı</h2>
 <p>Bir blok, başlığının <strong>Argon2id</strong> [3] özetinin zorluk hedefinin altında olmasıyla geçerlidir:</p>
 <pre><code>Argon2id(başlık; tuz=&quot;fikrimdir-pow-v1&quot;, t=1, m=16 MiB, p=1) ≤ hedef
@@ -110,7 +112,7 @@ blok_kimliği   = SHA-256(başlık)
 <li>Düğümler, kabul ettikleri bloğun üzerine yeni blok aramaya geçerek onu onaylar.</li>
 </ol>
 <p>Kimse ağın "sahibi" değildir. fikrimdir.com yalnızca ağın ilk seed düğümü, ilk madencisi, web cüzdanı ve gezgini olarak başlar; herkes kendi düğümünü, cüzdanını ve madencisini çalıştırabilir.</p>
-<p><strong>Teşvik.</strong> Her bloğun ilk işlemi (coinbase) madenciye yeni HAYAL basar: <strong>47.500 HAYAL</strong>, her 210.000 blokta (≈ 4 yıl) yarıya iner. Toplam arz <strong>21 milyar HAYAL</strong>'ı geçmez: bunun 19,95 milyarı blok ödülüyle çıkar, <strong>1,05 milyarı (%5) kurucu payıdır</strong>. Kurucu payı genesis bloğunda açıkça yazılıdır, tek bir adrese aittir ve dört eşit dilimde <strong>kilitlidir</strong>: her dilim, 52.500, 105.000, 157.500 ve 210.000. blokta (yaklaşık yılda bir) harcanabilir hale gelir. Genesis'te başka coin yoktur. Ödüller 100 blok sonra harcanabilir. Madenciye ayrıca işlemlerin ücretleri gider. HAYAL'in değerini piyasa belirler; protokol hiçbir fiyata (dolar dahil) güvenmez ve değer vaadinde bulunmaz.</p>
+<p><strong>Teşvik.</strong> Her bloğun ilk işlemi (coinbase) madenciye yeni telif basar: <strong>47.500 TELIF</strong>, her 210.000 blokta (≈ 4 yıl) yarıya iner. Ödül, <strong>100 TELIF</strong>'e inene kadar yarılanır (9. yarılanma, ≈ 36 yıl) ve sonra <strong>sonsuza kadar 100 TELIF/blok olarak sabit kalır</strong> (kuyruk emisyonu): madenci ödülü hiç bitmez, zincirin güvenliği ücretlere muhtaç kalmaz. Arzın sabit bir üst sınırı yoktur; ilk 36 yılda ≈ 19,91 milyar blok ödülüyle çıkar, ardından yılda ≈ 5,3 milyon eklenir (yıllık enflasyon %0,03'ten başlayıp sıfıra yaklaşır). <strong>1,05 milyar (≈ %5) kurucu payıdır</strong>. Kurucu payı genesis bloğunda açıkça yazılıdır, tek bir adrese aittir ve dört eşit dilimde <strong>kilitlidir</strong>: her dilim, 52.500, 105.000, 157.500 ve 210.000. blokta (yaklaşık yılda bir) harcanabilir hale gelir. Genesis'te başka coin yoktur. Ödüller 100 blok sonra harcanabilir. Madenciye ayrıca işlemlerin ücretleri gider. telif'in değerini piyasa belirler; protokol hiçbir fiyata (dolar dahil) güvenmez ve değer vaadinde bulunmaz.</p>
 <h2 id="6-gizlilik-taahhut-ve-acklama">6. Gizlilik, taahhüt ve açıklama</h2>
 <p>Her fikir sürümü iki moddan biriyle yazılır.</p>
 <p><strong>PUBLIC.</strong> Metin açık yazılır, herkes okur. <code>içerik_özeti = SHA-256(metin)</code>.</p>
@@ -125,7 +127,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p><strong>Dürüst sınır.</strong> Düğümler, PRIVATE içerikte taahhüdün şifreli metinle uyumunu kendileri doğrulayamaz (anahtarı bilmezler); bu doğrulama REVEAL anında yapılır. Bir alıcı, özel fikri satın almadan önce cüzdanıyla taahhüdü kontrol eder.</p>
 <h2 id="7-devir-ve-atomik-alsveris">7. Devir ve atomik alışveriş</h2>
 <p>Bir fikrin devri, onu taşıyan çıktının yeni bir sahibe harcanmasıdır. PRIVATE fikirde işlem, <code>K</code>'yı yeni sahibin anahtarına yeniden sarar; eski sahibin sarılı anahtarı çıktıdan düşer. Fikir kıt bir şey değildir: satıcı fikri bilmeye devam eder. Devredilen şey, <strong>zincirde kayıtlı hak ve öncelik tarihidir</strong>; bunun ötesinde bir anlamı taraflar kendi aralarında (sözleşmeyle) belirler.</p>
-<p><strong>Atomik alışveriş.</strong> Bir işlem birden çok sahibin girdisini birleştirebilir ve her sahip yalnızca kendi girdisini imzalar. Satıcının fikir çıktısı ile alıcının HAYAL çıktıları aynı işlemde yer alır: ya hepsi geçer ya hiçbiri. Akış üç adımdır: alıcı bir <strong>teklif</strong> hazırlar; satıcı işlemi kurup fikir girdisini imzalar (PRIVATE'ta anahtarı alıcıya sarar); alıcı işlemin teklifine uyduğunu denetler (fazla ödeme yok, fikir gerçekten kendisine geliyor), kendi girdilerini imzalar ve yayar. Ne satıcı ödenmeden fikri vermiş, ne alıcı fikri almadan ödemiş olur. Aracı, emanetçi gerekmez.</p>
+<p><strong>Atomik alışveriş.</strong> Bir işlem birden çok sahibin girdisini birleştirebilir ve her sahip yalnızca kendi girdisini imzalar. Satıcının fikir çıktısı ile alıcının telif çıktıları aynı işlemde yer alır: ya hepsi geçer ya hiçbiri. Akış üç adımdır: alıcı bir <strong>teklif</strong> hazırlar; satıcı işlemi kurup fikir girdisini imzalar (PRIVATE'ta anahtarı alıcıya sarar); alıcı işlemin teklifine uyduğunu denetler (fazla ödeme yok, fikir gerçekten kendisine geliyor), kendi girdilerini imzalar ve yayar. Ne satıcı ödenmeden fikri vermiş, ne alıcı fikri almadan ödemiş olur. Aracı, emanetçi gerekmez.</p>
 <h2 id="8-bitcoin-cpas">8. Bitcoin çıpası</h2>
 <p>Küçük bir ağda iş kanıtı tek başına zayıftır: birkaç madencili bir ağda çoğunluğu alan biri geçmişi yeniden yazabilir. Bunu gizlemek yerine ikinci bir güvence katmanı ekliyoruz.</p>
 <p>Her <strong>36 blokta bir</strong> (yaklaşık altı saatte bir; 144'ün katları da bu kümededir) defterin o blok kimliği <strong>OpenTimestamps</strong> [4] aracılığıyla Bitcoin'e damgalanır. 32 baytlık bir özet, takvim sunucuları aracılığıyla bir Bitcoin işlemine toplanır ve birkaç saat içinde Bitcoin zincirine sabitlenir. Sonuç, bu bloğun (ve dolayısıyla önceki tüm blokların) <strong>o Bitcoin bloğundan daha geç olmadığının</strong> kanıtıdır. Bu kanıt, onu doğrulamak isteyen herkesin kendi Bitcoin düğümüyle bağımsız denetleyebileceği bir <code>.ots</code> dosyasıdır; bize güvenmenizi gerektirmez.</p>
@@ -146,11 +148,11 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p>Doğrulayıcı (ağa ve bize ihtiyaç duymaz) şunları denetler: işlem gerçekten bu fikri taşıyor; Merkle yolu ilk başlığın köküne varıyor; başlıklar birbirine bağlı ve her birinin Argon2id iş kanıtı kendi hedefini sağlıyor; <code>.ots</code> dosyasının damgaladığı özet çıpalı bloğun kimliğine eşit. Son adım, Bitcoin'deki onayın kendisidir ve bağımsız bir <code>ots verify</code> ile yapılır.</p>
 <p>Paket, sahibinin elindeki taşınabilir bir <strong>kayıt belgesidir</strong>: fikrimdir.com kapansa bile, defter başka düğümlerde yaşadığı sürece ve paket elinizdeyse, kaydınızı kanıtlayabilirsiniz. Hafif istemciler yalnızca başlıkları izler: yılda yaklaşık 5 MB.</p>
 <h2 id="10-spam-ve-maliyet">10. Spam ve maliyet</h2>
-<p>Defterde yazı yazmak bedavaysa defter çöp doldurulur; ücret zorunluysa HAYAL'i olmayan yeni biri giremez. Bu iki ucu şöyle dengeliyoruz: bir işlem <strong>hashcash [5] kanıtı veya ücret</strong> taşır; biri yeter.</p>
+<p>Defterde yazı yazmak bedavaysa defter çöp doldurulur; ücret zorunluysa telif'i olmayan yeni biri giremez. Bu iki ucu şöyle dengeliyoruz: bir işlem <strong>hashcash [5] kanıtı veya ücret</strong> taşır; biri yeter.</p>
 <ul>
-<li><strong>Hashcash:</strong> işlem boyutuna göre 20–24 bitlik küçük bir iş kanıtı (sıradan bir bilgisayarda saniyeler mertebesinde bir hesap); yalnızca <strong>64 KiB'a kadar</strong> işlemlerde geçerlidir. Elinde hiç HAYAL olmayan bir kullanıcı, <strong>girdisiz bir "serbest mint"</strong> ile ilk fikrini yazabilir. Ağa girmenin kapısı budur.</li>
-<li><strong>Ücret:</strong> bayt başına en az 1 tane (1 HAYAL = 10⁸ tane). <strong>64 KiB'tan büyük işlemler (ses ve video içerenler) yalnızca ücretle yazılır</strong>; 12 MB'lık tam bir fikir ≈ 0,12 HAYAL öder. Ücret ödeyen hashcash çözmez.</li>
-<li><strong>Kota:</strong> blok 400'den itibaren bir blokta ücret ödemeden (yalnız hashcash ile) girebilen işlem sayısı en çok <strong>32</strong>'dir (≈ 2 MiB). Hashcash kısa ve ucuz olduğundan, kota olmadan bir saldırgan blokları bedava işlemlerle doldurabilirdi; ücret ödeyen işlemler bu kotadan etkilenmez. Düğümlerin bellek havuzu da ücretsiz işlemlere en çok onda birini ayırır ve dolunca bayt başına ücreti en düşük işlemi tahliye eder.</li>
+<li><strong>Hashcash:</strong> işlem boyutuna göre 20–24 bitlik küçük bir iş kanıtı (sıradan bir bilgisayarda saniyeler mertebesinde bir hesap); yalnızca <strong>64 KiB'a kadar</strong> işlemlerde geçerlidir. Elinde hiç telif olmayan bir kullanıcı, <strong>girdisiz bir "serbest mint"</strong> ile ilk fikrini yazabilir. Ağa girmenin kapısı budur.</li>
+<li><strong>Ücret:</strong> bayt başına en az 1 tane (1 TELIF = 10⁸ tane). <strong>64 KiB'tan büyük işlemler (ses ve video içerenler) yalnızca ücretle yazılır</strong>; 12 MB'lık tam bir fikir ≈ 0,12 TELIF öder. Ücret ödeyen hashcash çözmez.</li>
+<li><strong>Kota:</strong> blok 2'den itibaren bir blokta ücret ödemeden (yalnız hashcash ile) girebilen işlem sayısı en çok <strong>32</strong>'dir (≈ 2 MiB). Hashcash kısa ve ucuz olduğundan, kota olmadan bir saldırgan blokları bedava işlemlerle doldurabilirdi; ücret ödeyen işlemler bu kotadan etkilenmez. Düğümlerin bellek havuzu da ücretsiz işlemlere en çok onda birini ayırır ve dolunca bayt başına ücreti en düşük işlemi tahliye eder.</li>
 </ul>
 <p><strong>Büyüme.</strong> En kötü durumda (bütün bloklar tamamen dolu) defter yılda ≈ 0,88 TB (≈ 820 GiB) büyür (günde ≈ 2,25 GiB; tam medyalı yaklaşık 190 fikir). Bunu bayt başına ücret ve blok sınırı sınırlar. Bu bilinçli bir sınırdır: defter dünyanın bütün sesini ve görüntüsünü değil, <strong>seçilmiş fikirleri</strong> taşır. Devirler (≈ 300 bayt) ucuzdur. Kaldırma (pruning) kayıtların kalıcılığını bozduğundan arşiv düğümleri her şeyi tutar; düğüm işletme yükünü hafifletmek için ileride budanmış düğüm türü eklenebilir.</p>
 <h2 id="11-anahtarlar-cuzdan-ve-kurtarma">11. Anahtarlar, cüzdan ve kurtarma</h2>
@@ -165,7 +167,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <li><strong>Küçük ağ riski.</strong> Lansmanda ağ tek bir madenci (kurucu) ve iki seed düğümüyle başlar. Bu durumda defterin güvenliği esas olarak Bitcoin çıpasına dayanır (§8); son çıpadan sonraki bloklar (en çok 36 blok ve çıpa derinliği) iş kanıtı bakımından zayıftır. Önemli devir ve ödemeler için 6 onay beklenmesi önerilir. Madenci sayısı arttıkça bu sınır gevşer.</li>
 <li><strong>Zaman.</strong> Blok zamanı madenci beyanıdır; güçlü kanıt çıpalı bloktan gelir, bu da günlük bir çözünürlüktür.</li>
 <li><strong>Kaybedilen anahtar kaybedilmiş fikirdir.</strong> Kurtarma ifadesi için merkezi bir geri yükleme yoktur.</li>
-<li><strong>Ağın değeri garanti değildir.</strong> HAYAL coininin değerini piyasa belirler.</li>
+<li><strong>Ağın değeri garanti değildir.</strong> telif coininin değerini piyasa belirler.</li>
 </ol>
 <hr />
 <p><strong>Bölüm II: Matematiksel model ve analiz</strong></p>
@@ -198,7 +200,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 <tr>
 <td><code>N</code></td>
-<td>yarılanma aralığı = 210.000 blok; <code>S₀</code> = 47.500 HAYAL = 47.500·10⁸ tane</td>
+<td>yarılanma aralığı = 210.000 blok; <code>S₀</code> = 47.500 TELIF = 47.500·10⁸ tane</td>
 </tr>
 <tr>
 <td><code>q</code>, <code>p</code></td>
@@ -238,7 +240,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p><strong>Teorem 2 (kimlik benzersizliği, tekrar oynatılamazlık).</strong> Bir fikir kimliği zincirin tarihinde en çok bir kez yaratılır; yaratıldığı işlem bir daha uygulanamaz.</p>
 <p><em>İspat.</em> <code>fikir_kimliği = H("FKM-FIKIR-1" ‖ işlem_kimliği ‖ çıktı_sırası)</code>. NEW kaydı yalnızca <code>i ∉ F</code> iken geçerlidir ("fikir zaten var" kuralı) ve <code>F</code>'nin anahtar kümesi küçülmediğinden, <code>i</code> bir kez yaratıldıktan sonra sonsuza dek <code>F</code> içindedir. Aynı işlem (girdisiz serbest mint dahil) yeniden uygulanırsa aynı kimliği türetir ve reddedilir. İki farklı <code>(işlem, sıra)</code> çiftinin aynı kimliği vermesi, <code>H</code>'de çarpışma demektir (V1: ≈ 2⁻¹²⁸ olasılıkla). ∎</p>
 <p><em>Not.</em> Bu teorem, girdisiz bir mint işleminin, sahipliği el değiştirdikten sonra bile yeniden oynatılıp geri alınamayacağını söyler (kodda bunu sınayan bir test vardır).</p>
-<p><strong>Teorem 3 (sayaç).</strong> Bir fikrin sayacı, o fikir üzerinde zincirde gerçekleşmiş KEEP ve REVEAL olaylarının (ve blok 140'tan önceki UPDATE'lerin) sayısına eşittir; NEW'de 0'dır ve hiçbir geçişte azalmaz. Sayaç, zincirin belirleyici bir işlevidir; kimse onu elle değiştiremez.</p>
+<p><strong>Teorem 3 (sayaç).</strong> Bir fikrin sayacı, o fikir üzerinde zincirde gerçekleşmiş KEEP ve REVEAL olaylarının sayısına eşittir; NEW'de 0'dır ve hiçbir geçişte azalmaz. Sayaç, zincirin belirleyici bir işlevidir; kimse onu elle değiştiremez.</p>
 <p><em>İspat.</em> Sayaç yalnızca <code>Uygula</code> içinde, fikri taşıyan çıktının her harcanışında <code>bump</code> ile bir artırılır; başka yazma yolu yoktur. <code>σₙ</code> yalnızca blok dizisinin işlevi olduğundan (Tanım 2) sayaç da öyledir. ∎</p>
 <p><strong>Teorem 4 (değer korunumu).</strong> Her normal işlemde <code>Σ girdi değerleri ≥ Σ çıktı değerleri</code>; fark madenci ücretidir. Ödül işleminin değeri tam olarak <code>Ödül(h) + o bloktaki ücretler</code> olmak zorundadır. Hiçbir işlem, harcanabilir toplam değeri, ödül işlemi dışında artıramaz.</p>
 <p><em>İspat.</em> Doğrudan kural: ücret negatif olamaz; ödül işlemi için <code>ApplyCoinbase</code>, değerin <code>Ödül(h) + ücret</code> olduğunu denetler, aksi halde blok reddedilir. ∎</p>
@@ -253,7 +255,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p><em>İspat.</em> Bir blok, <code>Δ</code> süre içinde bir başka blok bulunursa çakışır; Teorem 5'e göre bu olasılık <code>1 − e^{−Δ/τ}</code>'dur. ∎</p>
 <p><em>Örnek:</em> <code>Δ = 2, 10, 30</code> sn için yetim oranı %0,33, %1,65, %4,9. İş kanıtı doğrulaması ≈ 50 ms sürdüğünden doğrulama gecikmesi bu hesapta ihmal edilebilir.</p>
 <h2 id="16-zorluk-ayar-durma-kural-ve-canllk">16. Zorluk ayarı, durma kuralı ve canlılık</h2>
-<p><em>Bu bölümün ASERT'ten önceki kuralları (144'lük pencere, durma kuralı) blok 399'a kadar geçerlidir; blok 400'den itibaren §16.5 geçerlidir.</em></p>
+<p><em>Bu bölümün ASERT'ten önceki kuralları (144'lük pencere, durma kuralı) yalnızca blok 0 ve 1 için, yani ASERT çıpası oluşana kadar geçerlidir; blok 2'den itibaren §16.5 geçerlidir.</em></p>
 <p><strong>Zorluk ayarı.</strong> Her 144 blokta bir (<code>h</code> ≡ 0 mod 144) yeni hedef şöyle bulunur. <code>A</code>, önceki 144 bloğun penceresindeki gerçek süredir (ilk ve son blok zaman damgasının farkı, 143 aralık); <code>E = 143·600 = 85.800</code> sn beklenen süredir:</p>
 <pre><code>T' = T · sıkıştır(A, E/4, 4E) / E        (genesis hedefini aşamaz)
 </code></pre>
@@ -316,7 +318,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p><strong>Teorem 10 (zaman damgasıyla zorluk düşürülemez).</strong> Bir madenci, yalnızca zaman damgasını ileri alarak durma kolaylaşması elde edemez: bir bloğun kolaylaşması için <code>t ≥ tₚ + D</code> gerekir, bloğun kabulü için ise <code>t ≤ şimdi + 7200</code> sn (gelecek sınırı). Bu ikisi birlikte <code>şimdi ≥ tₚ + D − 7200 = tₚ + 7200</code> verir: doğrulayıcının kendi saatine göre ebeveynin damgasından en az <strong>2 saat</strong> geçmiş olmalıdır. Kolaylaşma ayrıca yalnızca o blokta geçerlidir.</p>
 <p><em>İspat.</em> Eşitsizliklerin birleşimi; <code>D &gt; 7200</code> seçimi (<code>D = 14.400</code>) bunu garanti eder. ∎</p>
 <p><em>Not.</em> Eski (v1) kuralda <code>D = 7200</code> idi ve kolaylaşan hedef sonraki bloklara taşınıyordu; bu, zaman damgasını ileri alan bir madencinin zorluğu kademeli düşürmesine izin veriyordu. v2 her iki açığı kapatır (blok 85'te etkinleşti; öncesi eski kuralla doğrulanır). Zaman geri alma saldırısına karşı ayrıca: pencere sınırındaki blok ebeveyninden en çok 600 sn geri damgalanabilir ve her blok önceki 11 bloğun <strong>medyanından</strong> (MTP) kesin büyük damgalanmak zorundadır.</p>
-<p><strong>16.5 ASERT (blok 400 ve sonrası).</strong> Küçük bir ağda hesaplama gücü ani değişir (bir madenci gelir ya da ayrılır); 144 blokluk pencere ve ×4 sınırı bu salınımları geç yakalar. Blok 400'den itibaren sonraki bloğun hedefi, mutlak bir programa göre her blokta şöyle hesaplanır (<code>A</code> çıpa blok = 399. blok; <code>t_p</code>, <code>h_p</code> yeni bloğun ebeveyninin zamanı ve yüksekliği; <code>t_a⁻</code> çıpanın ebeveyninin zamanı; <code>τ = 14400</code> sn (4 saat) yarım ömür):</p>
+<p><strong>16.5 ASERT (blok 2 ve sonrası).</strong> Küçük bir ağda hesaplama gücü ani değişir (bir madenci gelir ya da ayrılır); 144 blokluk pencere ve ×4 sınırı bu salınımları geç yakalar. Blok 2'den itibaren sonraki bloğun hedefi, mutlak bir programa göre her blokta şöyle hesaplanır (<code>A</code> çıpa blok = 1. blok; <code>t_p</code>, <code>h_p</code> yeni bloğun ebeveyninin zamanı ve yüksekliği; <code>t_a⁻</code> çıpanın ebeveyninin zamanı; <code>τ = 14400</code> sn (4 saat) yarım ömür):</p>
 <pre><code>hedef(h) = hedef(A) · 2^( ( (t_p − t_a⁻) − 600·(h_p − h_A + 1) ) / τ )
 </code></pre>
 <p>Hesap tamsayı ve sabit noktadır (2^x'in kesri 3. derece polinomla, bağıl hata &lt; %0,013), tüm düğümlerde birebir aynı sonucu verir ve genesis hedefini aşamaz.</p>
@@ -325,14 +327,12 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p><strong>Teorem 16b (hata birikmez; zaman damgası tek bloğu etkiler).</strong> Bir bloğun hedefi yalnız ebeveyninin zaman damgasına, yüksekliğine ve çıpaya bağlıdır. Bir madenci kendi bloğunun zaman damgasını en çok <code>MaxFutureSeconds = 2</code> saat ileri koyabilir; bu, <em>sonraki</em> bloğun hedefini en çok 2^(7200/14400) = √2 ≈ 1,41 kat kolaylaştırır ve sonraki dürüst blok programa döner. Sürekli saldırı kazanç sağlamaz: ASERT mutlak programa baktığından zaman damgalarını hep ileride tutmak yalnızca bir kez, sabit bir kayma yaratır (zaman damgalarının ilerleme hızı yine blok başına 600 sn'ye oturur), ve zaman damgası medyan kuralına (§3) ve ileri sınıra bağlıdır. Ayrıca kolaylaştırılmış bloğun iş yükü de küçüktür; en çok iş kuralı (§15) bu zinciri tercih etmez, yani çatal seçiminde bir üstünlük elde edilmez. Bu, eski v1 durma kuralındaki "kolaylaşma sonraki bloklara taşınıyordu" zafiyetini yapısal olarak ortadan kaldırır.</p>
 <p><strong>Teorem 16c (kararlılık).</strong> Sabit hesaplama gücünde, programın gerisi <code>L_n</code> (kümülatif gecikme) için <code>E[L_{n+1} − L_n | L_n] = 600(2^{−(L_n−L*)/τ} − 1) ≈ −(600·ln 2/τ)(L_n − L*)</code>. Yani <code>L_n</code>, <code>L*</code> etrafında blok başına <code>1 − 600·ln2/τ ≈ 0,97</code> çarpanıyla toparlanır (zaman sabiti ≈ 35 blok, ≈ 6 saat); durağan sapma <code>σ_L ≈ √(600²/(2·0,029)) ≈ 2,5·10³</code> sn, yani hedef gürültüsü yaklaşık ±%13'tür. Hesaplama gücü <code>k</code> kat düşerse programın <code>τ·log₂k</code> kadar geriye gitmesi gerekir: <code>k = 10</code> için ≈ 13 saat, <code>k = 3</code> için ≈ 6,3 saat. Yarım ömür bir uzlaşmadır: uzun seçilirse zaman damgası kaldıracı ve gürültü azalır ama küçük bir ağın madenci kaybından toparlanması yavaşlar (Bitcoin Cash 48 saat kullanır, çünkü ağı büyüktür).
 <em>İspat taslağı.</em> Hedef <code>T_n = T_0·2^{L_n/τ}</code> ve ortalama blok süresi hedefle ters orantılıdır; doğrusallaştırma yukarıdaki kararlı geri besleme katsayısını verir. ∎</p>
-<p>ASERT, blok 400'den itibaren durma kuralının yerini alır: uzun bir durmanın ardından ilk blokun zaman damgası programdan çok geride olduğundan hedef kendiliğinden üstel olarak kolaylaşır.</p>
+<p>ASERT, blok 2'den itibaren durma kuralının yerini alır: uzun bir durmanın ardından ilk blokun zaman damgası programdan çok geride olduğundan hedef kendiliğinden üstel olarak kolaylaşır.</p>
 <h2 id="17-tesvik-arz-ve-takvim">17. Teşvik, arz ve takvim</h2>
-<p><strong>Tanım 4.</strong> <code>Ödül(h) = ⌊S₀ / 2^{⌊h/N⌋}⌋</code> tane (63 yarılanmadan sonra 0). Kurucu payı <code>F₀ = 1.050.000.000</code> HAYAL'dir ve genesis'te dört eşit dilimde kilitlidir: dilim <code>k ∈ {1,2,3,4}</code>, <code>h ≥ 52.500·k</code> yüksekliğinde harcanabilir.</p>
-<p><strong>Teorem 11 (arz üst sınırı).</strong> Zincirdeki toplam HAYAL, hiçbir zaman <code>21.000.000.000</code>'u geçmez. Kesin sınır: blok ödüllerinin toplamı en çok <code>2·N·S₀ = 19,95</code> milyardır; genesis bloğunun ödül işlemi olmadığından ve tam sayı kırpmasından dolayı gerçek toplam bundan <code>47.500,0252</code> HAYAL eksiktir (<code>≈ 20.999.952.500</code> HAYAL).</p>
-<p><em>İspat.</em> Teorem 4'e göre arz yalnızca ödül işlemleriyle artar. Her yarılanma döneminde (<code>N</code> blok) ödül <code>⌊S₀/2ᵏ⌋ ≤ S₀/2ᵏ</code>'dır; toplam
-<code>Σ_{k≥0} N·S₀/2ᵏ = 2·N·S₀</code>.
-<code>N·S₀ = 210.000·47.500 = 9.975.000.000</code> HAYAL, çarpı 2 = <code>19.950.000.000</code>. Genesis'teki kurucu payı <code>1.050.000.000</code> eklenince <code>21.000.000.000</code> bulunur. Tam sayı kırpması her dönemde bir miktar <code>tane</code> eksiltir (toplam 2.520.000 tane = 0,0252 HAYAL) ve yükseklik 0'ın (genesis) ödülü hiç basılmaz (47.500 HAYAL). ∎</p>
-<p><strong>Sonuç 4 (yayılım takvimi).</strong> Yılda ≈ 52.560 blok varsayımıyla blok ödülüyle çıkan toplam miktar (milyar HAYAL):</p>
+<p><strong>Tanım 4.</strong> <code>Ödül(h) = max(⌊S₀ / 2^{⌊h/N⌋}⌋, T)</code> tane; <code>T = 100·10⁸</code> kuyruk ödülüdür (<code>S₀/2⁸ = 185,5 &gt; T &gt; S₀/2⁹ = 92,8</code> olduğundan ödül 9. yarılanma döneminden itibaren <code>T</code>'dir). Kurucu payı <code>F₀ = 1.050.000.000</code> telif'tir ve genesis'te dört eşit dilimde kilitlidir: dilim <code>k ∈ {1,2,3,4}</code>, <code>h ≥ 52.500·k</code> yüksekliğinde harcanabilir.</p>
+<p><strong>Teorem 11 (arz büyümesi).</strong> <code>h ≥ 9N</code> için, <code>h</code> yüksekliğine kadar blok ödülüyle çıkan toplam <code>E(h) ≤ N·S₀·(2 − 2⁻⁸) + (h − 9N)·T</code>'dir (<code>N·S₀·(2 − 2⁻⁸) ≈ 19,91</code> milyar telif). Toplam arz <code>E(h) + F₀</code>'dır. Yıllık yeni arz oranı <code>T·52.560 / (E + F₀)</code> monoton azalır ve <code>0</code>'a yakınsar; arzın sabit bir üst sınırı yoktur. Tutar gösterimi 63 bitle (<code>MaxMoney</code>) sınırlı olduğundan bu sınıra ≈ 13.000 yılda ulaşılır.</p>
+<p><em>İspat.</em> Teorem 4'e göre arz yalnızca ödül işlemleriyle artar. İlk dokuz dönemde (<code>N</code> blok) ödül <code>⌊S₀/2ᵏ⌋ ≤ S₀/2ᵏ</code>'dır; toplam <code>Σ_{k=0}^{8} N·S₀/2ᵏ = N·S₀·(2 − 2⁻⁸)</code>. <code>N·S₀ = 210.000·47.500 = 9.975.000.000</code> telif olduğundan bu ≈ 19,91 milyardır. Sonraki her blok tam <code>T</code> basar. Tam sayı kırpması ve yükseklik 0'ın (genesis) ödülünün basılmaması toplamı yalnızca azaltır. Oran: <code>T·52.560/(E+F₀)</code> paydası büyüdükçe küçülür. ∎</p>
+<p><strong>Sonuç 4 (yayılım takvimi).</strong> Yılda ≈ 52.560 blok varsayımıyla blok ödülüyle çıkan toplam miktar (milyar TELIF):</p>
 <table>
 <thead>
 <tr>
@@ -361,10 +361,14 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 </tbody>
 </table>
+<ol>
+<li>yıldan sonra kuyruk ödülü yılda ≈ 0,005 milyar ekler (100. yılda toplam ≈ 20,25 milyar).</li>
+</ol>
+<p><strong>Patent coini.</strong> Her blokta madenciye telifle birlikte patent de basılır: başlangıç ödülü <code>S₀/10 = 4.750</code>, aynı yarılanma, <code>T/10 = 10 PATENT</code> kuyruk ödülüyle sonsuza kadar sürer; arzın sabit üst sınırı yoktur. Genesis'te kurucuya 105 milyon PATENT (telif payının onda biri), aynı dört dilimde kilitli. <strong>Varlık korunumu:</strong> her işlemde telif dışındaki her varlık için <code>Σgirdi = Σçıktı + yakılan</code> geçerlidir; tek istisna, buluş türü her yeni fikir için yakılan <code>1</code> PATENT'tir (<strong>Teorem 11a</strong>). Telif ile patent birbirine dönüşemez ve patent yalnızca blok ödülüyle doğar. İşlem ücreti her zaman telif iledir.</p>
 <p>(Kurucu payı ayrıca, 52.500, 105.000, 157.500 ve 210.000. bloklarda açılan dörde bölünmüş 1,05 milyardır.) Yılda çıkan yeni miktar ilk dört yıl ≈ 2,50 milyar, sonraki dört yıl ≈ 1,25 milyar, sonra yarıya düşerek devam eder. Yarılanma, Bitcoin'deki gibi düşen bir yayılım hızı yaratır: yıllık <strong>yeni arz / mevcut arz</strong> oranı monoton azalır.</p>
 <p><strong>Teorem 12 (kilit sertliği).</strong> Kilitli bir kurucu çıktısını, kilit yüksekliğinden önce harcayan hiçbir işlem geçerli blokta yer alamaz.</p>
 <p><em>İspat.</em> <code>Uygula</code>, çıktının harcandığı yüksekliği <code>Kilit</code> ile karşılaştırır ve <code>h &lt; Kilit</code> ise reddeder; kilit çıktının içindedir ve değiştirilemez (çıktı yalnızca harcanarak değişir). ∎</p>
-<p><strong>Madencilik ekonomisi (model, teorem değil).</strong> Bir madencinin deneme başına maliyeti <code>e</code> (elektrik ve donanım amortismanı) ve bir HAYAL'in fiyatı <code>P</code> ise, bir deneme başına beklenen gelir <code>π·P·(Ödül + ücret)</code>'tir. Katılımın serbest olduğu bir dengede, ağ, marjinal madencinin kârı sıfır olana dek büyür:</p>
+<p><strong>Madencilik ekonomisi (model, teorem değil).</strong> Bir madencinin deneme başına maliyeti <code>e</code> (elektrik ve donanım amortismanı) ve bir telif'in fiyatı <code>P</code> ise, bir deneme başına beklenen gelir <code>π·P·(Ödül + ücret)</code>'tir. Katılımın serbest olduğu bir dengede, ağ, marjinal madencinin kârı sıfır olana dek büyür:</p>
 <pre><code>P · (Ödül + ücret)  =  W · e         (blok başına sıfır-kâr koşulu)
 </code></pre>
 <p>Sağ taraf bir bloğu bulmanın toplam maliyetidir; sol taraf bloğun getirisidir. Buradan çıkan şey şudur: ağın <strong>güvenlik bütçesi</strong>, blok başına <code>P·(Ödül + ücret)</code>'tir ve fiyat düştükçe iş kanıtı güvenliği (zorluk) de düşer. Bu yüzden küçük bir ağda güvenliğin bir kısmı dışarıdan, Bitcoin çıpasından kiralanır (§18). Dürüst madenciliğin teşvik uyumluluğu konusunda bilinen sonuç şudur: <code>q</code> küçük olduğunda (γ = 0 için <code>q &lt; 1/3</code>) dürüst madencilik bencil madenciliğe (selfish mining) karşı en iyi yanıttır [10]; bu sonucu burada yeniden kanıtlamıyoruz.</p>
@@ -448,7 +452,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <pre><code>Avantaj  ≤  Adv_AEAD(XChaCha20-Poly1305)  +  q_H · 2⁻²⁵⁶  +  Adv_CDH(X25519)
 </code></pre>
 <p><em>Eskiz.</em> (i) Şifreli içerik, rastgele ve bağımsız bir <code>K</code> altında AEAD IND-CPA'dır (V3). (ii) Taahhüt <code>H(…‖tuz‖metin)</code>'dir; <code>tuz</code> 256 bit düzgün ve gizli olduğundan, <code>H</code> rastgele kehanet iken taahhüdü metinden ayırt etmek, tuzu tahmin etmek (en çok <code>q_H·2⁻²⁵⁶</code>, <code>q_H</code> kehanet sorgu sayısı) demektir. (iii) <code>K</code>'nın sarılı hâli bir ECIES yapısıdır (kısa ömürlü X25519 + AEAD); gizliliği Hesaplamalı Diffie-Hellman varsayımına indirgenir. Üç bileşen bağımsız anahtar/rastgelelikle kullanıldığından hibrit argümanla avantajlar toplanır. ∎</p>
-<p><strong>Dürüst sınırlar (ispatın kapsamı dışı).</strong> Şifreli içeriğin <strong>uzunluğu</strong> (sabit 72 baytlık ek yük dışında) ve açık not, tasarımı gereği sızar. Gelecekteki kuantum bilgisayarlara karşı Ed25519 ve X25519 güvenli değildir; SHA-256 ve AEAD ise yalnızca güvenlik payı yarıya iner. Şifreli kayıtlar sonsuza dek herkesin elindedir (§12-3).</p>
+<p><strong>Dürüst sınırlar (ispatın kapsamı dışı).</strong> Şifreli içeriğin <strong>uzunluğu</strong> (sabit 72 baytlık ek yük dışında) ve açık not, tasarımı gereği sızar. Gelecekteki kuantum bilgisayarlara karşı Ed25519 ve X25519 güvenli değildir (her çıktıda bir <strong>varlık kimliği</strong> (bugün yalnızca telif) ve bir <strong>imza şeması</strong> alanı vardır: bugün yalnızca Ed25519 geçerlidir, kuantum dirençli bir şema ileride çatalsız eklenebilir); SHA-256 ve AEAD ise yalnızca güvenlik payı yarıya iner. Şifreli kayıtlar sonsuza dek herkesin elindedir (§12-3).</p>
 <p><strong>Teorem 18 (anahtarsız kurtarma).</strong> Sahibin yalnızca 24 kelimelik tohumu varsa, tüm fikirlerinin <code>K</code> anahtarları zincirdeki çıktılardan belirleyici olarak yeniden üretilir.</p>
 <p><em>İspat.</em> Tohum, SLIP-0010 ile Ed25519 ve X25519 anahtarlarını türetir; her çıktı <code>K</code>'nın sahibe sarılı halini taşır; <code>K = Çöz(sahibin_gizli_X25519, sarılı_anahtar)</code>. Başka hiçbir durum gerekmez. ∎</p>
 <h2 id="20-atomik-takas">20. Atomik takas</h2>
@@ -463,8 +467,8 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 <p><strong>Hafif istemci.</strong> Yalnızca başlıkları izleyen bir istemci yılda <code>52.560·92 ≈ 4,84</code> MB indirir.</p>
 <p><strong>Teorem 22 (depolama büyümesi).</strong> Bir blok gövdesi en çok <code>16 MiB</code> olduğundan defter, en kötü durumda günde <code>144·16 MiB ≈ 2,25 GiB</code>, yılda <code>≈ 820 GiB (≈ 0,88 TB)</code> büyür. Normal kullanımda (devir ≈ 300 bayt; metin ≈ 10 KiB) büyüme bunun çok altındadır.</p>
 <p><em>İspat.</em> <code>16 MiB · 144 · 365 = 8,82·10¹¹</code> bayt. ∎</p>
-<p><strong>Spam ekonomisi.</strong> Bir işlemin kabulü için gerekli <strong>hashcash</strong> iş yükü <code>2ᵇ</code> SHA-256 hesabıdır (<code>b = 20</code> bit ≤ 16 KiB işlemlerde, <code>b = 22</code> bit 16–64 KiB işlemlerde); yani ≈ 10⁶ ve ≈ 4·10⁶ hash. Bir CPU bunu saniyeler içinde, bir GPU milisaniyeler içinde yapar. Bu nedenle hashcash güçlü bir spam engeli <strong>değil</strong>, kazara ya da en basit toplu yazımı engelleyen bir giriş eşiğidir. Gerçek üst sınırı iki şey çizer: (i) blok kapasitesi (Teorem 22) ve (ii) 64 KiB üstündeki her işlemin bayt başına en az 1 tane (<code>1 GiB ≈ 10,7 HAYAL</code>) ücret ödemesi. Ücret ödeyen işlemlere madenci politikasıyla öncelik tanınabilir; bu bir konsensüs kuralı değildir.</p>
-<p><em>Depolamanın ekonomik anlamı:</em> bir fikrin ömür boyu saklama bedeli, boyutla doğru orantılı ve sabit bir tabana sahiptir (12 MB ≈ 0,12 HAYAL). HAYAL'in değeri arttıkça fikir başına gerçek maliyet artar; protokol bunu otomatik ayarlamaz (ücret tabanı tane/bayt olarak sabittir). Bu bilinçli bir sadelik tercihidir; ileride bir konsensüs sürümüyle değiştirilebilir.</p>
+<p><strong>Spam ekonomisi.</strong> Bir işlemin kabulü için gerekli <strong>hashcash</strong> iş yükü <code>2ᵇ</code> SHA-256 hesabıdır (<code>b = 20</code> bit ≤ 16 KiB işlemlerde, <code>b = 22</code> bit 16–64 KiB işlemlerde); yani ≈ 10⁶ ve ≈ 4·10⁶ hash. Bir CPU bunu saniyeler içinde, bir GPU milisaniyeler içinde yapar. Bu nedenle hashcash güçlü bir spam engeli <strong>değil</strong>, kazara ya da en basit toplu yazımı engelleyen bir giriş eşiğidir. Gerçek üst sınırı iki şey çizer: (i) blok kapasitesi (Teorem 22) ve (ii) 64 KiB üstündeki her işlemin bayt başına en az 1 tane (<code>1 GiB ≈ 10,7 TELIF</code>) ücret ödemesi. Ücret ödeyen işlemlere madenci politikasıyla öncelik tanınabilir; bu bir konsensüs kuralı değildir.</p>
+<p><em>Depolamanın ekonomik anlamı:</em> bir fikrin ömür boyu saklama bedeli, boyutla doğru orantılı ve sabit bir tabana sahiptir (12 MB ≈ 0,12 TELIF). telif'in değeri arttıkça fikir başına gerçek maliyet artar; protokol bunu otomatik ayarlamaz (ücret tabanı tane/bayt olarak sabittir). Bu bilinçli bir sadelik tercihidir; ileride bir konsensüs sürümüyle değiştirilebilir.</p>
 <h2 id="22-teoremlerin-ozeti-ve-olcegin-durustlugu">22. Teoremlerin özeti ve ölçeğin dürüstlüğü</h2>
 <table>
 <thead>
@@ -527,7 +531,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 <tr>
 <td>T11</td>
-<td>Arz ≤ 21 milyar (kesin: ≈ 20.999.952.500)</td>
+<td>Arz: ilk 36 yılda ≈ 19,91 milyar, sonra yılda ≈ 5,3 milyon (kuyruk emisyonu); sabit üst sınır yok</td>
 <td>T4</td>
 </tr>
 <tr>
@@ -610,7 +614,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 <tr>
 <td>Blok süresi</td>
-<td>hedef 600 sn; blok 400'e kadar zorluk 144 blokta bir (en çok ×4 / ÷4) ve durma kuralı 24×600 sn; <strong>blok 400'den itibaren her blokta ASERT</strong> (yarım ömür 4 saat)</td>
+<td>hedef 600 sn; blok 0–1 için 144'lük pencere kuralı; <strong>blok 2'den itibaren her blokta ASERT</strong> (yarım ömür 4 saat)</td>
 </tr>
 <tr>
 <td>Blok gövdesi</td>
@@ -618,7 +622,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 <tr>
 <td>Madenci ödülü</td>
-<td>47.500 HAYAL, her 210.000 blokta yarılanır; üst sınır 21 milyar HAYAL; %5 kurucu payı genesis'te kilitli (dört dilim, yaklaşık yılda bir açılır)</td>
+<td>47.500 TELIF, her 210.000 blokta yarılanır; ödül 100 TELIF'te sabitlenir ve sonsuza kadar sürer (sabit arz sınırı yok); ≈ %5 kurucu payı genesis'te kilitli (dört dilim, yaklaşık yılda bir açılır)</td>
 </tr>
 <tr>
 <td>Coinbase olgunlaşma</td>
@@ -626,7 +630,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 <tr>
 <td>Değişmezlik</td>
-<td>UPDATE blok 140'tan itibaren geçersiz: bir fikir bir kez yazılır, kalır</td>
+<td>UPDATE geçersiz: bir fikir bir kez yazılır, kalır</td>
 </tr>
 <tr>
 <td>Fikir</td>
@@ -638,7 +642,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tr>
 <tr>
 <td>Spam kuralı</td>
-<td>≤ 64 KiB: hashcash (20–24 bit) <strong>veya</strong> ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret; blok 400'den itibaren blokta ücretsiz işlem ≤ 32</td>
+<td>≤ 64 KiB: hashcash (20–24 bit) <strong>veya</strong> ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret; blok 2'den itibaren blokta ücretsiz işlem ≤ 32</td>
 </tr>
 <tr>
 <td>Onay</td>
@@ -655,7 +659,7 @@ sarılı_anahtar = ECIES-benzeri(K, sahibin X25519 anahtarı)   # 104 bayt
 </tbody>
 </table>
 <h2 id="ek-b-genesis">Ek B. Genesis</h2>
-<p>Genesis bloğu <strong>19 Aralık 2026</strong>'da sabitlenmiştir. Bloğun mesajı, 170 baytlık bir cümledir (zincirin kendisinde okunur); Bitcoin referansı olarak <strong>980800. blok</strong> ve hash'i (<code>0000000000000000000081946f9e07170e4be595c861e9ebcff4dd60c4690fde</code>) içerilir. Bitcoin blok hash'i önceden bilinemeyeceği için, zincirin bu tarihten önce kurulamayacağının kanıtıdır. Genesis'te yalnızca kurucu payı vardır (arzın %5'i, dört dilimde kilitli). Genesis blok kimliği: <code>69b4282eaead7c1a852c877b1d4f368e78a18fb1eb78baadcc16e63877c5238e</code>.</p>
+<p>Genesis bloğu <strong>21 Aralık 2026</strong>'da sabitlenmiştir. Bloğun mesajı, 170 baytlık bir cümledir (zincirin kendisinde okunur); Bitcoin referansı olarak <strong>981060. blok</strong> ve hash'i (<code>000000000000000000019564838255ae372a00476ebf2b1872f7915a8f8e10ff</code>) içerilir. Bitcoin blok hash'i önceden bilinemeyeceği için, zincirin bu tarihten önce kurulamayacağının kanıtıdır. Genesis'te yalnızca kurucu payı vardır (arzın %5'i, dört dilimde kilitli). Genesis blok kimliği: <code>77de00a700290cf877dc798a5bba9d225243d8595ed7edf9f6741c2556203b47</code>.</p>
 <h2 id="kaynaklar">Kaynaklar</h2>
 <p>[1] S. Nakamoto, <em>Bitcoin: A Peer-to-Peer Electronic Cash System</em>, 2008.
 [2] RFC 6962 / RFC 9162, <em>Certificate Transparency</em> (Merkle ağacı ve denetim yolları).

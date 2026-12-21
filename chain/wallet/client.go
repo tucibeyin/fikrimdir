@@ -52,6 +52,8 @@ type FikirView struct {
 	Mode          uint8  `json:"mode"`
 	Revealed      bool   `json:"revealed"`
 	Counter       uint64 `json:"counter"`
+	Class         uint8  `json:"class"`   // 0 eser, 1 buluş
+	Expires       uint32 `json:"expires"` // buluşta süre işareti yüksekliği (0: yok)
 	ContentHash   string `json:"content_hash"`
 	ContentTx     string `json:"content_tx"`
 	ContentOut    uint16 `json:"content_out"`
@@ -64,6 +66,7 @@ type OutView struct {
 	Tx       string     `json:"tx"`
 	Idx      uint16     `json:"idx"`
 	Value    uint64     `json:"value"`
+	Asset    uint8      `json:"asset"`
 	Born     uint32     `json:"born"`
 	Coinbase bool       `json:"coinbase"`
 	Lock     uint32     `json:"lock"` // bu yükseklikten önce harcanamaz (kurucu payı dilimleri); 0: kilitsiz
@@ -72,8 +75,9 @@ type OutView struct {
 }
 
 type OwnerInfo struct {
-	Balance uint64    `json:"balance"`
-	Outputs []OutView `json:"outputs"`
+	Balance       uint64    `json:"balance"`
+	BalancePatent uint64    `json:"balance_patent"`
+	Outputs       []OutView `json:"outputs"`
 }
 
 func (c *Client) Owner(pub [32]byte) (o OwnerInfo, err error) {

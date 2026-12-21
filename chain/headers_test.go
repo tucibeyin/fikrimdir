@@ -90,7 +90,7 @@ func TestHeaderOnlyBodyWithWrongMerkleStaysHeaderOnly(t *testing.T) {
 	}
 	evil := *blocks[0]
 	evil.Txs = append([]*Tx{}, blocks[0].Txs...)
-	evil.Txs[0] = &Tx{Kind: KindCoinbase, Height: 1, Msg: []byte("sahte"), Outputs: []Output{{Value: 1, Owner: testMiner}}}
+	evil.Txs[0] = &Tx{Kind: KindCoinbase, Height: 1, Msg: []byte("sahte"), Outputs: []Output{{Value: 1, Asset: AssetTelif, Owner: testMiner}, {Value: 1, Asset: AssetPatent, Owner: testMiner}}}
 	if err := dst.AddBlock(&evil); err == nil {
 		t.Fatal("başlıkla uyuşmayan gövde reddedilmeli")
 	}

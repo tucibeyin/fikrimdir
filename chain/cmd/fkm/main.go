@@ -52,6 +52,7 @@ func main() {
 	rpc := fs.String("rpc", "http://127.0.0.1:7718", "düğüm RPC adresi")
 	wpath := fs.String("wallet", filepath.Join(home, ".fkm", "wallet.json"), "cüzdan dosyası")
 	public := fs.Bool("public", false, "PUBLIC mod (varsayılan PRIVATE)")
+	bulus := fs.Bool("bulus", false, "buluş türü fikir: 1 PATENT başvuru harcı yakılır; 20 yıllık süre işareti (yalnız işaret, yasal koruma değil). Gerçek patent başvurusu düşünüyorsanız PUBLIC yazmayın: açıklama yeniliği bozabilir")
 	note := fs.String("note", "", "açık not (≤512 bayt)")
 	text := fs.String("text", "", "fikir metni (boşsa stdin)")
 	image := fs.String("image", "", "görsel dosyası (≤12 MiB; WebP/JPEG/PNG/GIF ya da ≈1 dk WebM/AV1 klip; 64 KiB üstü işlem -fee ister)")
@@ -59,7 +60,8 @@ func main() {
 	audio := fs.String("audio", "", "ses dosyası (≤1 MiB, ≈1 dk; Ogg/Opus önerilir, WAV de olur)")
 	out := fs.String("out", "", "görsel blob çıktı dosyası")
 	key := fs.Int("key", 0, "anahtar dizini")
-	fee := fs.String("fee", "0", "madenci ücreti (HAYAL, örn. 0.001)")
+	fee := fs.String("fee", "0", "madenci ücreti (TELIF, örn. 0.001)")
+	asset := fs.String("asset", "telif", "pay için varlık: telif | patent (ücret her zaman TELIF)")
 	if len(os.Args) < 2 {
 		fmt.Println("kullanım: fkm <new|restore|addr|status|balance|pay|mint|list|show|transfer|reveal|swap-bid|swap-accept|swap-finish|verify-proof> [bayraklar] [argümanlar]")
 		os.Exit(2)
@@ -75,7 +77,7 @@ func main() {
 			die("%v", err)
 		}
 		w := wallet.Open(m, client)
-		f, err := wallet.ParseHayal(*fee)
+		f, err := wallet.ParseTelif(*fee)
 		if err != nil {
 			die("%v", err)
 		}
@@ -199,12 +201,15 @@ func main() {
 			die("%v", err)
 		}
 		var spendable uint64
+		var totalPatent, spendablePatent uint64
 		for _, c := range coins {
 			if c.Fikir != nil {
 				continue
 			}
 			note := ""
 			switch {
+			case c.SpendableAt(st.Height+1) && c.Asset == chain.AssetPatent:
+				spendablePatent += c.Value
 			case c.SpendableAt(st.Height + 1):
 				spendable += c.Value
 			case st.Height+1 < c.Lock:
@@ -212,28 +217,44 @@ func main() {
 			case c.Coinbase:
 				note = "  [olgunlaşmadı]"
 			}
-			fmt.Printf("anahtar %d  %s HAYAL  (%x:%d)%s\n", c.Key, wallet.FormatHayal(c.Value), c.Out.Tx[:4], c.Out.Idx, note)
+			if c.Asset == chain.AssetPatent {
+				totalPatent += c.Value
+			}
+			fmt.Printf("anahtar %d  %s %s  (%x:%d)%s\n", c.Key, wallet.FormatTelif(c.Value), wallet.AssetName(c.Asset), c.Out.Tx[:4], c.Out.Idx, note)
 		}
-		fmt.Println("toplam:", wallet.FormatHayal(total), "HAYAL  (harcanabilir:", wallet.FormatHayal(spendable)+")")
+		fmt.Println("toplam:", wallet.FormatTelif(total), "TELIF  (harcanabilir:", wallet.FormatTelif(spendable)+")")
+		fmt.Println("toplam:", wallet.FormatTelif(totalPatent), "PATENT  (harcanabilir:", wallet.FormatTelif(spendablePatent)+")")
 	case "pay":
 		if len(args) != 2 {
-			die("kullanım: fkm pay [-fee X] <fkm1… adres> <tutar HAYAL>")
+			die("kullanım: fkm pay [-fee X] [-asset telif|patent] <fkm1… adres> <tutar>")
 		}
 		to, err := wallet.ParseAddress(args[0])
 		if err != nil {
 			die("%v", err)
 		}
-		amt, err := wallet.ParseHayal(args[1])
+		amt, err := wallet.ParseTelif(args[1])
 		if err != nil {
 			die("%v", err)
 		}
-		t, err := open().Pay(to, amt)
+		ast := chain.AssetTelif
+		switch *asset {
+		case "telif":
+		case "patent":
+			ast = chain.AssetPatent
+		default:
+			die("bilinmeyen varlık %q (telif | patent)", *asset)
+		}
+		t, err := open().PayAsset(ast, to, amt)
 		if err != nil {
 			die("%v", err)
 		}
 		submit(t)
 	case "mint":
-		t, err := open().Mint(*key, !*public, *note, body(), imgData(), audData(), refs())
+		mw := open()
+		if *bulus {
+			mw.Class = chain.ClassBulus
+		}
+		t, err := mw.Mint(*key, !*public, *note, body(), imgData(), audData(), refs())
 		if err != nil {
 			die("%v", err)
 		}
@@ -250,7 +271,7 @@ func main() {
 			} else if c.Fikir.Revealed {
 				mode = "PRIVATE(açıklandı)"
 			}
-			fmt.Printf("%s  %s  sayaç %d  değer %s HAYAL\n", c.Fikir.ID, mode, c.Fikir.Counter, wallet.FormatHayal(c.Value))
+			fmt.Printf("%s  %s  sayaç %d  değer %s TELIF\n", c.Fikir.ID, mode, c.Fikir.Counter, wallet.FormatTelif(c.Value))
 		}
 	case "show":
 		if len(args) != 1 {
@@ -313,9 +334,9 @@ func main() {
 		submit(t)
 	case "swap-bid": // alıcı: teklif üretir (stdout JSON)
 		if len(args) != 2 {
-			die("kullanım: fkm swap-bid [-key N] <fikir-kimliği> <fiyat HAYAL>")
+			die("kullanım: fkm swap-bid [-key N] <fikir-kimliği> <fiyat TELIF>")
 		}
-		price, err := wallet.ParseHayal(args[1])
+		price, err := wallet.ParseTelif(args[1])
 		if err != nil {
 			die("%v", err)
 		}

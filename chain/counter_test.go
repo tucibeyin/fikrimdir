@@ -23,7 +23,7 @@ func TestFikirCounterBumps(t *testing.T) {
 		fee := st.OwnedBy(pubOf(A))
 		var feeCoin Owned
 		for _, o := range fee {
-			if !o.HasFikir && o.Value > 2*CoinUnit {
+			if !o.HasFikir && o.Asset == AssetTelif && o.Value > 2*CoinUnit {
 				feeCoin = o
 				break
 			}
@@ -58,18 +58,18 @@ func TestFounderPremineLocked(t *testing.T) {
 	p.Founder = pubOf(F)
 	c := New(p)
 	var total uint64
-	for k := 0; k < VestTranches; k++ {
+	for k := 0; k < VestTranches; k++ { // telif dilimleri
 		e, ok := c.state.utxo[GenesisOutpoint(k)]
 		if !ok || e.Lock != uint32(k+1)*VestInterval || e.Owner != p.Founder {
 			t.Fatalf("dilim %d yanlış: %+v", k, e)
 		}
 		total += e.Value
 	}
-	if total != FounderPremine || c.Balance(p.Founder) != FounderPremine {
+	if total != FounderPremine || c.Balance(p.Founder, AssetTelif) != FounderPremine || c.Balance(p.Founder, AssetPatent) != PatentFounderPremine {
 		t.Fatalf("kurucu payı %d, beklenen %d", total, FounderPremine)
 	}
-	if FounderPremine*20 != MaxMoney {
-		t.Fatalf("kurucu payı arzın %%5'i olmalı")
+	if FounderPremine != 1_050_000_000*CoinUnit {
+		t.Fatalf("kurucu payı 1,05 milyar olmalı")
 	}
 	mk := func() *Tx {
 		in := []Owned{{Out: GenesisOutpoint(0), Entry: c.state.utxo[GenesisOutpoint(0)]}}

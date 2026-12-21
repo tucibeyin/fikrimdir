@@ -153,7 +153,7 @@ func TestUpdateClosedFromHeight(t *testing.T) {
 		f, _ := st.Fikir(iid)
 		var c Owned
 		for _, o := range st.OwnedBy(pubOf(A)) {
-			if !o.HasFikir && o.Value > 1000 {
+			if !o.HasFikir && o.Asset == AssetTelif && o.Value > 1000 {
 				c = o
 				break
 			}
@@ -199,14 +199,14 @@ func TestTipPersistFailureRollsBack(t *testing.T) {
 	}
 	b2 := mineBlock(t, c, b1.Header.Time, nil, 600)
 	tipBefore, hBefore := c.Tip()
-	balBefore := c.Balance(testMiner)
+	balBefore := c.Balance(testMiner, AssetTelif)
 	if err := c.AddBlock(b2); !errors.Is(err, ErrStorage) {
 		t.Fatalf("ErrStorage bekleniyordu: %v", err)
 	}
 	if id, h := c.Tip(); id != tipBefore || h != hBefore {
 		t.Fatal("uç değişmemeliydi")
 	}
-	if c.Balance(testMiner) != balBefore {
+	if c.Balance(testMiner, AssetTelif) != balBefore {
 		t.Fatal("durum geri alınmalıydı")
 	}
 	failing = false

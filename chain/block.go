@@ -203,7 +203,7 @@ func UnmarshalBlock(raw []byte) (*Block, error) {
 
 // Params, ağa özgü sabitlerdir.
 type Params struct {
-	Magic            [4]byte
+	Magic            [5]byte
 	GenesisBits      uint32 // aynı zamanda en kolay hedef (MaxTarget)
 	GenesisTime      uint64
 	GenesisMessage   string // ≤ 256 bayt
@@ -226,7 +226,7 @@ func (p *Params) stallFixed(height uint32) bool { return height >= p.StallFixHei
 
 // TestParams, hızlı testler için en kolay hedefli ağdır.
 func TestParams() *Params {
-	return &Params{Magic: [4]byte{'F', 'K', 'M', 'T'}, GenesisBits: 0x207fffff, GenesisTime: 1_700_000_000,
+	return &Params{Magic: [5]byte{'f', 't', 'e', 's', 't'}, GenesisBits: 0x207fffff, GenesisTime: 1_700_000_000,
 		GenesisMessage: "fikrimdir test", GenesisBTCHeight: 0}
 }
 
@@ -341,7 +341,7 @@ func (p *Params) StallBits(expected uint32, interval, parentTime, t uint64) uint
 // düğüm mainnet'i başlatmayı reddeder. Lansmanda yalnızca mainnet.go değiştirilir (spec §6.5).
 func MainnetParams() (*Params, bool) {
 	t := new(big.Int).Div(two256, big.NewInt(mainnetHashesPerBlock))
-	p := &Params{Magic: [4]byte{'F', 'K', 'M', 'D'}, GenesisBits: BigToCompact(t), GenesisTime: mainnetGenesisTime,
+	p := &Params{Magic: [5]byte{'f', 'i', 'k', 'i', 'r'}, GenesisBits: BigToCompact(t), GenesisTime: mainnetGenesisTime,
 		GenesisMessage: mainnetGenesisMessage, GenesisBTCHeight: mainnetBTCHeight, StallFixHeight: MainnetStallFixHeight,
 		UpdateOffHeight: MainnetUpdateOffHeight, HardenHeight: MainnetHardenHeight}
 	if mainnetBTCHash != "" {

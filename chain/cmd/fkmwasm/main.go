@@ -76,6 +76,7 @@ func fikirID(s string) (h chain.Hash, err error) {
 type opts struct {
 	Key     int      `json:"key"`
 	Private bool     `json:"private"`
+	Bulus   bool     `json:"bulus"` // buluş türü: 1 PATENT harcı yakılır
 	Note    string   `json:"note"`
 	Text    string   `json:"text"`
 	Fee     string   `json:"fee"`
@@ -115,7 +116,7 @@ func setFee(s string) error {
 		w.Fee = 0
 		return nil
 	}
-	f, err := wallet.ParseHayal(s)
+	f, err := wallet.ParseTelif(s)
 	w.Fee = f
 	return err
 }
@@ -124,6 +125,7 @@ type coinJSON struct {
 	Tx       string `json:"tx"`
 	Idx      uint16 `json:"idx"`
 	Value    string `json:"value"`
+	Asset    string `json:"asset"`
 	Key      int    `json:"key"`
 	Address  string `json:"address"`
 	Coinbase bool   `json:"coinbase"`
@@ -186,8 +188,12 @@ func main() {
 				return nil, err
 			}
 			list := []coinJSON{}
+			var totalPatent uint64
 			for _, c := range coins {
-				j := coinJSON{Tx: hex.EncodeToString(c.Out.Tx[:]), Idx: c.Out.Idx, Value: wallet.FormatHayal(c.Value), Key: c.Key,
+				if c.Asset == chain.AssetPatent {
+					totalPatent += c.Value
+				}
+				j := coinJSON{Tx: hex.EncodeToString(c.Out.Tx[:]), Idx: c.Out.Idx, Value: wallet.FormatTelif(c.Value), Asset: wallet.AssetName(c.Asset), Key: c.Key,
 					Address: wallet.Address(w.Pub(c.Key)), Coinbase: c.Coinbase}
 				if c.Fikir != nil {
 					j.FikirID, j.Revealed, j.Counter = c.Fikir.ID, c.Fikir.Revealed, c.Fikir.Counter
@@ -195,7 +201,7 @@ func main() {
 				}
 				list = append(list, j)
 			}
-			return map[string]any{"balance": wallet.FormatHayal(total), "coins": list}, nil
+			return map[string]any{"balance": wallet.FormatTelif(total), "balance_patent": wallet.FormatTelif(totalPatent), "coins": list}, nil
 		}),
 		// mint(optsJSON, image?): yeni fikir
 		"mint": call(func(a []js.Value) (any, error) {
@@ -209,6 +215,10 @@ func main() {
 			}
 			if err := setFee(o.Fee); err != nil {
 				return nil, err
+			}
+			w.Class = chain.ClassEser
+			if o.Bulus {
+				w.Class = chain.ClassBulus
 			}
 			t, err := w.Mint(o.Key, o.Private, o.Note, o.Text, bytesArg(a[1]), bytesArg(a[2]), o.refs())
 			if err == nil {
@@ -263,7 +273,7 @@ func main() {
 			}
 			return submit(w.Reveal(c))
 		}),
-		// pay(address, amount, fee)
+		// pay(address, amount, fee, asset?): asset "patent" ise patent gönderir (varsayılan telif)
 		"pay": call(func(a []js.Value) (any, error) {
 			w, err := need()
 			if err != nil {
@@ -273,14 +283,18 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			amt, err := wallet.ParseHayal(a[1].String())
+			amt, err := wallet.ParseTelif(a[1].String())
 			if err != nil {
 				return nil, err
 			}
 			if err := setFee(a[2].String()); err != nil {
 				return nil, err
 			}
-			return submit(w.Pay(to, amt))
+			ast := chain.AssetTelif
+			if len(a) > 3 && a[3].String() == "patent" {
+				ast = chain.AssetPatent
+			}
+			return submit(w.PayAsset(ast, to, amt))
 		}),
 		"show": call(func(a []js.Value) (any, error) {
 			w, err := need()
@@ -309,7 +323,7 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			price, err := wallet.ParseHayal(a[1].String())
+			price, err := wallet.ParseTelif(a[1].String())
 			if err != nil {
 				return nil, err
 			}

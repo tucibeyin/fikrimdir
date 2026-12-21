@@ -75,11 +75,11 @@ func (c *Chain) TipWork() *big.Int {
 	return new(big.Int).Set(c.tip.work)
 }
 
-// Balance, adresin uçtaki bakiyesidir.
-func (c *Chain) Balance(pub [32]byte) uint64 {
+// Balance, adresin uçtaki verilen varlıktaki bakiyesidir.
+func (c *Chain) Balance(pub [32]byte, asset uint8) uint64 {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.state.Balance(pub)
+	return c.state.Balance(pub, asset)
 }
 
 // OwnedBy, adresin harcanmamış çıktılarıdır.
@@ -544,7 +544,7 @@ func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byt
 	c.state.Content = newOverlay(c.Content) // aday kurulumu kuru çalıştırmadır
 	c.state.Height = height
 	cb := &Tx{Kind: KindCoinbase, Height: height, Msg: append([]byte(nil), msg...),
-		Outputs: []Output{{Value: 1, Owner: miner}}}
+		Outputs: []Output{{Value: 1, Asset: AssetTelif, Owner: miner}, {Value: PatentSubsidy(height), Asset: AssetPatent, Owner: miner}}}
 	size := cb.Size() + 8
 	var picked []*Tx
 	var undos []Undo
@@ -575,9 +575,6 @@ func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byt
 		undos[i]()
 	}
 	cb.Outputs[0].Value = Subsidy(height) + fees
-	if cb.Outputs[0].Value == 0 { // ödül bitti ve ücret yok: değeri 0 olan çıktı yasak
-		return nil, errors.New("blok ödülü ve ücret yok: COINBASE kurulamaz")
-	}
 	cb.Invalidate()
 	t := uint64(now.Unix())
 	if m := c.mtp(p); t <= m {

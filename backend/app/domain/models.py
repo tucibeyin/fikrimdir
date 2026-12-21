@@ -23,7 +23,7 @@ class ChainStatus(_Frozen):
     mempool: int
     peers: int
     mining: bool
-    subsidy: int  # sonraki bloğun ödülü, tane (10^-8 HAYAL)
+    subsidy: int  # sonraki bloğun ödülü, tane (10^-8 TELIF)
 
 
 class FikirInfo(_Frozen):
@@ -31,6 +31,8 @@ class FikirInfo(_Frozen):
     mode: Literal["public", "private"]
     revealed: bool
     counter: int = 0  # zincir sayacı: fikir her işlemde yer aldığında +1
+    fikir_class: int = 0  # 0 eser, 1 buluş (patent harcı yakıldı)
+    expires: int = 0  # buluşta süre işareti yüksekliği (yasal süre değildir); 0: yok
     content_hash: Hex32
     content_tx: Hex32
     content_out: int
@@ -42,13 +44,15 @@ class Output(_Frozen):
     tx: Hex32
     idx: int
     value: int
+    asset: int = 0  # 0 telif, 1 patent
     born: int
     coinbase: bool
     fikir: FikirInfo | None = None
 
 
 class Address(_Frozen):
-    balance: int
+    balance: int  # telif
+    balance_patent: int = 0
     outputs: list[Output]
 
 
@@ -73,6 +77,7 @@ class FikirContent(_Frozen):
 
 class TxOutput(_Frozen):
     value: int
+    asset: int = 0
     owner: Hex32
     record: int  # 0 yok, 1 NEW, 2 KEEP, 3 UPDATE, 4 REVEAL
     fikir_id: Hex32 | None = None
