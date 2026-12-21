@@ -36,6 +36,7 @@ KIND_NAME = {1: "new_fikir", 2: "keep", 3: "update", 4: "reveal"}   # metrik eti
 EVENT_KINDS = [*KIND_NAME.values(), "transfer", "new_address"]
 M = Metrics()
 CATCHUP_MAX = 500  # bundan fazla geride kalırsak sessizce atla
+ID_WINDOW = 64     # reorg tespiti için hatırlanan son blok kimlikleri
 
 
 def log(msg):
@@ -125,13 +126,41 @@ def describe_metrics():
         ("fikrimdir_last_block_age_seconds", "gauge", "Son bloğun yaşı (saniye)"),
         ("fikrimdir_chain_stalled", "gauge", "Zincir durma eşiğini aştı mı (1/0)"),
         ("fikrimdir_known_addresses", "gauge", "Görülen farklı adres sayısı"),
+        ("fikrimdir_reorgs_total", "counter", "Ajan başladığından beri görülen zincir yeniden düzenlemeleri (reorg)"),
+        ("fikrimdir_reorg_last_depth", "gauge", "Son görülen reorg'un derinliği (blok sayısı)"),
         ("fikrimdir_events_total", "counter", "Ajan başladığından beri bloklarda görülen olaylar (tür etiketli)"),
         ("fikrimdir_telegram_send_failures_total", "counter", "Telegram gönderim hataları"),
         ("fikrimdir_agent_last_poll_timestamp_seconds", "gauge", "Ajanın son döngü zamanı (unix)"),
     ]:
         M.describe(name, kind, text)
+    M.inc("fikrimdir_reorgs_total", 0)  # 0'dan başlat: increase() ilk reorg'u da görsün
     for kind in EVENT_KINDS:
         M.inc("fikrimdir_events_total", 0, kind=kind)  # 0'dan başlat: increase()/rate() ilk olayı da görsün
+
+
+def remember(st, b):
+    """Bloğun kimliğini hatırlar; yalnız son ID_WINDOW blok tutulur."""
+    ids = st.setdefault("ids", {})
+    ids[str(b["height"])] = b["id"]
+    for k in [k for k in ids if int(k) <= b["height"] - ID_WINDOW]:
+        del ids[k]
+
+
+def detect_reorg(st, prev):
+    """Daha önce gördüğümüz bloklardan biri değişmişse reorg derinliğini döndürür (0: yok) ve st'yi çatalın altına çeker.
+
+    Yükseklik düşmeden de olabilir (aynı boyda daha ağır dal), bu yüzden yalnız yükseklik karşılaştırması yetmez.
+    """
+    ids = st.get("ids", {})
+    h = prev
+    while str(h) in ids and get(f"/blocks/{h}")["id"] != ids[str(h)]:
+        h -= 1
+    depth = prev - h
+    if depth:
+        for k in [k for k in ids if int(k) > h]:
+            del ids[k]
+        st["height"] = h  # değişen blokların olayları yeni dalda yeniden taranır
+    return depth
 
 
 def tip_time(st, h):
@@ -172,6 +201,12 @@ def step(st):
 
     h = s["height"]
     prev = st["height"]
+    depth = detect_reorg(st, prev)
+    if depth:
+        M.inc("fikrimdir_reorgs_total")
+        M.set("fikrimdir_reorg_last_depth", depth)
+        send(f"⚠️ Zincir YENİDEN DÜZENLENDİ (reorg): {depth} blok değişti, çatal yüksekliği {prev - depth}, yeni uç {h}.")
+        prev = st["height"]
     if h > prev:
         st["last_change"] = now
         if st.get("stalled") and send(f"🟢 Zincir tekrar ilerliyor (yükseklik {h})."):
@@ -205,6 +240,7 @@ def step(st):
         if lines and not send(f"⛓ blok {b['height']}\n" + "\n".join(lines)):
             break  # gönderilemedi: bu blokta dur, sonraki turda tekrar dene
         seen += 1
+        remember(st, b)
         for kind, n in counts.items():
             M.inc("fikrimdir_events_total", n, kind=kind)
         st["owners"] = sorted(owners)
@@ -224,6 +260,8 @@ def main():
         for i in range(s["height"] + 1):
             block_events(get(f"/blocks/{i}"), owners)
         st = {"height": s["height"], "last_change": int(time.time()), "owners": sorted(owners)}
+        for i in range(max(0, s["height"] - ID_WINDOW + 1), s["height"] + 1):
+            remember(st, get(f"/blocks/{i}"))
         save(st)
         send(f"✅ fikrimdir-agent başladı. Yükseklik {s['height']}, bilinen adres {len(owners)}.")
     describe_metrics()

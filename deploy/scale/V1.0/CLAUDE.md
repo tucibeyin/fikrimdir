@@ -138,7 +138,7 @@ Zincir **izinsiz, dağınık, PoW tabanlı bir fikir varlık defteridir** (`01_a
 4. **Kimlik ve gizlilik kullanıcının anahtarıdır:** her girdi Ed25519 imzası taşır (ağ magic'i kapsanır). Girdisiz bedava mint hashcash ister; diğer işlemler hashcash **veya** ücret öder. Sunucuda özel anahtar, kurtarma ifadesi veya çözülmüş PRIVATE içerik tutulmaz.
 5. **Tek yazıcı yoktur.** Herkes node ve madenci olabilir. fikrimdir.com ağın sahibi değil, seed node'u ve ilk madencisidir. **Madenci ödülü vardır:** HAYAL coin (birim 10⁸ tane, blok ödülü 47.500 HAYAL, 210.000 blokta yarılanır, azami 21 milyar; genesis'te %5 kurucu payı dört dilimde kilitli: 52.500·k. blokta açılır). Değeri piyasa belirler; protokol USD kullanmaz.
 6. **Kanonik serileştirme ve parametreler sabittir** (spec §6.1, §6.2; kod `chain/params.go`). Değişiklik `version` alanı ve yeni spec sürümüyle yapılır. Test vektörleri olmadan konsensüs koduna dokunulmaz.
-7. **Bitcoin çıpası** (OpenTimestamps, 144 blokta bir; `backend/app/anchor.py`, saatlik timer) güvenlik katmanıdır, silinmez. Çıpa kanıtları saklanır ve cüzdan paketine girer.
+7. **Bitcoin çıpası** (OpenTimestamps, 36 blokta bir; `backend/app/anchor.py`, saatlik timer) güvenlik katmanıdır, silinmez. Çıpa kanıtları saklanır ve cüzdan paketine girer.
 8. **Anahtar dosyaları ve kurtarma ifadeleri repoda ve sunucuda yoktur.** (Eski `ledger`/`witness` anahtarları kaldırıldı.)
 9. Dil kuralı: sistem **kayıtlı sahiplik ve zaman kaydı** üretir. Yasal patent tescili, telif veya mülkiyet devri gibi sunulmaz ("zincirde kayıtlı sahip" denir).
 

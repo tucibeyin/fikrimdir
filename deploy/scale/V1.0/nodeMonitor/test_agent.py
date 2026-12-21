@@ -18,7 +18,7 @@ def out(owner, value=0, record=0, mode=None, fikir_id=None):
 
 
 def block(height, *txs):
-    return {"height": height, "time": 1000 + height, "txs": list(txs)}
+    return {"height": height, "id": f"id{height}", "time": 1000 + height, "txs": list(txs)}
 
 
 COINBASE = {"coinbase": True, "outputs": [out(FOUNDER, 47500)]}
@@ -112,6 +112,35 @@ class StepTest(unittest.TestCase):
                        'fikrimdir_events_total{kind="new_fikir"} 1', 'fikrimdir_events_total{kind="transfer"} 0',
                        'fikrimdir_known_addresses 2', 'fikrimdir_chain_stalled 0'):
             self.assertIn(expect, text)
+
+    def test_reorg_same_height_detected_and_rescanned(self):
+        old = {h: block(h, COINBASE) for h in (3, 4, 5)}
+        self.fake_api(5, old)
+        st = {"height": 3, "last_change": 0, "owners": [FOUNDER]}
+        agent.step(st)
+        self.assertEqual(st["height"], 5)
+        self.sent.clear()
+        new = dict(old)
+        new[4] = {**block(4, COINBASE), "id": "yeni4"}   # 4 ve 5 değişti, yükseklik aynı
+        new[5] = {**block(5, COINBASE), "id": "yeni5"}
+        self.fake_api(5, new)
+        agent.step(st)
+        self.assertTrue(any("YENİDEN DÜZENLENDİ" in t and "2 blok" in t for t in self.sent))
+        self.assertEqual(st["height"], 5)                 # yeni dal yeniden tarandı
+        self.assertEqual(st["ids"]["4"], "yeni4")
+        text = agent.M.render()
+        self.assertIn("fikrimdir_reorgs_total 1", text)
+        self.assertIn("fikrimdir_reorg_last_depth 2", text)
+
+    def test_no_reorg_when_chain_is_stable(self):
+        blocks = {h: block(h, COINBASE) for h in (3, 4)}
+        self.fake_api(4, blocks)
+        st = {"height": 3, "last_change": 0, "owners": [FOUNDER]}
+        agent.step(st)
+        self.sent.clear()
+        agent.step(st)
+        self.assertEqual(self.sent, [])
+        self.assertIn("fikrimdir_reorgs_total 0", agent.M.render())
 
     def test_api_down_sets_gauge(self):
         def boom(path):

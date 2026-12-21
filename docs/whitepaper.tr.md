@@ -138,7 +138,7 @@ Bir fikrin devri, onu taşıyan çıktının yeni bir sahibe harcanmasıdır. PR
 
 Küçük bir ağda iş kanıtı tek başına zayıftır: birkaç madencili bir ağda çoğunluğu alan biri geçmişi yeniden yazabilir. Bunu gizlemek yerine ikinci bir güvence katmanı ekliyoruz.
 
-Her **144 blokta bir** (yaklaşık günde bir) defterin o blok kimliği **OpenTimestamps** [4] aracılığıyla Bitcoin'e damgalanır. 32 baytlık bir özet, takvim sunucuları aracılığıyla bir Bitcoin işlemine toplanır ve birkaç saat içinde Bitcoin zincirine sabitlenir. Sonuç, bu bloğun (ve dolayısıyla önceki tüm blokların) **o Bitcoin bloğundan daha geç olmadığının** kanıtıdır. Bu kanıt, onu doğrulamak isteyen herkesin kendi Bitcoin düğümüyle bağımsız denetleyebileceği bir `.ots` dosyasıdır; bize güvenmenizi gerektirmez.
+Her **36 blokta bir** (yaklaşık altı saatte bir; 144'ün katları da bu kümededir) defterin o blok kimliği **OpenTimestamps** [4] aracılığıyla Bitcoin'e damgalanır. 32 baytlık bir özet, takvim sunucuları aracılığıyla bir Bitcoin işlemine toplanır ve birkaç saat içinde Bitcoin zincirine sabitlenir. Sonuç, bu bloğun (ve dolayısıyla önceki tüm blokların) **o Bitcoin bloğundan daha geç olmadığının** kanıtıdır. Bu kanıt, onu doğrulamak isteyen herkesin kendi Bitcoin düğümüyle bağımsız denetleyebileceği bir `.ots` dosyasıdır; bize güvenmenizi gerektirmez.
 
 Bu iki şeyi sağlar:
 
@@ -182,7 +182,7 @@ Bir kayıt defteri, hangi iddiaları **yapmadığını** da açıkça söylemeli
 1. **Öncelik, ilk kaydedeni gösterir; ilk düşüneni değil.** Defter, bir içeriğin defterde ilk kez *ne zaman yazıldığını* ve hangi anahtarın sahibi olduğunu kanıtlar. Sizin kaydınızdan sonra aynı içeriği yazan biri öncelik kazanamaz; ama fikri sizden duyan ya da başka bir yerde okuyan biri, siz yazmadan önce onu buraya yazabilir. Bu yüzden değerli ve henüz paylaşılmamış fikirlerin **özel** yazılması ve sızıntıdan önce kaydedilmesi önerilir.
 2. **Otoriteye bağlı değildir; otoriteden bir şey de vaat etmez.** Bitcoin'in bir devletin parası olmadığı gibi, bu defter de bir kurumun tescili değildir: hiçbir makamın onayına ihtiyaç duymaz ve hiçbir makamın onayını vaat etmez. Ürettiği şey **kayıtlı sahiplik ve zaman kaydıdır**; bunun bir ortamda ne kadar ağırlık taşıdığına o ortam karar verir.
 3. **Kalıcılık iki yönlüdür.** Yazılan şey silinemez. PUBLIC içerik sonsuza dek herkese açıktır; PRIVATE içerik şifrelidir ama şifreli hâliyle sonsuza dek herkesin elindedir. Bugünün şifrelemesi gelecekte kırılırsa şifreli kayıtlar açılabilir. Gerçekten çok uzun ömürlü sırlar için içeriğin kendisini değil, özetini yazmak daha güvenlidir.
-4. **Küçük ağ riski.** Lansmanda ağ tek bir madenci (kurucu) ve iki seed düğümüyle başlar. Bu durumda defterin güvenliği esas olarak Bitcoin çıpasına dayanır (§8); çıpadan önceki son 144 blok iş kanıtı bakımından zayıftır. Önemli devir ve ödemeler için 6 onay beklenmesi önerilir. Madenci sayısı arttıkça bu sınır gevşer.
+4. **Küçük ağ riski.** Lansmanda ağ tek bir madenci (kurucu) ve iki seed düğümüyle başlar. Bu durumda defterin güvenliği esas olarak Bitcoin çıpasına dayanır (§8); son çıpadan sonraki bloklar (en çok 36 blok ve çıpa derinliği) iş kanıtı bakımından zayıftır. Önemli devir ve ödemeler için 6 onay beklenmesi önerilir. Madenci sayısı arttıkça bu sınır gevşer.
 5. **Zaman.** Blok zamanı madenci beyanıdır; güçlü kanıt çıpalı bloktan gelir, bu da günlük bir çözünürlüktür.
 6. **Kaybedilen anahtar kaybedilmiş fikirdir.** Kurtarma ifadesi için merkezi bir geri yükleme yoktur.
 7. **Ağın değeri garanti değildir.** HAYAL coininin değerini piyasa belirler.
@@ -383,7 +383,7 @@ Başarı olasılığı `0,001`'in altına düşürmek için gereken onay sayıs�
 
 **Küçük ağ gerçeği.** Lansmanda iş gücünün büyük kısmı tek bir tarafın (kurucu) elindedir; yani `q` küçük olduğunun garantisi **yoktur**. Bu yüzden önceki iki teoremin sonuçlarına tek başına güvenmiyoruz ve ikinci bir katman ekliyoruz.
 
-**Tanım 5 (çıpa).** `j`'inci çıpa, `B = blok_144j` kimliğinin OpenTimestamps ile bir Bitcoin işlemine toplanıp `β_j` Bitcoin bloğuna girmesidir.
+**Tanım 5 (çıpa).** Çıpalar 36 blokta bir atılır; aşağıdaki analiz bunların alt kümesi olan 144'ün katlarını kullanır (daha sık çıpalama yalnızca daha sıkı bir sınır verir). `j`'inci çıpa, `B = blok_144j` kimliğinin OpenTimestamps ile bir Bitcoin işlemine toplanıp `β_j` Bitcoin bloğuna girmesidir.
 
 **Teorem 15 (çıpa).** V1 altında, `β_j` Bitcoin zincirinde `d` blok derinliğinde onaylıysa, `B`'den (`≤ 144j`. yükseklik) farklı bir blok `B'` için geçerli bir çıpa kanıtı üretmek, ya SHA-256'da çarpışma (≈ 2¹²⁸) ya da Bitcoin'i `d` bloktan derin yeniden yazmak gerektirir. Dolayısıyla çıpalı bir geçmişi, çıpayı kontrol eden bir doğrulayıcıya karşı yeniden yazmanın maliyeti, fikrimdir'in kendi iş gücünden bağımsız olarak, Bitcoin'in güvenliğiyle sınırlıdır: Teorem 13'e göre Bitcoin'in kendi `q_BTC` oranı için `(q_BTC/p_BTC)^d`.
 
@@ -495,7 +495,7 @@ Bu bir başlangıçtır: fikrimdir'deki bitler, bir insanın bir fikri ifade edi
 | İşlem | ≤ 12 MiB + 1 MiB + 96 KiB; ≤ 128 girdi; ≤ 64 çıktı |
 | Spam kuralı | ≤ 64 KiB: hashcash (20–24 bit) **veya** ücret ≥ 1 tane/bayt; 64 KiB üstü: yalnızca ücret |
 | Onay | 1 = bloğa girdi; 6 = kesin (devir ve ödeme için önerilir) |
-| Çıpa | her 144 blokta bir, OpenTimestamps (Bitcoin) |
+| Çıpa | her 36 blokta bir, OpenTimestamps (Bitcoin) |
 | Adres / kurtarma | Bech32m `fkm1…` / BIP-39 24 kelime, SLIP-0010 `m/7717'/0'/i'` |
 
 ## Ek B. Genesis

@@ -9,7 +9,7 @@ Temel olgular:
 - Değişmezlik: bir fikir bir kez yazılır, kalır (UPDATE blok 140'tan itibaren kapalı); düzeltme için yeni fikir yazılır ve eskisine başvurulur.
 - Her fikrin zincir sayacı vardır (devir ve açma sayısı).
 - Anahtarlar kullanıcıda kalır: imza ve şifreleme yerelde yapılır.
-- Zincirin durumu her 144 blokta bir OpenTimestamps ile Bitcoin'e damgalanır (ilk damga blok 144'te).
+- Zincirin durumu her 36 blokta bir (yaklaşık altı saat) OpenTimestamps ile Bitcoin'e damgalanır (blok 144 damgası Bitcoin'in 981040. bloğunda onaylandı).
 
 ## Belgeler
 - [Whitepaper (HTML)](https://fikrimdir.com/whitepaper.html): protokolün tam anlatımı. Ham metin: [whitepaper.md](https://fikrimdir.com/whitepaper.md)
