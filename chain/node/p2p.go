@@ -242,6 +242,9 @@ func (p *peer) handle(f *frame) error {
 		h := p.height
 		p.mu.Unlock()
 		if first {
+			if a := p.getAddr(); a != "" && !p.inbound {
+				n.addrs.markTried(a) // el sıkışması tamamlandı: adres güvenilir kümeye taşınır
+			}
 			p.send("getaddr", nil)
 			if h > n.Chain.Height() {
 				p.sendGetBlocks()

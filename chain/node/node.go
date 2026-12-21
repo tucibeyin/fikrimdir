@@ -48,7 +48,7 @@ type Node struct {
 
 	mu          sync.Mutex
 	peers       map[*peer]struct{}
-	addrs       map[string]time.Time // bilinen dinleyen adresler
+	addrs       *addrBook            // bilinen dinleyen adresler (tried/fresh, peers.json'a kalıcı)
 	banned      map[string]time.Time // IP -> bitiş
 	orphans     map[chain.Hash]*chain.Block
 	orphanOrder []chain.Hash // geliş sırası (en eskiyi atmak için)
@@ -87,17 +87,19 @@ func New(cfg Config) (*Node, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	n := &Node{P: cfg.Params, Chain: ch, Store: st, cfg: cfg, logf: cfg.Logf, nonce: randNonce(),
-		peers: map[*peer]struct{}{}, addrs: map[string]time.Time{}, banned: map[string]time.Time{},
+		peers: map[*peer]struct{}{}, addrs: newAddrBook(addrBookPath(cfg.DataDir)), banned: map[string]time.Time{},
 		orphans: map[chain.Hash]*chain.Block{}, ctx: ctx, cancel: cancel, tipCh: make(chan struct{}, 1), inflight: newInflightSet()}
 	n.Pool = NewMempool(ch)
-	ch.OnTip = func(fork uint32, blocks []*chain.Block) {
+	ch.OnTip = func(fork uint32, blocks []*chain.Block) error {
 		if err := st.SaveMain(fork, blocks); err != nil {
 			n.logf("depo yazma hatası: %v", err)
+			return err // zincir geçişi geri alır; düğüm diskte olmayan bir uca ilerlemez
 		}
 		select {
 		case n.tipCh <- struct{}{}:
 		default:
 		}
+		return nil
 	}
 	n.logf("zincir yüklendi: %d blok diskten, yükseklik %d, fikir %d", count, ch.Height(), ch.FikirCount())
 	return n, nil
@@ -122,7 +124,9 @@ func (n *Node) Start() error {
 		n.listenPort = ln.Addr().(*net.TCPAddr).Port
 		n.goLoop(n.acceptLoop)
 	}
+	n.addrs.load()
 	n.goLoop(n.connectLoop)
+	n.goLoop(n.addrLoop)
 	n.goLoop(n.tipLoop)
 	if n.cfg.Mine {
 		n.goLoop(n.mineLoop)
@@ -284,7 +288,7 @@ func (n *Node) removePeer(p *peer) { n.mu.Lock(); delete(n.peers, p); n.mu.Unloc
 func (n *Node) addPeer(c net.Conn, inbound bool, addr string) *peer {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	cnt, ipCnt := 0, 0
+	cnt, ipCnt, outPrefix := 0, 0, 0
 	for q := range n.peers {
 		if q.inbound == inbound {
 			cnt++
@@ -295,6 +299,9 @@ func (n *Node) addPeer(c net.Conn, inbound bool, addr string) *peer {
 		if qa := q.getAddr(); qa != "" && qa == addr && !inbound {
 			return nil
 		}
+		if !inbound && !q.inbound && prefix16(ipOf(q.conn.RemoteAddr().String())) == prefix16(ipOf(c.RemoteAddr().String())) {
+			outPrefix++
+		}
 	}
 	max := maxOutbound
 	if n.cfg.MaxOut > 0 {
@@ -303,8 +310,9 @@ func (n *Node) addPeer(c net.Conn, inbound bool, addr string) *peer {
 	if inbound {
 		max = maxInbound
 	}
-	// loopback/özel ağlar /16 kuralından muaf değil ama WG içinde zaten az eş var
-	if cnt >= max || (inbound && ipCnt >= 4) {
+	// Giden bağlantılarda aynı /16'dan en çok bir eş: eclipse saldırısında tüm çıkış slotlarını tek bir
+	// alt ağın doldurması engellenir. Özel/loopback adresler (kendi WireGuard ağımız) muaftır.
+	if cnt >= max || (inbound && ipCnt >= 4) || (!inbound && !exempt(c.RemoteAddr().String()) && outPrefix >= 1) {
 		return nil
 	}
 	p := &peer{n: n, conn: c, addr: addr, inbound: inbound, out: make(chan *frame, 256), done: make(chan struct{})}
@@ -331,28 +339,27 @@ func (n *Node) acceptLoop() {
 	}
 }
 
-func (n *Node) addAddr(a string) {
-	if _, _, err := net.SplitHostPort(a); err != nil {
-		return
-	}
-	n.mu.Lock()
-	if len(n.addrs) < 1000 {
-		n.addrs[a] = time.Now()
-	}
-	n.mu.Unlock()
-}
+func (n *Node) addAddr(a string) { n.addrs.add(a) }
 
-func (n *Node) sampleAddrs(max int) []string {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	out := make([]string, 0, max)
-	for a := range n.addrs {
-		if len(out) >= max {
-			break
+func (n *Node) sampleAddrs(max int) []string { return n.addrs.pick(max) }
+
+// addrLoop, adres defterini periyodik olarak diske yazar ve kapanırken son kez yazar.
+func (n *Node) addrLoop() {
+	t := time.NewTicker(2 * time.Minute)
+	defer t.Stop()
+	for {
+		select {
+		case <-n.ctx.Done():
+			if err := n.addrs.save(); err != nil {
+				n.logf("peers.json yazılamadı: %v", err)
+			}
+			return
+		case <-t.C:
+			if err := n.addrs.save(); err != nil {
+				n.logf("peers.json yazılamadı: %v", err)
+			}
 		}
-		out = append(out, a)
 	}
-	return out
 }
 
 // PeerCount, hazır eş sayısıdır.

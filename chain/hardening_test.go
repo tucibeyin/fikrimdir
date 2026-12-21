@@ -184,3 +184,36 @@ func TestUpdateClosedFromHeight(t *testing.T) {
 		t.Fatal("mainnet UpdateOffHeight tanımlı değil")
 	}
 }
+
+// Kalıcılık (OnTip) başarısız olursa düğüm diskte olmayan bir uca geçmez: blok ErrStorage ile reddedilir, uç ve
+// durum aynı kalır; disk düzelince aynı blok kabul edilir (blok geçersiz sayılmaz).
+func TestTipPersistFailureRollsBack(t *testing.T) {
+	c, gt := newTestChain()
+	b1 := mineN(t, c, 1, gt)
+	failing := true
+	c.OnTip = func(uint32, []*Block) error {
+		if failing {
+			return errors.New("disk dolu")
+		}
+		return nil
+	}
+	b2 := mineBlock(t, c, b1.Header.Time, nil, 600)
+	tipBefore, hBefore := c.Tip()
+	balBefore := c.Balance(testMiner)
+	if err := c.AddBlock(b2); !errors.Is(err, ErrStorage) {
+		t.Fatalf("ErrStorage bekleniyordu: %v", err)
+	}
+	if id, h := c.Tip(); id != tipBefore || h != hBefore {
+		t.Fatal("uç değişmemeliydi")
+	}
+	if c.Balance(testMiner) != balBefore {
+		t.Fatal("durum geri alınmalıydı")
+	}
+	failing = false
+	if err := c.AddBlock(b2); err != nil {
+		t.Fatalf("disk düzelince blok kabul edilmeliydi: %v", err)
+	}
+	if _, h := c.Tip(); h != hBefore+1 {
+		t.Fatal("uç ilerlemeliydi")
+	}
+}

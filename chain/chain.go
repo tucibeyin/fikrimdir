@@ -39,9 +39,9 @@ type Chain struct {
 	Now func() time.Time
 
 	// İsteğe bağlı bağlantılar (node katmanı doldurur):
-	Content ContentStore                             // varsayılan: bellek
-	Loader  func(id Hash) (*Block, error)            // derin blokların gövdesini yükler
-	OnTip   func(forkHeight uint32, blocks []*Block) // uç değişince çağrılır (kalıcılık); blocks fork+1..uç artan sırada
+	Content ContentStore                                   // varsayılan: bellek
+	Loader  func(id Hash) (*Block, error)                  // derin blokların gövdesini yükler
+	OnTip   func(forkHeight uint32, blocks []*Block) error // uç değişmeden ÖNCE çağrılır (kalıcılık); hata verirse geçiş geri alınır; blocks fork+1..uç artan sırada
 
 	mu    sync.Mutex
 	nodes map[Hash]*cnode
@@ -403,6 +403,16 @@ func (c *Chain) switchTo(n *cnode) error {
 		}
 		applied++
 	}
+	blocks := make([]*Block, 0, len(path))
+	for i := len(path) - 1; i >= 0; i-- {
+		blocks = append(blocks, path[i].b)
+	}
+	if failErr == nil && c.OnTip != nil {
+		// Kalıcılık, bellekteki ucu değiştirmeden ÖNCE: disk yazılamazsa düğüm diskte olmayan bir uca geçmez.
+		if err := c.OnTip(fork.height, blocks); err != nil {
+			failErr = fmt.Errorf("%w: %v", ErrStorage, err)
+		}
+	}
 	if failErr != nil {
 		for i := len(path) - applied; i < len(path); i++ {
 			c.revertBlock(path[i])
@@ -416,13 +426,8 @@ func (c *Chain) switchTo(n *cnode) error {
 	}
 	c.tip = n
 	c.main = c.main[:fork.height+1]
-	blocks := make([]*Block, 0, len(path))
 	for i := len(path) - 1; i >= 0; i-- {
 		c.main = append(c.main, path[i])
-		blocks = append(blocks, path[i].b)
-	}
-	if c.OnTip != nil {
-		c.OnTip(fork.height, blocks)
 	}
 	// bellek sınırı: derin blokların geri alma günlüğünü ve (Loader varsa) gövdesini bırak
 	for i := len(c.main) - 1 - (MaxReorgDepth + 1); i >= 0 && i >= len(c.main)-1-(MaxReorgDepth+1)-len(path)-1; i-- {
