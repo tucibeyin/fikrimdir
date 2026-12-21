@@ -1,6 +1,6 @@
 # fikrimdir — park notu (work.md)
 
-Son güncelleme: 2026-12-21. Yeni oturumda **önce bu dosyayı, sonra** `deploy/scale/V1.0/CLAUDE.md` ("Durum ve Devam Rehberi") ve `README.md` okunur.
+Son güncelleme: 2026-12-22. Yeni oturumda **önce bu dosyayı, sonra** `deploy/scale/V1.0/CLAUDE.md` ("Durum ve Devam Rehberi") ve `README.md` okunur.
 
 ## Nerede kaldık
 - **Cloudflare + arama motorları + posta (2026-12-21/22):** Cloudflare: www→apex 301, Full (strict), min TLS 1.2, cache kuralları (`/api/` bypass, `/assets/` 7 gün; CSS sürümlü `?v=`), origin yalnız Cloudflare'e açık (nginx geo; nazar/thevetaris Cloudflare arkasında DEĞİL, ufw ile kısıtlanmaz). Search Console + Bing doğrulandı, sitemap gönderildi (Bing meta description uyarısı eski kopya). Tüm sayfalarda ortak üst/alt bilgi (`docs/chrome.py`). **Posta:** iletisim@fikrimdir.com node2 Stalwart'ta (bkz. 01_architecture §18.6), kendi `mail.fikrimdir.com` sertifikası otomatik yenilenir; test geçti. Açık: gerçek dış postayla (Gmail→iletisim@, iletisim@→Gmail) deneme ve DMARC `p=none`→`reject` yükseltmesi (1–2 hafta sonra); indirme sayfası; üyelik alanı; WASM sürümlü önbellek.
@@ -51,6 +51,15 @@ Son güncelleme: 2026-12-21. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 14a. **Karar (2026-12-20, kullanıcı):** üyelik ve fikir paylaşım alanı olacak; yeni cüzdan oluşturma şimdilik herkese AÇILMAYACAK. Ana sayfa, menü, belge sayfaları ve llms.txt'ten cüzdan bağlantıları kaldırıldı; `wallet.html`'de "Yeni cüzdan oluştur" düğmesi kapalı (geri yükleme açık, sayfa doğrudan adresle erişilebilir, noindex). Kullanıcının üyelik/paylaşım fikirleri henüz anlatılmadı: sıradaki oturumda dinle.
 14. **Site duyuru öncesi eksikleri (2026-12-20 taraması, yapılanlar: cüzdan bağlantıları, çıpa/cüzdan SSS düzeltmesi, whitepaper ve kurucu fikir sayfası, 404, og.png, güvenlik başlıkları, robots/llms.txt/JSON-LD/canonical):** KALANLAR: (a) başlık ve slogan kararı (şimdilik "Fikirler için bir zincir. Kalıcı, devredilebilir."); (b) madenci/düğüm (`fkmd`) ve `fkm` indirme sayfası, ilk HAYAL'in dışarıdakine nasıl verileceği kararı; (c) iletişim yolu (e-posta/kanal); (d) Tailwind CDN yerine derlenmiş CSS (nodeD'de); (e) WASM hash'li önbellek; (f) gerçek telefonda mobil görünüm denemesi; (g) Cloudflare panelinde "AI bot engelleme"/"Bot Fight" ayarı açıksa LLM tarayıcıları engellenir (kullanıcı kontrol eder); (h) Google Search Console ve Bing Webmaster'a sitemap gönderimi (kullanıcı hesabı gerekir).
 13. İsteğe bağlı: Grafana'da fikrimdir panosu (ajan `/metrics` + hub); Telegram token'ları yenilenmeyecek (tekrar önerme).
+
+17. **İleride yapılacaklar (2026-12-22 listesi, kullanıcı: "unutmayalım"):**
+   - **Posta:** (a) Gmail'e `iletisim@fikrimdir.com`'dan yanıt gönderip başlıklarda SPF/DKIM/DMARC PASS doğrulamak (dışarıdan gelen posta zaten çalıştı); (b) DMARC `p=none` → `quarantine` → `reject`, 1–2 hafta sorunsuz sonra, Cloudflare DNS'te (kullanıcı); (c) isteğe bağlı: Stalwart'ta `Tenant Administrator` kullanıcısı (fikrimdir kiracısı hazır, teqlif'i görmez); (d) yönetim JMAP `x:*` ile, `.env.mail` içinde `STALWART_RECOVERY_ADMIN` (Stalwart 1.3.2).
+   - **Arama motorları:** Bing'de canlı testi yeniden çalıştırıp "Request indexing" (kullanıcı); Search Console'da sitemap izleme.
+   - **Site:** gerçek telefonda mobil kontrol (kullanıcı); **süssüz tasarım denemesi geri alındı** (kullanıcı vazgeçti): commit `08a204f` (tek `style.css`, sistem yazı tipi) git geçmişinde duruyor, istenirse `git revert f269608` ile geri gelir; daha hafif ara yol (yalnız özel yazı tipini kaldırmak) önerilebilir. Gezgin: sayaçlar ve arama; whitepaper eksik bölümleri; WASM'ı hash'e göre önbellekleme.
+   - **İndirme sayfası (kullanıcı kararı bekliyor):** `fkmd`/`fkm` ikililerini nodeD'de linux/darwin/windows için derleyip sha256 ile yayınlamak. Önce karar: dış katılımcıya ilk TELIF nasıl verilecek (musluk, el ile gönderim, ya da yalnız madencilik). Dış katılımın asıl engeli budur.
+   - **Üyelik / fikir paylaşım alanı:** kapsam belirsiz (14a kararı geçerli); önce ne istendiği netleşecek.
+   - **Zincir:** blok 36 çıpası Bitcoin'de onaylanınca ilk kontrol noktasının kendiliğinden göründüğünü doğrulamak; Grafana'da fikrimdir panosu (isteğe bağlı).
+   - **Güvenlik/hijyen:** kurucu cüzdanın 24 kelimesini çevrimdışı yedeklemek (kullanıcı); teqlif ACME hesap anahtarı sohbete düşmüştü (2026-12-22), yenileme kullanıcının kararı (ben dokunmam); boş nodeM/user1 cüzdanları yalnız kullanıcı isterse `secrets.env`'den silinir.
 
 ## Kullanıcının kararları (bozulmaz)
 - Coin adı HAYAL; küçük harfli "fikir" önerildi, HAYAL kalsın dendi.
