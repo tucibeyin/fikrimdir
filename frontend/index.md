@@ -17,6 +17,7 @@ Temel olgular:
 - [Whitepaper (HTML)](https://fikrimdir.com/whitepaper.html): protokolün tam anlatımı. Ham metin: [whitepaper.md](https://fikrimdir.com/whitepaper.md)
 - [telif coin whitepaper](https://fikrimdir.com/whitepaper-telif.html): telifin matematiksel modeli (emisyon, kuyruk ödülü, enflasyon, ASERT, güvenlik; formüller ve grafikler). Ham metin: [whitepaper-telif.md](https://fikrimdir.com/whitepaper-telif.md)
 - [patent coin whitepaper](https://fikrimdir.com/whitepaper-patent.html): patentin matematiksel modeli (varlık başına korunum, harç ve yakım, süre işareti, öncelik). Ham metin: [whitepaper-patent.md](https://fikrimdir.com/whitepaper-patent.md)
+- [Madencilik ve indirme](https://fikrimdir.com/indir.html): fkmd (düğüm/madenci) ve fkm (cüzdan) ikilileri, sha256 özetleri, hızlı başlangıç. Ham metin: [indir.md](https://fikrimdir.com/indir.md)
 - [Kurucu fikir](https://fikrimdir.com/kurucu-fikir.html): projenin neden kurulduğu. Ham metin: [kurucu-fikir.md](https://fikrimdir.com/kurucu-fikir.md)
 
 ## Araçlar

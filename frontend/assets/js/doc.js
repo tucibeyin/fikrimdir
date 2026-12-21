@@ -4,7 +4,7 @@
     'use strict';
 
     // Bu adresler aynı şablonu ve CSS'i paylaşır; ana sayfa, gezgin ve cüzdan kendi tasarımıyla tam yüklenir.
-    var DOC_PATHS = ['/whitepaper.html', '/whitepaper-telif.html', '/whitepaper-patent.html', '/kurucu-fikir.html', '/zincir'];
+    var DOC_PATHS = ['/whitepaper.html', '/whitepaper-telif.html', '/whitepaper-patent.html', '/kurucu-fikir.html', '/indir.html', '/zincir'];
 
     document.addEventListener('click', function (ev) {
         var btn = ev.target.closest && ev.target.closest('[data-copy-md]');

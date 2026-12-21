@@ -53,7 +53,7 @@
 <body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
 
 <!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
-<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/wallet.html">Cüzdan</a><a class="sc-cta" href="/explorer.html">Zinciri Keşfet</a></nav></div></header><!--/sc:header-->
+<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/indir.html">İndir</a><a href="/wallet.html">Cüzdan</a><a class="sc-cta" href="/explorer.html">Zinciri Keşfet</a></nav></div></header><!--/sc:header-->
 
     <main>
     <!-- ================= HERO ================= -->
@@ -188,7 +188,7 @@
             <ul class="mt-6 space-y-3 text-slate-700">
                 <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Argon2id her denemede 16 MiB bellek ister; ekran kartı ya da özel donanım avantaj sağlamaz.</span></li>
                 <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Küçük bir fikir (metin ve küçük görsel) telif gerektirmez. Ses ve klip için küçük bir ücret gerekir.</span></li>
-                <li class="flex gap-3"><i class="fa-solid fa-hourglass-half text-amber-500 mt-1"></i><span>Madenci ve düğüm yazılımının (<code>fkmd</code>) indirme sayfası henüz hazır değil. Hazır olunca buradan duyurulacak.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Madenci ve düğüm yazılımı (<code>fkmd</code>) ile cüzdan (<code>fkm</code>) <a class="text-brand-600 underline" href="indir.html">indirme sayfasında</a>; Linux, macOS ve Windows için. İlk telif yalnızca madencilikle kazanılır, dağıtım yoktur.</span></li>
             </ul>
         </div>
     </section>
@@ -215,7 +215,7 @@
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Zincire yazmak ücretli mi?</summary><p class="mt-3 text-slate-600">Küçük bir fikri (metin ve küçük bir görsel, 64 KiB'a kadar) yazmak için telif gerekmez; küçük bir proof-of-work çözülür. Ses ve video gibi büyük ortamlar bayta göre telif ücreti ister (örneğin 12 MB ≈ 0,12 TELIF), çünkü her düğüm bunu sonsuza dek saklar.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Cüzdanı nereden alırım?</summary><p class="mt-3 text-slate-600">Cüzdan ve fikir paylaşım alanı hazırlanıyor; henüz herkese açık değil. Şimdilik zinciri ve adresleri <a class="text-brand-600 underline" href="explorer.html">gezginden</a> izleyebilirsin.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">fikrimdir.com kapanırsa ne olur?</summary><p class="mt-3 text-slate-600">Hiçbir şey kaybolmaz: zincir, düğümleri çalıştıran herkesin makinesinde kopyalanır. Site yalnızca ağın bir penceresidir.</p></details>
-                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Madencilik yapabilir miyim?</summary><p class="mt-3 text-slate-600">Evet, ağ izinsizdir: kimsenin iznine gerek yok. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter. Madenci yazılımının indirme sayfası hazırlanıyor; ayrıntı aşağıda "Madencilik" bölümünde.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Madencilik yapabilir miyim?</summary><p class="mt-3 text-slate-600">Evet, ağ izinsizdir: kimsenin iznine gerek yok. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter. Yazılımı <a href="indir.html">indirme sayfasından</a> alırsınız. Cüzdan açıp madenciyi başlatmak birkaç komuttur.</p></details>
             </div>
         </div>
     </section>
@@ -234,7 +234,7 @@
     </main>
 
 <!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
-<nav class="sc-nav" aria-label="Alt gezinme"><a href="/explorer.html">Gezgin</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/wallet.html">Cüzdan</a><a href="/index.md" rel="alternate" type="text/markdown">Markdown</a><a href="/llms.txt">llms.txt</a><a href="mailto:iletisim@fikrimdir.com">İletişim</a></nav>
+<nav class="sc-nav" aria-label="Alt gezinme"><a href="/explorer.html">Gezgin</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/indir.html">İndir</a><a href="/wallet.html">Cüzdan</a><a href="/index.md" rel="alternate" type="text/markdown">Markdown</a><a href="/llms.txt">llms.txt</a><a href="mailto:iletisim@fikrimdir.com">İletişim</a></nav>
 <p class="sc-note">&copy; 2026 fikrimdir &middot; Kayıtlı sahiplik ve zaman kaydı; yasal telif ya da patent tescili değildir, yatırım tavsiyesi değildir.</p></div></footer><!--/sc:footer-->
 
     <script src="assets/js/main.js"></script>

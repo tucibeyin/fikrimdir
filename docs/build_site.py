@@ -26,6 +26,7 @@ PAGES = [
     ("whitepaper-telif.tr.md", "whitepaper-telif.html", "whitepaper-telif.md", "telif coin whitepaper", "2026-12-21"),
     ("whitepaper-patent.tr.md", "whitepaper-patent.html", "whitepaper-patent.md", "patent coin whitepaper", "2026-12-21"),
     ("kurucu-fikir.tr.md", "kurucu-fikir.html", "kurucu-fikir.md", "Kurucu fikir", "2026-12-19"),
+    ("indir.tr.md", "indir.html", "indir.md", "Madencilik ve indirme", "2026-12-22"),
 ]
 
 
