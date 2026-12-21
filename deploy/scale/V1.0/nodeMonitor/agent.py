@@ -17,6 +17,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -146,6 +147,29 @@ def remember(st, b):
         del ids[k]
 
 
+def block_id(h):
+    """Blok kimliği; blok yoksa (zincir kısaldı/sıfırlandı) None."""
+    try:
+        return get(f"/blocks/{h}")["id"]
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def seed():
+    """Geçmişi sessizce tarar, sahipleri tohumlar, durumu üretir."""
+    s = get("/chain/status")
+    owners = set()
+    for i in range(s["height"] + 1):
+        block_events(get(f"/blocks/{i}"), owners)
+    st = {"height": s["height"], "last_change": int(time.time()), "owners": sorted(owners),
+          "genesis": get("/blocks/0")["id"]}
+    for i in range(max(0, s["height"] - ID_WINDOW + 1), s["height"] + 1):
+        remember(st, get(f"/blocks/{i}"))
+    return st, s, owners
+
+
 def detect_reorg(st, prev):
     """Daha önce gördüğümüz bloklardan biri değişmişse reorg derinliğini döndürür (0: yok) ve st'yi çatalın altına çeker.
 
@@ -153,7 +177,7 @@ def detect_reorg(st, prev):
     """
     ids = st.get("ids", {})
     h = prev
-    while str(h) in ids and get(f"/blocks/{h}")["id"] != ids[str(h)]:
+    while str(h) in ids and block_id(h) != ids[str(h)]:
         h -= 1
     depth = prev - h
     if depth:
@@ -199,6 +223,12 @@ def step(st):
     if st.get("api_down") and send("🟢 fikrimdir API tekrar erişilebilir."):
         st["api_down"] = False
 
+    if st.get("genesis") != block_id(0):  # ağ sıfırlandı (yeni genesis): durumu baştan tohumla
+        new, s, owners = seed()
+        st.clear()
+        st.update(new)
+        send(f"♻️ Yeni zincir (genesis {st['genesis'][:8]}…). Yükseklik {s['height']}, bilinen adres {len(owners)}; izleme baştan başladı.")
+        return
     h = s["height"]
     prev = st["height"]
     depth = detect_reorg(st, prev)
@@ -255,13 +285,7 @@ def main():
         sys.exit("FKM_TG_BOT_TOKEN / FKM_TG_CHAT_ID yok")
     st = load()
     if st is None:  # ilk çalışma: geçmişi sessizce tara, sahipleri tohumla
-        s = get("/chain/status")
-        owners = set()
-        for i in range(s["height"] + 1):
-            block_events(get(f"/blocks/{i}"), owners)
-        st = {"height": s["height"], "last_change": int(time.time()), "owners": sorted(owners)}
-        for i in range(max(0, s["height"] - ID_WINDOW + 1), s["height"] + 1):
-            remember(st, get(f"/blocks/{i}"))
+        st, s, owners = seed()
         save(st)
         send(f"✅ fikrimdir-agent başladı. Yükseklik {s['height']}, bilinen adres {len(owners)}.")
     describe_metrics()
