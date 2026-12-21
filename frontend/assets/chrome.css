@@ -1,0 +1,14 @@
+/* Ortak üst/alt bilgi: tüm sayfalarda aynı (kaynak: docs/build_site.py CHROME_HEADER/CHROME_FOOTER). Betiksiz, kendi renkleri. */
+.sc-header,.sc-footer{font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;background:#0f2a43;color:#cbd5e1}
+.sc-header{position:sticky;top:0;z-index:50;border-bottom:1px solid #1e4268}
+.sc-in{max-width:1120px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px}
+.sc-header a,.sc-footer a{text-decoration:none}
+.sc-logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.02em;color:#fff}
+.sc-logo b{color:#2dd4bf}
+.sc-mark{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.1);display:inline-flex;align-items:center;justify-content:center;color:#2dd4bf;font-size:16px}
+.sc-nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.sc-nav a{color:#cbd5e1;font-weight:500;padding:4px 0}
+.sc-nav a:hover{color:#2dd4bf}
+.sc-footer{margin-top:0}
+.sc-footer .sc-in{padding:28px 20px}
+.sc-note{flex-basis:100%;margin:0;font-size:12.5px;color:#94a3b8}

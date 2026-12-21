@@ -25,6 +25,12 @@ PAGES = [
     ("kurucu-fikir.tr.md", "kurucu-fikir.html", "kurucu-fikir.md", "Kurucu fikir", "2026-12-19"),
 ]
 
+HEADER = '''<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark">&#128161;</span><span>fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/explorer.html">Gezgin</a><a href="/wallet.html">Cüzdan</a></nav></div></header><!--/sc:header-->'''
+FOOTER = '''<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark">&#128161;</span><span>fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Alt gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/explorer.html">Gezgin</a><a href="/wallet.html">Cüzdan</a><a href="/llms.txt">llms.txt</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; Kayıtlı sahiplik ve zaman kaydı; yasal telif ya da patent tescili değildir, yatırım tavsiyesi değildir.</p></div></footer><!--/sc:footer-->'''
+
 TEMPLATE = """<!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -44,16 +50,16 @@ TEMPLATE = """<!DOCTYPE html>
 <meta property="og:image" content="{site}/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld}</script>
+<link rel="stylesheet" href="/assets/chrome.css">
 <link rel="stylesheet" href="assets/doc.css">
 {extra_head}
 </head>
 <body>
-<header class="top"><a href="/">fikrim<b>dir</b></a>
-<nav><a href="whitepaper.html">Protokol</a><a href="whitepaper-telif.html">telif</a><a href="whitepaper-patent.html">patent</a><a href="kurucu-fikir.html">Kurucu fikir</a><a href="explorer.html">Gezgin</a></nav></header>
+{header}
 <main class="doc">
 {body}
 </main>
-<footer class="foot">&copy; 2026 fikrimdir</footer>
+{footer}
 </body>
 </html>
 """
@@ -146,7 +152,7 @@ def main() -> None:
             "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": SITE},
             "image": f"{SITE}/og.png",
         }, ensure_ascii=False)
-        out = TEMPLATE.format(title=title, desc=desc, body=body, extra_head=extra_head, url=url, md_url=f"{SITE}/{md_name}", site=SITE, ld=ld)
+        out = TEMPLATE.format(title=title, desc=desc, body=body, extra_head=extra_head, url=url, md_url=f"{SITE}/{md_name}", site=SITE, ld=ld, header=HEADER, footer=FOOTER)
         (ROOT / "frontend" / md_name).write_text(text_src, encoding="utf-8")
         (ROOT / "frontend" / dst).write_text(out, encoding="utf-8")
         print(f"{src} -> frontend/{dst}")
