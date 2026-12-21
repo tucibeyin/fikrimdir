@@ -647,6 +647,15 @@ nodeM (62.105.221.41, WG `10.10.0.110/32`) fikrimdir'in **dış** düğümüdür
 
 ---
 
+### 18.6 Posta: iletisim@fikrimdir.com (✅ 2026-12-22)
+
+fikrimdir.com e-postası node2'deki paylaşımlı **Stalwart** (`/project/mail`, kullanıcı `tucibeyin`, v0.11) üzerinde kendi alan adı ve kendi posta adıyla çalışır; teqlif'in alan adına, hesaplarına, `config.toml`'una ve ACME ayarına dokunulmamıştır (ekleme yalnız yönetim API'siyle, `10.10.0.2:8080`, yalnız WG).
+- **Dizin:** alan adı `fikrimdir.com`, tek hesap `iletisim@fikrimdir.com` (parola yerel `secrets.env`, `FKM_MAIL_ILETISIM_*`). DKIM: seçici `mail`, RSA anahtarı Stalwart'ın DB'sinde (`signature.rsa-fikrimdir.com`), açık anahtar DNS'te; özel anahtar yedeği `secrets.env` (`FKM_MAIL_DKIM_PRIVATE_KEY_B64`).
+- **Sertifika:** `mail.fikrimdir.com` için ayrı ACME sağlayıcısı `acme.fikrimdir` (Let's Encrypt, `tls-alpn-01` 443 üzerinden, `renew-before=30d`, kalıcı DB ayarı); Stalwart kendisi yeniler. Koşul: `mail` A kaydı DNS-only kalır, node2'de 443 açık kalır. Teqlif sertifikası (`mail.teqlif.com`) ayrıdır, SNI ile seçilir.
+- **DNS (Cloudflare, hepsi DNS-only):** A `mail` → 135.125.223.43; MX `@` 10 `mail.fikrimdir.com`; SPF `v=spf1 ip4:135.125.223.43 -all`; DKIM `mail._domainkey`; DMARC `p=none` (rapor iletisim@; sorunsuz haftalardan sonra `quarantine` → `reject`).
+- **Sınama:** 465 kimlik doğrulamalı gönderim + IMAP 993 ile alma + DKIM imzası doğrulandı. Port 25 dışarıdan yerel ağdan/nodeDE'den denenemez (çıkış 25 kapalı); gerçek dış posta ile ayrıca denenmelidir.
+- Ters DNS (PTR) IP'nin kendisi için `mail.teqlif.com`dur (aynı IP); DMARC/SPF/DKIM hizası buna bağlı değildir.
+
 ## 19. Backend (FastAPI) ve Frontend
 
 **Repo düzeni (monorepo, her yerde `/var/www/fikrimdir.com` klonu):** `frontend/` (nginx kökü), `backend/` (FastAPI), `chain/` (Go), `deploy/scale/V1.0/` (bu doküman, scriptler, unit'ler).

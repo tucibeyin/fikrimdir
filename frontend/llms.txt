@@ -24,6 +24,9 @@ Temel olgular:
 - [Zincir gezgini](https://fikrimdir.com/explorer.html): bloklar, adresler, fikir sorgulama (salt okunur)
 - Cüzdan ve fikir paylaşım alanı (üyelik) hazırlanıyor; henüz herkese açık değil.
 
+## İletişim
+- E-posta: iletisim@fikrimdir.com
+
 ## Dikkat
 - Bu bir yatırım tavsiyesi değildir; telif'in değeri garanti değildir.
 - Dil: Türkçe.
