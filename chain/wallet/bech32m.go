@@ -77,6 +77,9 @@ func Address(pub [32]byte) string {
 
 // ParseAddress, adresi doğrular ve açık anahtarı verir.
 func ParseAddress(s string) (pub [32]byte, err error) {
+	if s != strings.ToLower(s) && s != strings.ToUpper(s) { // BIP-173/350: karışık büyük/küçük harf geçersizdir
+		return pub, errors.New("adreste büyük ve küçük harf karışık olamaz")
+	}
 	s = strings.ToLower(s)
 	if !strings.HasPrefix(s, AddrHRP+"1") {
 		return pub, errors.New("adres fkm1 ile başlamalı")

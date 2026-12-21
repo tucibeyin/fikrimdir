@@ -100,6 +100,9 @@ func (w *Wallet) Accept(b *Bid) (*chain.Tx, error) {
 		tx.Inputs = append(tx.Inputs, chain.Input{Prev: op})
 		buyerIn += v
 	}
+	if err := checkBidAmounts(b); err != nil {
+		return nil, err
+	}
 	if buyerIn < b.Price+b.Fee {
 		return nil, errors.New("alıcının girdileri fiyat+ücreti karşılamıyor")
 	}
@@ -221,6 +224,15 @@ func (w *Wallet) verifyHandoverKey(id chain.Hash, keep *chain.Record, bk int) er
 	}
 	if _, _, err := chain.OpenContent(k, ct, hexHash(cv.ContentHash)); err != nil {
 		return fmt.Errorf("satıcının anahtarı fikrin içeriğini açmıyor: %w", err)
+	}
+	return nil
+}
+
+// checkBidAmounts, teklifteki fiyat ve ücretin toplamının uint64'te taşmamasını sağlar (taşma, "yeterli girdi" ve
+// para üstü hesabını sessizce yanıltırdı). Zincir zaten MaxMoney üstünü reddeder; burada imzadan ÖNCE yakalanır.
+func checkBidAmounts(b *Bid) error {
+	if b.Price > chain.MaxMoney || b.Fee > chain.MaxMoney {
+		return errors.New("teklifteki fiyat ya da ücret geçersiz (üst sınırı aşıyor)")
 	}
 	return nil
 }

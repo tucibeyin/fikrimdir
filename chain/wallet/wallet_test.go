@@ -2,6 +2,7 @@ package wallet
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/tucibeyin/fikrimdir/chain"
@@ -81,5 +82,33 @@ func TestSpendableAtRespectsVestingLockAndMaturity(t *testing.T) {
 	}
 	if (Coin{Value: 100, Fikir: &FikirView{}}).SpendableAt(1_000_000) || (Coin{}).SpendableAt(1_000_000) {
 		t.Fatal("fikirli ve sıfır değerli çıktı para girdisi olamaz")
+	}
+}
+
+func TestParseAddressRejectsMixedCase(t *testing.T) {
+	var pub [32]byte
+	pub[0], pub[31] = 7, 9
+	a := Address(pub)
+	if got, err := ParseAddress(a); err != nil || got != pub {
+		t.Fatalf("küçük harf: %v", err)
+	}
+	if got, err := ParseAddress(strings.ToUpper(a)); err != nil || got != pub {
+		t.Fatalf("büyük harf kabul edilmeli: %v", err)
+	}
+	mixed := strings.ToUpper(a[:6]) + a[6:]
+	if _, err := ParseAddress(mixed); err == nil {
+		t.Fatal("karışık harf reddedilmeliydi")
+	}
+}
+
+func TestCheckBidAmountsRejectsOverflow(t *testing.T) {
+	if err := checkBidAmounts(&Bid{Price: 10, Fee: 2000}); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkBidAmounts(&Bid{Price: ^uint64(0), Fee: 2}); err == nil {
+		t.Fatal("taşan fiyat reddedilmeli")
+	}
+	if err := checkBidAmounts(&Bid{Price: 1, Fee: chain.MaxMoney + 1}); err == nil {
+		t.Fatal("aşırı ücret reddedilmeli")
 	}
 }
