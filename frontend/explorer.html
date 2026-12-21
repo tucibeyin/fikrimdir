@@ -9,29 +9,11 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="robots" content="index, follow">
 <link rel="alternate" type="text/markdown" href="https://fikrimdir.com/explorer.md" title="Bu sayfa (Markdown)">
-<style>
-  :root { --bg:#0b1220; --card:#121b2e; --line:#223050; --fg:#e6ecf8; --mut:#8fa0c0; --acc:#4f8cff; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
-  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 28px 0 10px; color: var(--mut); font-weight: 600; }
-  a { color: var(--acc); text-decoration: none; } .mut { color: var(--mut); }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-  .card b { display:block; font-size:20px; } .card span { color:var(--mut); font-size:12px; }
-  table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
-  pre.txt { white-space:pre-wrap; word-break:break-word; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:10px 0 0; font:14px/1.5 ui-monospace,Menlo,monospace; }
-  th { color:var(--mut); font-weight:600; font-size:12px; } td.mono, .mono { font-family: ui-monospace,Menlo,monospace; font-size:12px; word-break:break-all; }
-  form { display:flex; gap:8px; } input { flex:1; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:10px; }
-  button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; }
-  .err { color:#ff8a8a; } .tag { display:inline-block; padding:1px 8px; border-radius:99px; background:#1b2a4a; font-size:12px; }
-</style>
-<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/chrome.css?v=859fc0f513">
+<link rel="stylesheet" href="/assets/style.css?v=614344acfc">
 </head>
 <body>
-<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
-<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/wallet.html">Cüzdan</a><a class="sc-cta" href="/explorer.html">Zinciri Keşfet</a></nav></div></header><!--/sc:header-->
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-name" href="/">fikrimdir</a>
+<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/explorer.html">Gezgin</a><a href="/wallet.html">Cüzdan</a></nav></div></header><!--/sc:header-->
 <main>
   <h1>fikrimdir zinciri</h1>
   <div class="mut">fikrimdir mainnet · salt okunur gezgin · <a href="/">ana sayfa</a> · <a href="/zincir">betiksiz özet</a></div>
@@ -141,7 +123,7 @@ $("fikir-form").addEventListener("submit", async (e) => {
 async function refresh() { try { await loadStatus(); await loadBlocks(); } catch (e) { $("status").replaceChildren(el("div", e.message, "err")); } }
 refresh(); setInterval(refresh, 30000);
 </script>
-<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in">
 <nav class="sc-nav" aria-label="Alt gezinme"><a href="/explorer.html">Gezgin</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/wallet.html">Cüzdan</a><a href="/explorer.md" rel="alternate" type="text/markdown">Markdown</a><a href="/llms.txt">llms.txt</a><a href="mailto:iletisim@fikrimdir.com">İletişim</a></nav>
 <p class="sc-note">&copy; 2026 fikrimdir &middot; Kayıtlı sahiplik ve zaman kaydı; yasal telif ya da patent tescili değildir, yatırım tavsiyesi değildir.</p></div></footer><!--/sc:footer-->
 </body>

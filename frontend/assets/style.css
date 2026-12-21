@@ -1,0 +1,66 @@
+/* fikrimdir: tek stil dosyası, tüm sayfalarda aynı. Sistem yazı tipi, sistem renkleri, süs yok. */
+:root{color-scheme:light dark;--line:color-mix(in srgb,currentColor 22%,transparent);--mut:color-mix(in srgb,currentColor 62%,transparent)}
+html{overflow-y:scroll;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;font:16px/1.6 system-ui,sans-serif}
+a{color:LinkText}
+main{max-width:46rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1,h2,h3{line-height:1.25}
+h1{font-size:1.6rem;margin:1.2rem 0 .6rem}
+h2{font-size:1.25rem;margin:2rem 0 .5rem}
+h3{font-size:1.05rem;margin:1.4rem 0 .4rem}
+code,pre,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+pre{overflow:auto;padding:.7rem;border:1px solid var(--line)}
+.mono{word-break:break-all}
+.mut{color:var(--mut)}
+.err{color:#b00020}.okmsg{color:#1b7a2f}
+@media(prefers-color-scheme:dark){.err{color:#ff8a8a}.okmsg{color:#7fe0a0}}
+.hide{display:none}
+hr{border:0;border-top:1px solid var(--line);margin:2rem 0}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+.doc table,.scroll{display:block;overflow-x:auto}
+dl div{display:flex;gap:1rem;border-bottom:1px solid var(--line);padding:.25rem 0}
+dt{min-width:12rem}dd{margin:0}
+details{border-bottom:1px solid var(--line);padding:.4rem 0}summary{cursor:pointer;font-weight:600}
+input,textarea,select,button{font:inherit;color:inherit;background:Canvas;border:1px solid var(--line);padding:.4rem .5rem;border-radius:0}
+input,textarea,select{width:100%;box-sizing:border-box;margin:.2rem 0 .5rem}
+input[type=checkbox]{width:auto}
+textarea{min-height:6rem}
+button{cursor:pointer;margin:.15rem .4rem .15rem 0}
+button:disabled{opacity:.5;cursor:wait}
+form{display:flex;gap:.5rem}form input{margin:0}
+img.preview,video.preview{max-width:100%}
+.warn{border:1px solid var(--line);padding:.5rem}
+main>section{border:1px solid var(--line);padding:.2rem 1rem 1rem;margin:1rem 0}
+
+/* üst ve alt bilgi */
+.sc-header,.sc-footer{border:0 solid var(--line)}
+.sc-header{border-bottom-width:1px}
+.sc-footer{border-top-width:1px;margin-top:2rem}
+.sc-in{max-width:46rem;margin:0 auto;padding:.8rem 1rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1.2rem}
+.sc-name{font-weight:700;color:inherit;text-decoration:none}
+.sc-nav{display:flex;flex-wrap:wrap;gap:.2rem 1rem}
+.sc-note{flex-basis:100%;margin:.3rem 0 0;font-size:.85rem;color:var(--mut)}
+@media(max-width:700px){.sc-header .sc-nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.sc-header .sc-nav a{white-space:nowrap}}
+
+/* gezgin */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem}
+.card{border:1px solid var(--line);padding:.5rem .7rem}
+.card b{display:block;font-size:1.2rem}.card span{color:var(--mut);font-size:.85rem}
+pre.txt{white-space:pre-wrap;word-break:break-word}
+.tag{border:1px solid var(--line);padding:0 .4rem;font-size:.85rem}
+
+/* belgeler: matematik, grafik, araç çubuğu */
+.doc .math{margin:1rem 0;overflow-x:auto;overflow-y:hidden;text-align:center}
+.doc .thm{border-left:3px solid var(--line);padding:.1rem 1rem;margin:1.2rem 0}
+.doc .thm .math{margin:.6rem 0}
+figure.chart{margin:1.5rem 0}
+figure.chart figcaption{font-size:.85rem;color:var(--mut)}
+.chart-svg{width:100%;height:auto;font-family:system-ui,sans-serif}
+.chart-svg .gr{stroke:#8883;stroke-width:1}.chart-svg .ax{stroke:#888;stroke-width:1.2}.chart-svg .mk{stroke:#888;stroke-width:1;stroke-dasharray:3 3}
+.chart-svg .tk,.chart-svg .lb{font-size:11px;fill:#888}.chart-svg .al,.chart-svg .lg{font-size:12px;fill:currentColor}
+.chart-svg .s{stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.chart-svg .c1{stroke:#0a7d6e}.chart-svg .c2{stroke:#c0143c}.chart-svg .c3{stroke:#b45f06}.chart-svg .c4{stroke:#4a4fd0}
+@media(prefers-color-scheme:dark){.chart-svg .c1{stroke:#2dd4bf}.chart-svg .c2{stroke:#fb7185}.chart-svg .c3{stroke:#fbbf24}.chart-svg .c4{stroke:#a5b4fc}}
+.sc-tools{display:flex;flex-wrap:wrap;gap:.4rem 1rem;justify-content:flex-end;font-size:.85rem;margin:0}
+.sc-tools button{background:none;border:0;padding:0;margin:0;color:LinkText;text-decoration:underline}
