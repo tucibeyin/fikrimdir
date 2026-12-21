@@ -26,6 +26,7 @@ func main() {
 	minerMsg := flag.String("miner-msg", "", "bloklara gömülecek madenci mesajı (≤256 bayt, UTF-8)")
 	rpc := flag.String("rpc", "127.0.0.1:7718", "RPC adresi (yalnızca yerel)")
 	maxReorg := flag.Uint("maxreorg", 0, "kabul edilen en derin reorg (0 = varsayılan 144); uzun ağ bölünmesinden sonra birleşme için artırılabilir, bellek harcar")
+	ckpt := flag.String("checkpoints", "", "kontrol noktası dosyası (\"yükseklik blokKimliği\" satırları; yalnız Bitcoin'de onaylı çıpalardan üretilmelidir); bu noktalarla çelişen blok/dal reddedilir")
 	flag.Parse()
 
 	var p *chain.Params
@@ -57,7 +58,7 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	n, err := node.New(node.Config{Params: p, DataDir: *data, Listen: *listen, Seeds: sd, Mine: *mine, MinerPub: mpub, MinerMsg: *minerMsg, MaxReorg: uint32(*maxReorg)})
+	n, err := node.New(node.Config{Params: p, DataDir: *data, Listen: *listen, Seeds: sd, Mine: *mine, MinerPub: mpub, MinerMsg: *minerMsg, MaxReorg: uint32(*maxReorg), CheckpointFile: *ckpt})
 	if err != nil {
 		log.Fatal(err)
 	}

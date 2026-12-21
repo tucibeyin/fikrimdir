@@ -5,6 +5,7 @@ import (
 	crand "crypto/rand"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"log"
 	"math/rand"
 	"net"
@@ -19,19 +20,20 @@ import (
 
 // Config, düğüm ayarlarıdır.
 type Config struct {
-	Params     *chain.Params
-	DataDir    string
-	Listen     string   // "" = dinleme yok (örn. madenci nodeD)
-	Seeds      []string // host:port
-	Mine       bool
-	Logf       func(string, ...any)
-	MaxOut     int      // 0 = varsayılan
-	Workers    int      // madencilik iş parçacığı; 0 = tüm çekirdekler
-	MinerPub   [32]byte // ödülün gideceği adres (Mine açıksa zorunlu; özel anahtar düğümde bulunmaz)
-	MinerMsg   string   // COINBASE notu (≤ chain.MaxCoinbaseMsg bayt)
-	NoDiscover bool
-	MaxReorg   uint32 // 0 = varsayılan (chain.MaxReorgDepth); bölünmeden sonra birleşme için operatör artırabilir
-	LegacySync bool   // yalnız test: headers-first duyurulmaz/kabul edilmez (eski sürümle uyumluluğu denemek için)
+	Params         *chain.Params
+	DataDir        string
+	Listen         string   // "" = dinleme yok (örn. madenci nodeD)
+	Seeds          []string // host:port
+	Mine           bool
+	Logf           func(string, ...any)
+	MaxOut         int      // 0 = varsayılan
+	Workers        int      // madencilik iş parçacığı; 0 = tüm çekirdekler
+	MinerPub       [32]byte // ödülün gideceği adres (Mine açıksa zorunlu; özel anahtar düğümde bulunmaz)
+	MinerMsg       string   // COINBASE notu (≤ chain.MaxCoinbaseMsg bayt)
+	NoDiscover     bool
+	MaxReorg       uint32 // 0 = varsayılan (chain.MaxReorgDepth); bölünmeden sonra birleşme için operatör artırabilir
+	CheckpointFile string // isteğe bağlı: Bitcoin'de onaylı çıpalardan üretilen kontrol noktaları ("yükseklik kimlik" satırları)
+	LegacySync     bool   // yalnız test: headers-first duyurulmaz/kabul edilmez (eski sürümle uyumluluğu denemek için)
 }
 
 type Node struct {
@@ -127,6 +129,16 @@ func (n *Node) Start() error {
 		n.ln = ln
 		n.listenPort = ln.Addr().(*net.TCPAddr).Port
 		n.goLoop(n.acceptLoop)
+	}
+	if n.cfg.CheckpointFile != "" {
+		ch, err := n.loadCheckpoints()
+		if err != nil {
+			return fmt.Errorf("kontrol noktası dosyası: %w", err)
+		}
+		if ch {
+			n.logf("kontrol noktaları yüklendi: %s", checkpointSummary(n.Chain.Checkpoints()))
+		}
+		n.goLoop(n.checkpointLoop)
 	}
 	n.goLoop(n.connectLoop)
 	n.goLoop(n.addrLoop)

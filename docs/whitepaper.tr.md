@@ -149,7 +149,7 @@ Bu iki şeyi sağlar:
 1. **Zaman:** blok başlığındaki zaman damgası madenci beyanıdır (Bitcoin'deki gibi gevşektir). Güçlü zaman kanıtı, kaydın bağlandığı çıpalı blok üzerinden Bitcoin'den gelir.
 2. **Yeniden yazmaya direnç:** çıpalı bloğu içermeyen bir geçmiş, Bitcoin'in iş gücünü yenmedikçe geçersiz sayılır. Defterin bu noktaya kadar olan geçmişi için güvenlik, defterin kendi küçük iş gücünden değil Bitcoin'den kiralanır.
 
-Çıpa konsensüs değil politikadır: güvenlik duvarıdır, ama ağı belirleyen kural değildir.
+Çıpa konsensüs değil politikadır: güvenlik duvarıdır, ama ağı belirleyen kural değildir. Uygulamada Bitcoin'de onaylanan çıpalar bir **kontrol noktası** dosyasına yazılır; node, bu noktalarla çelişen bir bloğu ya da noktayı geri alacak bir yeniden düzenlemeyi (daha çok iş taşısa bile) reddeder. Böylece çıpalı geçmiş fiilen Bitcoin kadar sağlam olur; çıpadan sonraki bloklar yine yalnız iş kanıtıyla korunur.
 
 ## 9. Kanıt paketi ve basitleştirilmiş doğrulama
 

@@ -8,6 +8,7 @@ from app.domain.errors import NotFoundError
 from app.domain.models import Anchor, Block
 from app.infrastructure import ots_stamper
 from app.infrastructure.anchor_store import FileAnchorStore
+from app.infrastructure.atomic_file import FileCheckpointSink
 from app.infrastructure.ots_stamper import OtsStamper
 from app.services.anchor_ports import Upgraded
 from app.services.anchor_service import AnchorJob, AnchorReader
@@ -144,3 +145,26 @@ async def test_ots_stamper_all_calendars_fail(monkeypatch):
     monkeypatch.setattr(ots_stamper, "RemoteCalendar", Boom)
     with pytest.raises(RuntimeError):
         await OtsStamper([CAL], 1).submit(b"\x02" * 32)
+
+
+async def test_checkpoints_only_confirmed_deep_and_matching(tmp_path):
+    store, st = FileAnchorStore(str(tmp_path / "a")), FakeStamper()
+    ck = tmp_path / "ck" / "checkpoints.txt"
+    gw = TallGateway(400)
+    job = AnchorJob(gw, st, store, 144, 6, FileCheckpointSink(str(ck)), 100)
+    await job.run_once()
+    assert ck.read_text().startswith("# fikrimdir") and len(ck.read_text().splitlines()) == 1
+    st.confirm_at = 900_000  # 144 ve 288 onaylanır
+    await job.run_once()
+    lines = [x for x in ck.read_text().splitlines() if not x.startswith("#")]
+    assert lines == [f"144 {144:064x}", f"288 {288:064x}"]
+    # çıpadaki kimlik zincirdeki blokla uyuşmuyorsa (reorg) kontrol noktasına girmez
+    store.save(store.get(288).model_copy(update={"block_id": "ee" * 32}), b"x")
+    await job.run_once()
+    lines = [x for x in ck.read_text().splitlines() if not x.startswith("#")]
+    assert lines == [f"144 {144:064x}"]
+    # uca çok yakın çıpa yazılmaz
+    gw.height = 300
+    await job.run_once()
+    lines = [x for x in ck.read_text().splitlines() if not x.startswith("#")]
+    assert lines == [f"144 {144:064x}"]

@@ -52,6 +52,8 @@ type Chain struct {
 	// sonra iki parçayı birleştirmek için operatör bunu kasıtlı olarak artırabilir (fkmd -maxreorg). Gövde ve geri alma
 	// günlüğü bu derinlik kadar bellekte tutulduğundan büyük değerler bellek harcar.
 	MaxReorg uint32
+	ckpt     map[uint32]Hash // kontrol noktaları (SetCheckpoints); nil: yok
+	ckMax    uint32
 	bestHdr  *cnode // en çok işli başlık (gövdesi eksik olabilir); eşitleme hedefi
 }
 
@@ -285,6 +287,9 @@ func (c *Chain) checkHeaderLocked(h *Header, parent *cnode, trusted bool) (base 
 	if !c.P.hardened(h.Height) && h.Height%RetargetInterval == 0 && h.Time+BlockTargetSeconds < parent.h.Time {
 		return 0, errors.New("pencere sınırında zaman geri alınamaz (time-warp koruması)")
 	}
+	if len(c.ckpt) != 0 && c.ckptConflictLocked(h.Height, h.ID()) {
+		return 0, ErrCheckpoint
+	}
 	want, base := c.requiredBits(parent, h.Height, h.Time)
 	if h.Bits != want {
 		return 0, fmt.Errorf("bits beklenen değil: %08x != %08x", h.Bits, want)
@@ -460,6 +465,9 @@ func (c *Chain) switchTo(n *cnode) error {
 	fork := a
 	if depth := c.tip.height - fork.height; depth > c.MaxReorg {
 		return ErrDeepReorg
+	}
+	if len(c.ckpt) != 0 && c.ckptBlocksForkLocked(fork.height, c.tip.height) {
+		return ErrCheckpoint
 	}
 	for _, o := range old { // eski dalı geri al (uçtan ata'ya)
 		c.revertBlock(o)

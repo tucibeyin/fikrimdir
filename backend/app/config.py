@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     anchor_dir: str = "/var/lib/fikrimdir/anchors"
     anchor_interval: int = Field(default=36, ge=1)
     anchor_depth: int = Field(default=6, ge=0)
+    # Bitcoin'de onaylı çıpalardan fkmd kontrol noktası dosyası üretilir (boş: üretilmez); uçtan en az bu kadar geride
+    checkpoint_file: str = "/var/lib/fikrimdir/checkpoints.txt"
+    checkpoint_depth: int = Field(default=100, ge=6)
     ots_calendars: str = "https://alice.btc.calendar.opentimestamps.org,https://bob.btc.calendar.opentimestamps.org"
     ots_timeout_s: float = Field(default=20.0, gt=0)
     max_tx_bytes: int = (12 << 20) + (1 << 20) + 96 * 1024 + 128 * 64 + 8192  # zincir MaxTxSize + imzalar (ikili)

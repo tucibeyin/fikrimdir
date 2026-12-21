@@ -61,7 +61,8 @@ class FkmdGateway:
 
     async def address(self, address: str) -> Address:
         d = await self._request("GET", f"/owner/{address}")
-        return Address(balance=d["balance"], balance_patent=d.get("balance_patent", 0), outputs=[_output(o) for o in d["outputs"]])
+        outputs = [_output(o) for o in d["outputs"]]
+        return Address(balance=d["balance"], balance_patent=d.get("balance_patent", 0), outputs=outputs)
 
     async def block(self, height: int) -> Block:
         d = await self._request("GET", f"/block/{height}")

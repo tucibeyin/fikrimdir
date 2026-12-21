@@ -7,6 +7,7 @@ import httpx
 
 from app.config import get_settings
 from app.infrastructure.anchor_store import FileAnchorStore
+from app.infrastructure.atomic_file import FileCheckpointSink
 from app.infrastructure.fkmd_gateway import FkmdGateway
 from app.infrastructure.ots_stamper import OtsStamper
 from app.services.anchor_service import AnchorJob
@@ -21,6 +22,8 @@ async def main() -> None:
             FileAnchorStore(s.anchor_dir),
             s.anchor_interval,
             s.anchor_depth,
+            FileCheckpointSink(s.checkpoint_file) if s.checkpoint_file else None,
+            s.checkpoint_depth,
         )
         await job.run_once()
 
