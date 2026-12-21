@@ -116,3 +116,13 @@ async def test_private_text_not_served(client, gateway):
     gateway.payload = gateway.payload.model_copy(update={"mode": "private"})
     r = await client.get(f"/api/v1/fikirler/{H}/text")
     assert r.status_code == 400
+
+
+async def test_checkpoints_endpoint(make_client, tmp_path):
+    f = tmp_path / "ck.txt"
+    f.write_text("# x\n144 " + "ab" * 32 + "\n")
+    r = await make_client(checkpoint_file=str(f)).get("/api/v1/anchors/checkpoints")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain")
+    assert r.text.splitlines()[-1] == "144 " + "ab" * 32
+    r = await make_client(checkpoint_file=str(tmp_path / "yok.txt")).get("/api/v1/anchors/checkpoints")
+    assert r.status_code == 200 and r.text == ""

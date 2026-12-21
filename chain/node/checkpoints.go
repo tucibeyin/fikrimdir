@@ -1,9 +1,14 @@
 package node
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"net/url"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/tucibeyin/fikrimdir/chain"
@@ -43,15 +48,93 @@ func (n *Node) loadCheckpoints() (changed bool, err error) {
 	return true, nil
 }
 
-// checkpointLoop, dosyayı dakikada bir yeniden okur (nodeDE çıpa işi yeni onaylı çıpa yazdıkça tablo büyür).
+const (
+	checkpointMaxBytes   = 64 << 10
+	checkpointFetchEvery = 10 * time.Minute
+)
+
+// fetchCheckpoints, kontrol noktası kaynağından (https) tabloyu çeker ve yalnız GÜVENLİYSE dosyaya yazar:
+// biçim geçerli olmalı ve tablo yalnız büyümeli (mevcut hiçbir nokta kalkamaz ya da değişemez). Kaynak ele geçse bile
+// kimse mevcut kontrol noktasını silemez; zincirle çelişen yeni nokta ise SetCheckpoints'te reddedilir.
+func (n *Node) fetchCheckpoints() error {
+	u, err := url.Parse(n.cfg.CheckpointURL)
+	if err != nil || (u.Scheme != "https" && u.Hostname() != "127.0.0.1") {
+		return errors.New("kontrol noktası adresi https olmalı")
+	}
+	cl := &http.Client{Timeout: 20 * time.Second}
+	resp, err := cl.Get(n.cfg.CheckpointURL)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, checkpointMaxBytes+1))
+	if err != nil {
+		return err
+	}
+	if len(raw) > checkpointMaxBytes {
+		return errors.New("yanıt çok büyük")
+	}
+	m, err := chain.ParseCheckpoints(bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	for h, id := range n.Chain.Checkpoints() {
+		if m[h] != id {
+			return fmt.Errorf("kaynak mevcut kontrol noktasını (yükseklik %d) kaldırıyor ya da değiştiriyor: reddedildi", h)
+		}
+	}
+	if err := n.Chain.CheckCheckpoints(m); err != nil { // dosyaya yazmadan önce zincirle tutarlılık
+		return err
+	}
+	dir := filepath.Dir(n.cfg.CheckpointFile)
+	tmp, err := os.CreateTemp(dir, ".ckpt-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(raw); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), n.cfg.CheckpointFile)
+}
+
+// checkpointLoop, dosyayı dakikada bir yeniden okur (nodeDE çıpa işi yeni onaylı çıpa yazdıkça tablo büyür);
+// CheckpointURL varsa kaynak 10 dakikada bir çekilip dosyaya yazılır.
 func (n *Node) checkpointLoop() {
 	t := time.NewTicker(time.Minute)
 	defer t.Stop()
+	var lastFetch time.Time
+	if n.cfg.CheckpointURL != "" { // açılışta hemen: yeni düğüm dosyasız başlamasın
+		lastFetch = time.Now()
+		if err := n.fetchCheckpoints(); err != nil {
+			n.logf("kontrol noktası kaynağı alınamadı: %v", err)
+		} else if ch, err := n.loadCheckpoints(); err != nil {
+			n.logf("kontrol noktası dosyası reddedildi: %v", err)
+		} else if ch {
+			n.logf("kontrol noktaları güncellendi: %s", checkpointSummary(n.Chain.Checkpoints()))
+		}
+	}
 	for {
 		select {
 		case <-n.ctx.Done():
 			return
 		case <-t.C:
+			if n.cfg.CheckpointURL != "" && time.Since(lastFetch) >= checkpointFetchEvery {
+				lastFetch = time.Now()
+				if err := n.fetchCheckpoints(); err != nil {
+					n.logf("kontrol noktası kaynağı alınamadı: %v", err)
+				}
+			}
 			if ch, err := n.loadCheckpoints(); err != nil {
 				n.logf("kontrol noktası dosyası reddedildi: %v", err)
 			} else if ch {

@@ -2,10 +2,11 @@
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
-from app.api.deps import get_anchor_reader, get_chain_service, get_proof_service
+from app.api.deps import get_anchor_reader, get_chain_service, get_checkpoint_sink, get_proof_service
 from app.api.ratelimit import read_limiter, write_limiter
 from app.domain.errors import InvalidInputError, NotFoundError
 from app.domain.models import Address, Anchor, Block, ChainStatus, Fikir, FikirContent, Mempool, ProofBundle, TxAccepted
+from app.infrastructure.atomic_file import FileCheckpointSink
 from app.services.anchor_service import AnchorReader
 from app.services.chain_service import ChainService
 from app.services.proof_service import ProofService
@@ -140,6 +141,12 @@ async def fikir_proof(
 async def anchors(reader: AnchorReader = Depends(get_anchor_reader)) -> list[Anchor]:
     """Bitcoin'e çıpalanmış bloklar (OpenTimestamps), yeniden eskiye."""
     return reader.list()
+
+
+@router.get("/anchors/checkpoints", dependencies=reads, response_class=Response)
+async def anchor_checkpoints(sink: FileCheckpointSink = Depends(get_checkpoint_sink)) -> Response:
+    """fkmd kontrol noktası dosyası ("yükseklik kimlik" satırları): yalnız Bitcoin'de onaylı çıpalar. Düğümler çeker."""
+    return Response(sink.read(), media_type="text/plain; charset=utf-8", headers={"X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/anchors/{height}/proof", dependencies=reads, response_class=Response)

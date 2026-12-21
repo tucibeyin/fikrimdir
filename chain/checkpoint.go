@@ -51,13 +51,8 @@ func ParseCheckpoints(r io.Reader) (map[uint32]Hash, error) {
 func (c *Chain) SetCheckpoints(m map[uint32]Hash) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for h, id := range m {
-		if int(h) < len(c.main) && c.main[h].id != id {
-			return fmt.Errorf("%w: yükseklik %d (zincirde %x…, tabloda %x…)", ErrCheckpoint, h, c.main[h].id[:4], id[:4])
-		}
-		if n, ok := c.nodes[id]; ok && n.height != h {
-			return fmt.Errorf("%w: %x… yükseklik %d değil", ErrCheckpoint, id[:4], h)
-		}
+	if err := c.checkTableLocked(m); err != nil {
+		return err
 	}
 	cp := make(map[uint32]Hash, len(m))
 	var max uint32
@@ -68,6 +63,25 @@ func (c *Chain) SetCheckpoints(m map[uint32]Hash) error {
 		}
 	}
 	c.ckpt, c.ckMax = cp, max
+	return nil
+}
+
+// CheckCheckpoints, tabloyu UYGULAMADAN mevcut zincirle tutarlılığını denetler.
+func (c *Chain) CheckCheckpoints(m map[uint32]Hash) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.checkTableLocked(m)
+}
+
+func (c *Chain) checkTableLocked(m map[uint32]Hash) error {
+	for h, id := range m {
+		if int(h) < len(c.main) && c.main[h].id != id {
+			return fmt.Errorf("%w: yükseklik %d (zincirde %x…, tabloda %x…)", ErrCheckpoint, h, c.main[h].id[:4], id[:4])
+		}
+		if n, ok := c.nodes[id]; ok && n.height != h {
+			return fmt.Errorf("%w: %x… yükseklik %d değil", ErrCheckpoint, id[:4], h)
+		}
+	}
 	return nil
 }
 

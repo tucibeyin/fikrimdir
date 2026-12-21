@@ -28,3 +28,6 @@ class FileCheckpointSink:
 
     def write(self, text: str) -> bool:
         return write_text_atomic(self._path, text)
+
+    def read(self) -> str:
+        return self._path.read_text() if self._path.is_file() else ""

@@ -32,6 +32,7 @@ type Config struct {
 	MinerMsg       string   // COINBASE notu (≤ chain.MaxCoinbaseMsg bayt)
 	NoDiscover     bool
 	MaxReorg       uint32 // 0 = varsayılan (chain.MaxReorgDepth); bölünmeden sonra birleşme için operatör artırabilir
+	CheckpointURL  string // isteğe bağlı: kontrol noktası kaynağı (https; 10 dk'da bir çekilir, CheckpointFile'a yazılır)
 	CheckpointFile string // isteğe bağlı: Bitcoin'de onaylı çıpalardan üretilen kontrol noktaları ("yükseklik kimlik" satırları)
 	LegacySync     bool   // yalnız test: headers-first duyurulmaz/kabul edilmez (eski sürümle uyumluluğu denemek için)
 }
@@ -129,6 +130,9 @@ func (n *Node) Start() error {
 		n.ln = ln
 		n.listenPort = ln.Addr().(*net.TCPAddr).Port
 		n.goLoop(n.acceptLoop)
+	}
+	if n.cfg.CheckpointURL != "" && n.cfg.CheckpointFile == "" {
+		return errors.New("-checkpoints-url için -checkpoints dosyası da gerekli")
 	}
 	if n.cfg.CheckpointFile != "" {
 		ch, err := n.loadCheckpoints()
