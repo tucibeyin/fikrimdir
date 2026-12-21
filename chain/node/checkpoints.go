@@ -97,6 +97,9 @@ func (n *Node) fetchCheckpoints() error {
 		return err
 	}
 	raw = []byte(chain.FormatCheckpoints(m))
+	if cur, err := os.ReadFile(n.cfg.CheckpointFile); err == nil && bytes.Equal(cur, raw) {
+		return nil // değişiklik yok: gereksiz disk yazımı yok
+	}
 	dir := filepath.Dir(n.cfg.CheckpointFile)
 	tmp, err := os.CreateTemp(dir, ".ckpt-")
 	if err != nil {

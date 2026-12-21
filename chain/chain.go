@@ -321,13 +321,22 @@ func (c *Chain) onMainLocked(n *cnode) bool {
 }
 
 // forkPointLocked, düğümün en iyi zincirle ayrıldığı en yüksek ataysa döner (düğümün kendisi ana zincirdeyse kendisi).
-// Önbellek (forkP) bir reorg sonrası bayatlamış olabilir; bu durumda ebeveyne doğru yürüyerek (reorg derinliği kadar) yenilenir.
+// Gerçek (yan dal) durumunda ebeveyne doğru yürünür: kısa bir yürüyüştür (yan dallar MaxReorg ile sınırlı). Çok uzun
+// yürüyüşte (ucun ilerisindeki başlık zinciri, ilk eşitleme) önbellek (forkP) kullanılır: orada çatal noktası uçtur.
 func (c *Chain) forkPointLocked(n *cnode) *cnode {
 	if c.onMainLocked(n) {
 		return n
 	}
-	f := n.forkP
-	for f != nil && !c.onMainLocked(f) {
+	limit := int(c.MaxReorg) + 64
+	f := n
+	for i := 0; f != nil && !c.onMainLocked(f); i++ {
+		if i >= limit && n.forkP != nil {
+			f = n.forkP
+			for f != nil && !c.onMainLocked(f) { // önbellek de bayatsa kısa süreli düzelt
+				f = f.parent
+			}
+			break
+		}
 		f = f.parent
 	}
 	if f == nil {
@@ -382,7 +391,9 @@ func (c *Chain) enforceSideCapLocked() {
 		var total int
 		hasChild := make(map[*cnode]bool, 8)
 		for _, n := range c.nodes {
-			hasChild[n.parent] = true
+			if n.b != nil { // yalnız GÖVDELİ çocuk ebeveyni korur (gövdesiz başlık çocuğu tavanı atlatamaz)
+				hasChild[n.parent] = true
+			}
 			if !c.onMainLocked(n) && n.b != nil {
 				total += n.bodySize
 			}
@@ -402,8 +413,12 @@ func (c *Chain) enforceSideCapLocked() {
 		if victim == nil {
 			return
 		}
+		victim.b, victim.undo, victim.bodySize = nil, nil, 0
+		if hasHdrChild(c.nodes, victim) {
+			victim.hdrOnly = true // gövdesiz başlık çocukları var: düğüm kalır (başlık), gövde ağdan yeniden istenir
+			continue
+		}
 		delete(c.nodes, victim.id)
-		victim.b, victim.undo = nil, nil
 		if c.bestHdr == victim {
 			c.bestHdr = c.tip
 			for _, n := range c.nodes {
@@ -413,6 +428,15 @@ func (c *Chain) enforceSideCapLocked() {
 			}
 		}
 	}
+}
+
+func hasHdrChild(nodes map[Hash]*cnode, p *cnode) bool {
+	for _, n := range nodes {
+		if n.parent == p {
+			return true
+		}
+	}
+	return false
 }
 
 // newNodeLocked, doğrulanmış bir başlıktan zincir düğümü kurar (gövde olmadan).

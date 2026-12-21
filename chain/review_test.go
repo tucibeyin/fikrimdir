@@ -211,3 +211,88 @@ func TestSideBranchBodyCapEvictsLeaf(t *testing.T) {
 		t.Fatal("yan dal yeniden bilinmeli")
 	}
 }
+
+// Yan dalın ucundaki gövdesiz (başlık) çocuk, gövdeli ebeveynlerin tavandan kurtulmasını sağlamaz.
+func TestSideCapNotBypassedByHeaderOnlyChild(t *testing.T) {
+	a, _ := kaynakZincir(t, 6, 600)
+	_, fork := kaynakZincir(t, 3, 700)
+	a.MaxSideBytes = 1 << 40 // önce sığdır
+	for _, b := range fork[:2] {
+		if err := a.AddBlock(b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := a.AddHeader(&fork[2].Header); err != nil { // ucu gövdesiz başlıkla uzat
+		t.Fatal(err)
+	}
+	a.MaxSideBytes = 1 // şimdi tavanı düşür ve uygula
+	a.mu.Lock()
+	a.enforceSideCapLocked()
+	for _, n := range a.nodes {
+		if !a.onMainLocked(n) && n.b != nil {
+			a.mu.Unlock()
+			t.Fatalf("gövdeli yan dal düğümü kaldı (yükseklik %d)", n.height)
+		}
+	}
+	a.mu.Unlock()
+	// gövdesi atılan düğümler başlık olarak kalır ve gövde yeniden alınabilir
+	if err := a.AddBlock(fork[0]); err != nil {
+		t.Fatalf("gövde yeniden kabul edilmeli: %v", err)
+	}
+}
+
+// extend, prefix bloklarını yeni bir zincire ekler ve dt aralıklı n blok daha üretir (eklenenleri verir).
+func extend(t *testing.T, prefix []*Block, n int, dt uint64) []*Block {
+	t.Helper()
+	c, gt := newTestChain()
+	pt := gt
+	for _, b := range prefix {
+		if err := c.AddBlock(b); err != nil {
+			t.Fatal(err)
+		}
+		pt = b.Header.Time
+	}
+	var out []*Block
+	for i := 0; i < n; i++ {
+		b := mineBlock(t, c, pt, nil, dt)
+		if err := c.AddBlock(b); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, b)
+		pt = b.Header.Time
+	}
+	return out
+}
+
+// Çift reorg: 4A yan dala düşerken ebeveyni 3A ana zincire girer; çatal noktası 3 olmalı (eski önbellek 2 derdi).
+func TestForkPointExactAfterDoubleReorg(t *testing.T) {
+	common := extend(t, nil, 2, 600)
+	b3 := extend(t, common, 1, 650)                                         // 3B
+	a34 := extend(t, common, 2, 600)                                        // 3A, 4A
+	c45 := extend(t, append(append([]*Block{}, common...), a34[0]), 2, 700) // 4C, 5C (3A üstünde)
+	a, _ := newTestChain()
+	a.MaxReorg = 20
+	add := func(bs ...*Block) {
+		for _, b := range bs {
+			if err := a.AddBlock(b); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	add(common...)
+	add(b3...)  // ana: 1,2,3B
+	add(a34...) // 3A,4A daha çok iş: ana 1,2,3A,4A
+	add(c45...) // 4C,5C: ana 1,2,3A,4C,5C ; 4A yan dalda
+	if _, h := a.Tip(); h != 5 {
+		t.Fatalf("uç 5 olmalı: %d", h)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	n4A := a.nodes[a34[1].Header.ID()]
+	if n4A == nil || a.onMainLocked(n4A) {
+		t.Fatal("4A yan dalda olmalı")
+	}
+	if f := a.forkPointLocked(n4A); f.height != 3 {
+		t.Fatalf("4A'nın çatal noktası 3 olmalı, %d", f.height)
+	}
+}
