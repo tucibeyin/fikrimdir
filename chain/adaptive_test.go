@@ -117,3 +117,29 @@ func TestAdaptiveBlockRejectsLowWork(t *testing.T) {
 		t.Fatalf("yetersiz hashcash'li blok ErrInvalidBody ile reddedilmeliydi: %v", err)
 	}
 }
+
+func TestAdaptiveWorkErrorIsBenignAndInventionExempt(t *testing.T) {
+	c, _ := adaptiveChain(t, 3, 5)
+	c.tip.freeTxs = AdaptiveFloor + 12*AdaptiveStep // +12 bit: taban hashcash'li işlem yetmez
+	base := freeMint(keyOf(5), recPublic("temel", ""))
+	if _, err := c.CheckTx(base); !errors.Is(err, ErrAdaptiveWork) {
+		t.Fatalf("taban hashcash'li işlem ErrAdaptiveWork vermeli: %v", err)
+	}
+	// hiç hashcash'i olmayan işlem ErrAdaptiveWork DEĞİL (eşe ceza verilir)
+	junk := &Tx{Kind: KindNormal, Outputs: []Output{{Owner: pubOf(keyOf(6)), Rec: recPublic("çöp", "")}}}
+	for junk.HasWork() {
+		junk.Nonce++
+	}
+	junk.SignInput(0, keyOf(6), TestnetMagic)
+	if _, err := c.CheckTx(junk); err == nil || errors.Is(err, ErrAdaptiveWork) {
+		t.Fatalf("hashcash'siz işlem genel hata vermeli: %v", err)
+	}
+}
+
+func TestFilesInvention(t *testing.T) {
+	inv := &Tx{Kind: KindNormal, Outputs: []Output{{Rec: Record{Kind: RecNew, Class: ClassBulus}}}}
+	work := &Tx{Kind: KindNormal, Outputs: []Output{{Rec: Record{Kind: RecNew, Class: 0}}}}
+	if !FilesInvention(inv) || FilesInvention(work) {
+		t.Fatal("buluş kaydı ayırt edilemedi")
+	}
+}

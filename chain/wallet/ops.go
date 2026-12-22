@@ -540,5 +540,11 @@ func (w *Wallet) freeExtra() int {
 	if err != nil {
 		return 0
 	}
+	if st.FreeBitsExtra < 0 { // güvenilmeyen RPC: sınırla (sonsuz döngü ya da geçersiz işlem üretmesin)
+		return 0
+	}
+	if st.FreeBitsExtra > chain.AdaptiveMaxExtra {
+		return chain.AdaptiveMaxExtra
+	}
 	return st.FreeBitsExtra
 }

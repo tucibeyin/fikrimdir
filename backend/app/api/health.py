@@ -3,6 +3,7 @@ import time
 
 from fastapi import APIRouter, Depends, Request, Response
 
+from app.api.ratelimit import read_limiter
 from app.config import Settings, get_settings
 from app.domain.errors import ChainUnavailableError
 
@@ -26,7 +27,7 @@ async def ready(request: Request, response: Response) -> dict[str, str]:
     return {"status": "ready"}
 
 
-@router.get("/backup")
+@router.get("/backup", dependencies=[Depends(read_limiter)])
 async def backup(settings: Settings = Depends(get_settings)) -> dict[str, int | None]:
     """Tier-2 yedeğinin yaşı (sn); henüz hiç başarılı yedek yoksa null. İzleme ajanı bunu okur."""
     try:

@@ -195,13 +195,18 @@ func IsFreeTx(t *Tx, fee uint64) bool {
 	if fee >= MinFee(t.Size()) {
 		return false
 	}
-	// Buluş kaydı başvuru harcı olarak patent yakar: gerçek bir maliyet öder, ücretsiz (spam) kotasına sayılmaz.
+	return !FilesInvention(t)
+}
+
+// FilesInvention, işlemin bir buluş kaydı (NEW, class=buluş) açıp açmadığını söyler. Buluş kaydı başvuru harcı olarak
+// patent yakar: gerçek bir maliyet öder, ücretsiz (spam) kotasına ve uyarlanabilir ek hashcash'e sayılmaz.
+func FilesInvention(t *Tx) bool {
 	for i := range t.Outputs {
 		if t.Outputs[i].Rec.Kind == RecNew && t.Outputs[i].Rec.Class == ClassBulus {
-			return false
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 // workExtraLocked, height yüksekliğindeki bloğun (ebeveyni p) ücretsiz işlemlerinden istenen ek hashcash bitidir:

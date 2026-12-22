@@ -11,6 +11,10 @@ import (
 // ErrUnknownInput: girdi yok ya da harcanmış. Yarış durumunda dürüst eşler de bu işlemi iletebilir.
 var ErrUnknownInput = errors.New("girdi yok veya harcanmış")
 
+// ErrAdaptiveWork: işlem taban hashcash'i sağlıyor ama yoğunluğa göre istenen ek bit yetmiyor. Basamak geçişinde
+// bloğu birkaç saniye geç alan dürüst eş de bu işlemi iletebilir; eş cezalandırılmaz (benignReject).
+var ErrAdaptiveWork = errors.New("ücretsiz işlem yoğunluğu yüksek: ek hashcash yetersiz")
+
 // ErrStorage, yerel depo (disk) hatasıdır. Bloğun ya da işlemin GEÇERSİZ olduğu anlamına gelmez: blok geçersiz
 // işaretlenmez ve gönderen eş cezalandırılmaz.
 var ErrStorage = errors.New("yerel depo hatası")
@@ -319,8 +323,17 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		}
 	}
 	fee := inSum[AssetTelif] - outSum[AssetTelif]
-	if !tx.HasWorkExtra(s.WorkExtra) && fee < MinFee(tx.Size()) {
-		return 0, nil, errors.New("yetersiz hashcash ve ücret")
+	if fee < MinFee(tx.Size()) {
+		extra := s.WorkExtra
+		if FilesInvention(tx) { // başvuru harcı (patent yakımı) zaten maliyettir: taban hashcash yeter
+			extra = 0
+		}
+		if !tx.HasWorkExtra(extra) {
+			if extra > 0 && tx.HasWork() {
+				return 0, nil, ErrAdaptiveWork
+			}
+			return 0, nil, errors.New("yetersiz hashcash ve ücret")
+		}
 	}
 
 	type put struct {

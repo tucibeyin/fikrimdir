@@ -586,7 +586,7 @@ func (p *peer) onBlock(b *chain.Block) error {
 func benignReject(err error) bool {
 	return errors.Is(err, chain.ErrTimeTooNew) || errors.Is(err, chain.ErrStorage) ||
 		errors.Is(err, chain.ErrDeepReorg) || errors.Is(err, chain.ErrCheckpoint) ||
-		errors.Is(err, chain.ErrUnknownInput) || errors.Is(err, ErrPoolFull) || errors.Is(err, ErrPoolConflict)
+		errors.Is(err, chain.ErrUnknownInput) || errors.Is(err, chain.ErrAdaptiveWork) || errors.Is(err, ErrPoolFull) || errors.Is(err, ErrPoolConflict)
 }
 
 func randNonce() uint64 {
