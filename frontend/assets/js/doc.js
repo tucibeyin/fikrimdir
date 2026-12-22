@@ -4,7 +4,7 @@
     'use strict';
 
     // Bu adresler aynı şablonu ve CSS'i paylaşır; ana sayfa, gezgin ve cüzdan kendi tasarımıyla tam yüklenir.
-    var DOC_RE = /^(?:\/(?:en|de|ru|ar))?\/(?:whitepaper|whitepaper-telif|whitepaper-patent|kurucu-fikir|indir|kullanim)\.html$|^(?:\/(?:en|de|ru|ar))?\/zincir$/;
+    var DOC_RE = /^(?:\/(?:en|de|ru|ar))?\/(?:whitepaper|whitepaper-telif|whitepaper-patent|kurucu-fikir|indir|howto)\.html$|^(?:\/(?:en|de|ru|ar))?\/zincir$/;
     function langOf(p) { var m = /^\/(en|de|ru|ar)(?:\/|$)/.exec(p); return m ? m[1] : 'tr'; }
     var T = {};
     try { T = JSON.parse(document.getElementById('i18n').textContent); } catch (e) { /* sözlük yoksa varsayılan */ }

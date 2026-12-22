@@ -22,7 +22,7 @@ LOGO = ('<a class="sc-logo" href="{home}"><span class="sc-mark"><svg viewBox="0 
         '.2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>')
 
 # Sayfa anahtarı (dosya adından) -> Markdown kopyası
-MD_PAGES = {"index", "explorer", "whitepaper", "whitepaper-telif", "whitepaper-patent", "kurucu-fikir", "indir", "kullanim", "zincir"}
+MD_PAGES = {"index", "explorer", "whitepaper", "whitepaper-telif", "whitepaper-patent", "kurucu-fikir", "indir", "howto", "zincir"}
 GITHUB = "https://github.com/tucibeyin/fikrimdir"
 
 
@@ -44,7 +44,7 @@ def _switch(lang: str, page: str) -> str:
 def header(lang: str, page: str, S: dict) -> str:
     T, u, base = S[lang], i18n.urls_for(lang), i18n.prefix(lang)
     sw = _switch(lang, page).replace("{LANGARIA}", T["lang.aria"])
-    nav = (f'<a href="{u["u.kullanim"]}">{T["nav.guide"]}</a><a href="{u["u.whitepaper"]}">{T["nav.protocol"]}</a>'
+    nav = (f'<a href="{u["u.howto"]}">{T["nav.guide"]}</a><a href="{u["u.whitepaper"]}">{T["nav.protocol"]}</a>'
            f'<a href="{u["u.whitepaper-telif"]}">telif</a><a href="{u["u.whitepaper-patent"]}">patent</a>'
            f'<a href="{u["u.kurucu-fikir"]}">{T["nav.founder"]}</a><a href="{u["u.indir"]}">{T["nav.download"]}</a>'
            f'<a href="{u["u.wallet"]}">{T["nav.wallet"]}</a>{sw}<a class="sc-cta" href="{u["u.explorer"]}">{T["nav.explore"]}</a>')
@@ -62,7 +62,7 @@ def footer(lang: str, page: str, S: dict) -> str:
     nav = (f'<a href="{u["u.explorer"]}">{T["footer.explorer"]}</a><a href="{u["u.whitepaper"]}">{T["nav.protocol"]}</a>'
            f'<a href="{u["u.whitepaper-telif"]}">telif</a><a href="{u["u.whitepaper-patent"]}">patent</a>'
            f'<a href="{u["u.kurucu-fikir"]}">{T["nav.founder"]}</a><a href="{u["u.indir"]}">{T["nav.download"]}</a>'
-           f'<a href="{u["u.kullanim"]}">{T["nav.guide"]}</a><a href="{u["u.wallet"]}">{T["nav.wallet"]}</a>{md}<a href="{base}/llms.txt">llms.txt</a>'
+           f'<a href="{u["u.howto"]}">{T["nav.guide"]}</a><a href="{u["u.wallet"]}">{T["nav.wallet"]}</a>{md}<a href="{base}/llms.txt">llms.txt</a>'
            f'<a href="{GITHUB}" rel="noopener">{T["footer.source"]}</a><a href="mailto:iletisim@fikrimdir.com">{T["footer.contact"]}</a>')
     return (f'<!--sc:footer--><footer class="sc-footer"><div class="sc-in">{LOGO.format(home=base + "/")}\n'
             f'<nav class="sc-nav" aria-label="{T["footer.aria"]}">{nav}</nav>\n'

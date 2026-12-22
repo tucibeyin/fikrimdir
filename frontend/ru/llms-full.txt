@@ -1109,7 +1109,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkm  ./cmd/fkm
 - Сообщить о проблеме: [iletisim@fikrimdir.com](mailto:iletisim@fikrimdir.com).
 
 
-<!-- https://fikrimdir.com/ru/kullanim.html -->
+<!-- https://fikrimdir.com/ru/howto.html -->
 
 # Руководство: записать идею, найти её и проверить
 

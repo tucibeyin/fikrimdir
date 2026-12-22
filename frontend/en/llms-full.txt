@@ -1109,7 +1109,7 @@ If you do not pass `-public`, the idea is written encrypted (PRIVATE) by default
 - To report a problem: [iletisim@fikrimdir.com](mailto:iletisim@fikrimdir.com).
 
 
-<!-- https://fikrimdir.com/en/kullanim.html -->
+<!-- https://fikrimdir.com/en/howto.html -->
 
 # Guide: write, query and verify an idea
 

@@ -1115,7 +1115,7 @@ Bakiyenizi görmek için `./fkm balance`. Kendi düğümünüzü çalıştırmad
 - Sorun bildirmek için: [iletisim@fikrimdir.com](mailto:iletisim@fikrimdir.com).
 
 
-<!-- https://fikrimdir.com/kullanim.html -->
+<!-- https://fikrimdir.com/howto.html -->
 
 # Kullanım: fikir yaz, sorgula, doğrula
 

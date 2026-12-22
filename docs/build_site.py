@@ -24,11 +24,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = i18n.SITE
 # belge adı -> yayın tarihi
 PUB = {"whitepaper": "2026-12-22", "whitepaper-telif": "2026-12-21", "whitepaper-patent": "2026-12-21",
-       "kurucu-fikir": "2026-12-19", "indir": "2026-12-22", "kullanim": "2026-12-22"}
+       "kurucu-fikir": "2026-12-19", "indir": "2026-12-22", "howto": "2026-12-22"}
 SITEMAP = {  # sayfa -> (son değişiklik, sıklık, öncelik)
     "index": ("2026-12-22", "weekly", "1.0"), "explorer": ("2026-12-20", "hourly", "0.6"), "zincir": ("2026-12-22", "hourly", "0.6"),
     "whitepaper": ("2026-12-22", "monthly", "0.7"), "whitepaper-telif": ("2026-12-21", "monthly", "0.7"),
-    "whitepaper-patent": ("2026-12-21", "monthly", "0.7"), "indir": ("2026-12-22", "monthly", "0.8"), "kullanim": ("2026-12-22", "monthly", "0.8"),
+    "whitepaper-patent": ("2026-12-21", "monthly", "0.7"), "indir": ("2026-12-22", "monthly", "0.8"), "howto": ("2026-12-22", "monthly", "0.8"),
     "kurucu-fikir": ("2026-12-20", "monthly", "0.7"),
 }
 
@@ -220,7 +220,7 @@ def ctx_for(lang: str, page: str, S: dict) -> dict:
 
 def relink(body: str, lang: str) -> str:
     """Belge içi sayfa bağlantılarını o dildeki (yoksa yedek dildeki) adrese çevirir."""
-    return re.sub(r'href="/?(whitepaper-telif|whitepaper-patent|whitepaper|kurucu-fikir|indir|kullanim)\.html(#[^"]*)?"',
+    return re.sub(r'href="/?(whitepaper-telif|whitepaper-patent|whitepaper|kurucu-fikir|indir|howto)\.html(#[^"]*)?"',
                   lambda m: f'href="{i18n.resolve(lang, m.group(1))[1]}{m.group(2) or ""}"', body)
 
 
@@ -314,7 +314,7 @@ def page_404(S: dict) -> None:
 
 def sitemap(S: dict) -> None:
     ent = []
-    pages = ["index", "explorer", "zincir", "whitepaper", "whitepaper-telif", "whitepaper-patent", "indir", "kullanim", "kurucu-fikir"]
+    pages = ["index", "explorer", "zincir", "whitepaper", "whitepaper-telif", "whitepaper-patent", "indir", "howto", "kurucu-fikir"]
     for page in pages:
         langs = [L for L in S if page in ("zincir",) or i18n.exists(L, page)]
         alts = "".join(f'\n    <xhtml:link rel="alternate" hreflang="{L}" href="{SITE}{i18n.prefix(L)}/zincir"/>' if page == "zincir" else

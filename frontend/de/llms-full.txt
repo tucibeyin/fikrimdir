@@ -1109,7 +1109,7 @@ Gibst du `-public` nicht an, wird die Idee standardmäßig verschlüsselt (PRIVA
 - Probleme melden: [iletisim@fikrimdir.com](mailto:iletisim@fikrimdir.com).
 
 
-<!-- https://fikrimdir.com/de/kullanim.html -->
+<!-- https://fikrimdir.com/de/howto.html -->
 
 # Anleitung: Idee schreiben, abfragen, prüfen
 

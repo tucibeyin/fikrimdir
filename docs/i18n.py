@@ -21,7 +21,7 @@ LANGS = ["tr", "en", "de", "ru", "ar"]
 DEFAULT = "tr"
 NATIVE = {"tr": "Türkçe", "en": "English", "de": "Deutsch", "ru": "Русский", "ar": "العربية"}
 RTL = {"ar"}
-DOC_PAGES = ["whitepaper", "whitepaper-telif", "whitepaper-patent", "kurucu-fikir", "indir", "kullanim"]
+DOC_PAGES = ["whitepaper", "whitepaper-telif", "whitepaper-patent", "kurucu-fikir", "indir", "howto"]
 APP_PAGES = ["index", "explorer", "wallet"]  # şablondan üretilen sayfalar (her dilde var)
 ALL_PAGES = APP_PAGES + DOC_PAGES
 
