@@ -1019,11 +1019,11 @@ telif **не раздаётся**, единственный его источн�
 
 | Система | Файл | SHA-256 |
 |---|---|---|
-| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `a3c75adc7f27a89529fc0fd044bddb77c03bc571efbd44b9172b28b541167fc9` |
-| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `5e42024d3b798b91bc9092dd3c0f04016a22773f4df2db537bcb5c62bca3ef8b` |
-| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `c0c0cdede2d75935293acd069665cf99fbea12e69b5af11dbea2f25007e24961` |
-| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `4bf1e3c0839184678853633d17452984f770f55db3c2b80f86847b2c6d0a665c` |
-| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `4ca3e9dc174b17bfa8b2d4249df54e995e64c169bf5b3a50eef66b087429e483` |
+| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `240a003d3a639d069298c80d13fd2f019da785e532f731cb1e84a1d2689bbdfd` |
+| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `c2da55d1ca6c408b306528d90897892af2caca48c4468f928fb613c176a478fc` |
+| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `54692f22a909cfc0944f09513d05cee4a2dc5685e2a05de7cadcf8d66ab49c02` |
+| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `fd4a931fa9ddf92f7cfcc1c6e8ce677c49da6abe04072b7f49a0334e7e99c6c1` |
+| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `8be8676054ab1ea9646aacdb3d27e21b18da01d223ff9859996c06a53ddfa526` |
 
 Версия: первый выпуск, 22.12.2026. Все контрольные суммы в одном файле: [SHA256SUMS](/indir/SHA256SUMS) (подпись: [SHA256SUMS.sig](/indir/SHA256SUMS.sig)).
 
