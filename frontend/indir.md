@@ -12,11 +12,11 @@ Küçük bir fikir (metin ve küçük görsel, 64 KiB'a kadar) telif gerektirmez
 
 | Sistem | Dosya | SHA-256 |
 |---|---|---|
-| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `8d96654357f5b5d25cb96a48beed049e2c2529c0f374c2e562e8526b37c12141` |
-| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `e4f214d72b85e35c5035ed385e74e5a5daa26f2e23176be917e0af6a31605481` |
-| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `9e45217f1a9631ecd3fb165565ba2dc82982b6317739b06364623e58ffb88320` |
-| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `aa8292d81c96917019c69fa656e8e9b0ce36f17201526756d0cbdb58a93d974b` |
-| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `fc1cca0c1dd6e2dd00575677bdd35deafd3778be17c2ac76307a81fa466bc286` |
+| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `a3c75adc7f27a89529fc0fd044bddb77c03bc571efbd44b9172b28b541167fc9` |
+| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `5e42024d3b798b91bc9092dd3c0f04016a22773f4df2db537bcb5c62bca3ef8b` |
+| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `c0c0cdede2d75935293acd069665cf99fbea12e69b5af11dbea2f25007e24961` |
+| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `4bf1e3c0839184678853633d17452984f770f55db3c2b80f86847b2c6d0a665c` |
+| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `4ca3e9dc174b17bfa8b2d4249df54e995e64c169bf5b3a50eef66b087429e483` |
 
 Sürüm: 2026-12-22 (uyarlanabilir hashcash çatalı, blok 300; eski sürümler blok 300 öncesi çalışır, sonrasında yeni sürüm gerekir). Tüm özetler tek dosyada: [SHA256SUMS](/indir/SHA256SUMS) (imza: [SHA256SUMS.sig](/indir/SHA256SUMS.sig)).
 
