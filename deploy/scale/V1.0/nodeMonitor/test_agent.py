@@ -93,9 +93,13 @@ class StepTest(unittest.TestCase):
     def fake_api(self, height, blocks):
         status = {"height": height, "fikirler": 2, "utxos": 40, "mempool": 1, "peers": 2}
 
+        blocks.setdefault(0, block(0))  # genesis kimliği (ağ sıfırlama denetimi)
+
         def get(path):
             if path == "/chain/status":
                 return status
+            if path == "/anchors":
+                return []
             return blocks[int(path.rsplit("/", 1)[1])]
         agent.get = get
 
@@ -103,7 +107,7 @@ class StepTest(unittest.TestCase):
         blocks = {3: block(3, COINBASE), 4: block(4, COINBASE,
                   {"coinbase": False, "outputs": [out(USER, record=1, mode="public", fikir_id=FID)]})}
         self.fake_api(4, blocks)
-        st = {"height": 3, "last_change": 0, "owners": [FOUNDER]}
+        st = {"genesis": "id0", "height": 3, "last_change": 0, "owners": [FOUNDER]}
         agent.step(st)
         self.assertEqual(st["height"], 4)
         self.assertEqual(len(self.sent), 1)
@@ -116,7 +120,7 @@ class StepTest(unittest.TestCase):
     def test_reorg_same_height_detected_and_rescanned(self):
         old = {h: block(h, COINBASE) for h in (3, 4, 5)}
         self.fake_api(5, old)
-        st = {"height": 3, "last_change": 0, "owners": [FOUNDER]}
+        st = {"genesis": "id0", "height": 3, "last_change": 0, "owners": [FOUNDER]}
         agent.step(st)
         self.assertEqual(st["height"], 5)
         self.sent.clear()
@@ -135,7 +139,7 @@ class StepTest(unittest.TestCase):
     def test_no_reorg_when_chain_is_stable(self):
         blocks = {h: block(h, COINBASE) for h in (3, 4)}
         self.fake_api(4, blocks)
-        st = {"height": 3, "last_change": 0, "owners": [FOUNDER]}
+        st = {"genesis": "id0", "height": 3, "last_change": 0, "owners": [FOUNDER]}
         agent.step(st)
         self.sent.clear()
         agent.step(st)
@@ -146,9 +150,80 @@ class StepTest(unittest.TestCase):
         def boom(path):
             raise OSError("kapali")
         agent.get = boom
-        st = {"height": 3, "last_change": 0, "owners": []}
+        st = {"genesis": "id0", "height": 3, "last_change": 0, "owners": []}
         agent.step(st)
         self.assertIn("fikrimdir_api_up 0", agent.M.render())
+
+
+class HealthTest(unittest.TestCase):
+    """Erken uyarılar: tek seferlik bildirim, düzelince haber (ağ ve Telegram yok)."""
+
+    def setUp(self):
+        self.sent = []
+        self._send = agent.send
+        agent.send = lambda t: self.sent.append(t) or True
+        agent.M = Metrics()
+        agent.describe_metrics()
+
+    def tearDown(self):
+        agent.send = self._send
+
+    def status(self, **kw):
+        return {"height": 10, "peers": 5, "mempool": 0, **kw}
+
+    def test_stall_warning_then_recovery_once(self):
+        st = {"last_change": 0}
+        agent.health(st, self.status(), agent.STALL_WARN + 60)
+        agent.health(st, self.status(), agent.STALL_WARN + 120)  # tekrar gönderilmez
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("dakikadır gelmedi", self.sent[0])
+        agent.health(st, self.status(), 10)  # blok geldi (last_change yenilendi varsayımı)
+        st["last_change"] = 5
+        agent.health(st, self.status(), 10)
+        self.assertEqual(len(self.sent), 2)
+        self.assertIn("yeniden geliyor", self.sent[1])
+
+    def test_stall_warning_silent_when_critical_alarm_owns_it(self):
+        st = {"last_change": 0}
+        agent.health(st, self.status(), agent.STALL + 1)
+        self.assertEqual(self.sent, [])  # 3 saat üstü: kritik alarm ayrı yolda
+
+    def test_peers_low_needs_ten_consecutive(self):
+        st = {"last_change": 0}
+        for _ in range(9):
+            agent.health(st, self.status(peers=1), 100)
+        self.assertEqual(self.sent, [])
+        agent.health(st, self.status(peers=1), 100)
+        self.assertIn("yalnız 1 eşe", self.sent[0])
+        agent.health(st, self.status(peers=4), 100)
+        self.assertIn("normale döndü", self.sent[1])
+
+    def test_mempool_stuck(self):
+        st = {"last_change": 1000}
+        agent.health(st, self.status(mempool=2), 1000)
+        agent.health(st, self.status(mempool=2), 1000 + agent.MEMPOOL_WAIT - 1)
+        self.assertEqual(self.sent, [])
+        agent.health(st, self.status(mempool=2), 1000 + agent.MEMPOOL_WAIT + 1)
+        self.assertIn("mempool'da", self.sent[0])
+        st["last_change"] = 4900  # blok geldi
+        agent.health(st, self.status(mempool=0), 5000)
+        self.assertIn("bloğa girdi", self.sent[1])
+
+    def test_anchor_and_site(self):
+        st = {"last_change": 0}
+        agent.health(st, self.status(), 100, {"anchor_age": agent.ANCHOR_WAIT + 1, "site_ok": True})
+        self.assertIn("çıpası", self.sent[0])
+        agent.health(st, self.status(), 100, {"anchor_age": 0, "site_ok": False})  # ilk hata: henüz bildirme
+        self.assertEqual(len(self.sent), 2)  # yalnız çıpa düzeldi
+        agent.health(st, self.status(), 100, {"anchor_age": 0, "site_ok": False})
+        self.assertIn("açılmıyor", self.sent[-1])
+        text = agent.M.render()
+        self.assertIn("fikrimdir_site_up 0", text)
+
+    def test_oldest_pending_anchor(self):
+        a = [{"status": "confirmed", "created_at": 1}, {"status": "pending", "created_at": 900}, {"status": "pending", "created_at": 950}]
+        self.assertEqual(agent.oldest_pending_anchor(a, 1000), 100)
+        self.assertEqual(agent.oldest_pending_anchor([], 1000), 0)
 
 
 if __name__ == "__main__":

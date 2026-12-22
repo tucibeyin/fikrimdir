@@ -28,6 +28,11 @@ TOKEN = os.environ.get("FKM_TG_BOT_TOKEN", "")
 CHAT = os.environ.get("FKM_TG_CHAT_ID", "")
 POLL = int(os.environ.get("FKM_POLL_S", "60"))
 STALL = int(os.environ.get("FKM_STALL_S", "10800"))
+STALL_WARN = int(os.environ.get("FKM_STALL_WARN_S", "3600"))      # erken uyarı: 60 dk blok yok
+MEMPOOL_WAIT = int(os.environ.get("FKM_MEMPOOL_WAIT_S", "2700"))  # işlem 45 dk mempool'da bekledi
+ANCHOR_WAIT = int(os.environ.get("FKM_ANCHOR_WAIT_S", "86400"))   # Bitcoin çıpası 24 saattir onaylanmadı
+SITE = os.environ.get("FKM_SITE", "https://fikrimdir.com/").rstrip("/") + "/"
+SLOW_EVERY = int(os.environ.get("FKM_SLOW_S", "300"))             # çıpa ve site denetimi sıklığı
 STATE = os.environ.get("FKM_STATE", "/var/lib/fikrimdir-agent/state.json")
 COIN = 10**8
 METRICS_HOST = os.environ.get("FKM_METRICS_HOST", "127.0.0.1")
@@ -48,6 +53,57 @@ def get(path):
     req = urllib.request.Request(API + path, headers={"User-Agent": "fikrimdir-agent"})
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.load(r)
+
+
+def site_ok():
+    try:
+        req = urllib.request.Request(SITE, headers={"User-Agent": "fikrimdir-agent"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def oldest_pending_anchor(anchors, now):
+    """Onay bekleyen en eski çıpanın yaşı (sn); bekleyen yoksa 0."""
+    ages = [now - a["created_at"] for a in anchors if a.get("status") == "pending" and a.get("created_at")]
+    return max(ages, default=0)
+
+
+def alarm(st, key, active, down, up):
+    """Tek seferlik bildirim: durum başlayınca down, düzelince up gönderir (gönderilemezse tekrar dener)."""
+    if active and not st.get(key):
+        if send(down):
+            st[key] = True
+    elif not active and st.get(key):
+        if send(up):
+            st[key] = False
+
+
+def health(st, s, now, extra=None):
+    """Zincir ve site sağlığı için erken uyarılar. extra: {"anchor_age": sn, "site_ok": bool} (yavaş denetimler)."""
+    h = s["height"]
+    idle = now - st["last_change"]
+    alarm(st, "stall_warn", idle > STALL_WARN and idle <= STALL,
+          f"🟠 Blok {idle // 60} dakikadır gelmedi (yükseklik {h}); hedef 10 dk. Madencileri (nodeD, nodeM) kontrol edin.",
+          f"🟢 Bloklar yeniden geliyor (yükseklik {h}).")
+    low = s.get("peers", 99) <= 1
+    st["peers_low_n"] = st.get("peers_low_n", 0) + 1 if low else 0
+    alarm(st, "peers_low", st["peers_low_n"] >= 10, f"🟡 nodeDE yalnız {s.get('peers', 0)} eşe bağlı (en az 2 beklenir).", "🟢 nodeDE eş sayısı normale döndü.")
+    if s.get("mempool", 0) > 0:
+        st.setdefault("mempool_since", now)
+    else:
+        st.pop("mempool_since", None)
+    waited = now - st["mempool_since"] if "mempool_since" in st else 0
+    alarm(st, "mempool_stuck", waited > MEMPOOL_WAIT, f"🟠 {s.get('mempool', 0)} işlem {waited // 60} dakikadır mempool'da, bloğa girmiyor.", "🟢 Bekleyen işlemler bloğa girdi.")
+    M.set("fikrimdir_mempool_oldest_seconds", waited)
+    if extra:
+        age = extra["anchor_age"]
+        M.set("fikrimdir_anchor_pending_age_seconds", age)
+        alarm(st, "anchor_stuck", age > ANCHOR_WAIT, f"🟠 Bitcoin çıpası {age // 3600} saattir onay bekliyor.", "🟢 Bekleyen Bitcoin çıpası onaylandı.")
+        st["site_fails"] = 0 if extra["site_ok"] else st.get("site_fails", 0) + 1
+        M.set("fikrimdir_site_up", 1 if extra["site_ok"] else 0)
+        alarm(st, "site_down", st["site_fails"] >= 2, f"🔴 {SITE} açılmıyor (ön yüz ya da Cloudflare).", f"🟢 {SITE} tekrar açılıyor.")
 
 
 def send(text):
@@ -127,6 +183,9 @@ def describe_metrics():
         ("fikrimdir_last_block_age_seconds", "gauge", "Son bloğun yaşı (saniye)"),
         ("fikrimdir_chain_stalled", "gauge", "Zincir durma eşiğini aştı mı (1/0)"),
         ("fikrimdir_known_addresses", "gauge", "Görülen farklı adres sayısı"),
+        ("fikrimdir_mempool_oldest_seconds", "gauge", "Mempool'da en uzun bekleyen işlemin süresi (sn)"),
+        ("fikrimdir_anchor_pending_age_seconds", "gauge", "Onay bekleyen en eski Bitcoin çıpasının yaşı (sn)"),
+        ("fikrimdir_site_up", "gauge", "Ön yüz (ana sayfa) açılıyor mu (1/0)"),
         ("fikrimdir_reorgs_total", "counter", "Ajan başladığından beri görülen zincir yeniden düzenlemeleri (reorg)"),
         ("fikrimdir_reorg_last_depth", "gauge", "Son görülen reorg'un derinliği (blok sayısı)"),
         ("fikrimdir_events_total", "counter", "Ajan başladığından beri bloklarda görülen olaylar (tür etiketli)"),
@@ -257,6 +316,16 @@ def step(st):
         st["nopeer_sent"] = True
     if st["nopeer"] == 0 and st.get("nopeer_sent") and send("🟢 nodeDE eşlere tekrar bağlı."):
         st["nopeer_sent"] = False
+
+    # erken uyarılar (blok gecikmesi, az eş, bekleyen işlem; çıpa ve site 5 dakikada bir)
+    extra = None
+    if now - st.get("slow_at", 0) >= SLOW_EVERY:
+        st["slow_at"] = now
+        try:
+            extra = {"anchor_age": oldest_pending_anchor(get("/anchors"), now), "site_ok": site_ok()}
+        except Exception as e:
+            log(f"yavaş denetim atlandı: {type(e).__name__}")
+    health(st, s, now, extra)
 
     # yeni bloklar
     owners = set(st["owners"])
