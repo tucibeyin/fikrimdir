@@ -76,6 +76,23 @@
 </tbody>
 </table>
 <p>تُكتب الفكرة بأحد وضعين. فكرة <strong>PUBLIC</strong> مفتوحة: يقرؤها كل من يعرف معرّفها. فكرة <strong>PRIVATE</strong> تُكتب مشفّرة (الافتراضي): لا يقرؤها إلا صاحب المفتاح، وإن نفّذ <code>reveal</code> رآها الجميع. تُكتب الفكرة مرة واحدة ولا يمكن حذفها ولا تعديلها؛ وللتصحيح تُكتب فكرة جديدة تُحيل إلى القديمة.</p>
+<h2 id="فيم-يفيد-هذا-مثال-من-الواقع">فيمَ يفيد هذا؟ مثال من الواقع</h2>
+<p>ينشر منتج فيلمًا قصيرًا مدته دقيقة على وسائل التواصل. بعد ثلاثة أسابيع تحذف المنصة الفيديو بدعوى «شكوى حقوق نشر»، ويرفع شخص آخر الفيديو نفسه من حسابه باسمه. ماذا لدى المنتج؟ الملف على حاسوبه، لكن لا دليل محايد على أنه صنعه أولًا وفي هذا التاريخ.</p>
+<p>لو كتب المنتج المقطع في السلسلة قبل نشره لكان لديه:</p>
+<ul>
+<li><strong>المقطع نفسه</strong>، مستقلًا عن المنصة وغير قابل للحذف، في السلسلة.</li>
+<li><strong>وقت كتابته</strong>: الكتلة التي دخل فيها السجل والكتل التي أُضيفت بعدها وخُتمت زمنيًا في Bitcoin. يقوم هذا السجل الزمني على الرياضيات لا على خادمنا.</li>
+<li><strong>بمفتاح مَن كُتب</strong>: لا يوقّع السجل إلا صاحب المفتاح.</li>
+<li><strong>حزمة إثبات</strong>: عند النزاع يُسلَّم ملف واحد، ويتحقق منه الطرف الآخر بـ <code>fkm verify-proof</code> على جهازه دون أن يثق بنا.</li>
+</ul>
+<p>وينطبق المنطق نفسه على حالات أخرى:</p>
+<ul>
+<li><strong>أغنية أو قصيدة أو صورة</strong>: تُكتب قبل النشر ليُقال لاحقًا «كان هذا عندي في هذا التاريخ».</li>
+<li><strong>سر تجاري أو اختراع</strong>: يُكتب PRIVATE؛ المحتوى مشفّر لا يقرؤه أحد، لكن وجوده ووقته مثبتان، ويُفتح عند الحاجة بـ <code>reveal</code>.</li>
+<li><strong>البيع والشراء</strong>: تنتقل الملكية إلى آخر بتوقيع وتُسلَّم ذريًا مقابل ثمن بـ <code>swap</code>.</li>
+<li><strong>المجموعات والاقتباسات</strong>: يشير فيلم إلى مقاطع كثيرة بـ <code>-ref</code>؛ فيظهر أي جزء لمن.</li>
+</ul>
+<p><strong>ما لا يفعله:</strong> لا تقول السلسلة إن الفكرة <strong>أصيلة</strong>. من يكتب في السلسلة مقطعًا من فيلم غيره قبله لا يصبح مالكه؛ هو فقط قال «كتبتُ هذه البتات أولًا في السلسلة». والسجل في السلسلة لا يمنح حق مؤلف أو براءة اختراع قانونيًا؛ إنه <strong>دليل</strong> قوي، والحكم يبقى للمحكمة. لذا فأفضل استخدام هو تسجيل عملك قبل نشره.</p>
 <h2 id="مثال-نص-وصوت-ومقطع-في-فكرة-واحدة">مثال: نص وصوت ومقطع في فكرة واحدة</h2>
 <p>المثال في هذه الصفحة هو <code>walk_away</code>: فكرة واحدة تضم <strong>نصًا</strong> (نص «lorem ipsum» اللاتيني النائب) و<strong>صوتًا</strong> (مقطوعة مدتها 110 ثوانٍ) و<strong>صورة</strong> (مقطع مدته 11.7 ثانية). الملفان المصدران هما <code>walk_away.mp3</code> و<code>walk_away.mp4</code>. لا تقبل السلسلة إلا صوت Ogg/Opus أو WAV ومقاطع WebM، لذا يُحوَّلان أولًا:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
@@ -86,7 +103,16 @@ ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
 <pre><code>fkm mint -public -fee 0.02 -note &quot;مثال: نص + صوت + مقطع&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
 </code></pre>
-<p>يطبع الأمر <strong>معرّف الفكرة</strong>. يظهر المعرّف في الأقسام التالية بالشكل <code>&lt;معرّف-الفكرة&gt;</code>؛ ضع مكانه معرّف فكرتك.</p>
+<p>يطبع الأمر <strong>معرّف الفكرة</strong>. كُتبت هذه الفكرة ودخلت الكتلة 102؛ ومعرّفها <code>667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac</code>. تُقرأ وتُشغَّل أدناه مباشرة من السلسلة:</p>
+<p><audio controls preload="none" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio"></audio></p>
+<video controls preload="none" width="480" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image"></video>
+
+<ul>
+<li>النص: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text">/text</a></li>
+<li>الصوت: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio">/audio</a></li>
+<li>المقطع: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image">/image</a></li>
+</ul>
+<p>تستخدم الاستعلامات في الأقسام التالية هذه الفكرة.</p>
 <h2 id="الاستعلام-من-المتصفح-أو-سطر-الأوامر-أو-عقدتك-الخاصة">الاستعلام: من المتصفح أو سطر الأوامر أو عقدتك الخاصة</h2>
 <p>القراءة لا تحتاج إلى حساب ولا إلى مفتاح. الواجهة العامة (API) على <code>https://fikrimdir.com/api/v1</code>:</p>
 <table>
@@ -137,15 +163,15 @@ ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </table>
 <p>أمثلة:</p>
 <pre><code>curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/&lt;معرّف-الفكرة&gt;/text
+curl https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text
 </code></pre>
-<p>يعيد <code>/content</code> النص بصيغة hex ويبيّن هل للفكرة صوت أو صورة أو إحالات. شكل الاستجابة (مع اختصار الحقول الطويلة؛ القيم توضيحية):</p>
-<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
+<p>يعيد <code>/content</code> النص بصيغة hex ويبيّن هل للفكرة صوت أو صورة أو إحالات. شكل الاستجابة (مع اختصار الحقول الطويلة):</p>
+<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;1c81c608…&quot;, &quot;note&quot;: &quot;c396726e…&quot;,
+  &quot;content&quot;: &quot;4c6f72656d20697073756d20…&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>لتحويل hex إلى نص:</p>
-<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/&lt;معرّف-الفكرة&gt;/content | jq -r .content | xxd -r -p
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/content | jq -r .content | xxd -r -p
 </code></pre>
 <p>لمعرفة أي فكرة في أي كتلة، انظر حقل <code>fikir_id</code> في مخرجات المعاملات ضمن استجابة <code>/blocks/&lt;الارتفاع&gt;</code>. المبالغ في الاستجابات بأصغر وحدة: 1 TELIF = 100,000,000 وحدة، فتظهر المكافأة <code>4750000000000</code> أي 47,500 TELIF.</p>
 <p>إن لم ترغب في الوثوق بالواجهة، شغّل <strong>عقدتك الخاصة</strong> (انظر <a href="/ar/indir.html">التنزيل</a>): تنزّل كل الكتل وتتحقق منها بنفسها وتجيب عن الاستعلامات محليًا على <code>127.0.0.1:7718</code>. للتجربة بلا عقدة أضف <code>-rpc https://fikrimdir.com/api/rpc</code> إلى أوامر <code>fkm</code> (تسميات المخرجات بالتركية):</p>
@@ -154,11 +180,36 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 </code></pre>
 <h2 id="التحقق-هل-الفكرة-فعلا-في-السلسلة">التحقق: هل الفكرة فعلًا في السلسلة</h2>
 <p>تُظهر <strong>حزمة الإثبات</strong> أن الفكرة كُتبت دون الوثوق بأي خادم: فيها معاملة الفكرة ومسار Merkle والكتل بينها وختم Bitcoin الزمني. نزّلها وتحقق منها على جهازك:</p>
-<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/&lt;معرّف-الفكرة&gt;/proof
+<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>عند النجاح تبدأ المخرجات بعبارة <code>GEÇERLİ zincir kanıtı</code> («إثبات سلسلة صالح»، والتسميات بالتركية)، ثم تُسرد هوية الفكرة ومعاملتها والكتلة التي دخلت فيها والترويسات المتحقَّق منها من تلك الكتلة حتى كتلة المرساة وختم Bitcoin الزمني.</p>
+<p>المخرجات الحقيقية لهذه الفكرة أدناه (التسميات بالتركية). يقول السطر الأخير إن هذه الحزمة لا تحمل بعدُ ختم Bitcoin الزمني: تُؤخذ المراسي على فترات منتظمة؛ وإن نزّلت الحزمة مجددًا بعد المرساة التالية احتوت ختم Bitcoin أيضًا. أما إثبات السلسلة (كتل مترابطة بإثبات العمل) فيُتحقق منه حتى بدون مرساة.</p>
+<pre><code>GEÇERLİ zincir kanıtı
+  fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
+  kayıt:   YENİ fikir
+  işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
+  blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
+  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 144 blokta bir alınır, daha sonra yeniden indirin)
+</code></pre>
 <p>لا يحتاج الأمر إلى عقدة ولا محفظة ولا إنترنت. وهو يثبت أن هذه البتات كُتبت بهذا المفتاح في الكتلة التي دخلت فيها، وأن السلسلة التي تحتوي هذه الكتلة خُتمت لاحقًا زمنيًا في Bitcoin. ولا يثبت أن الفكرة أصيلة أو تنشئ حقًا قانونيًا؛ فالسلسلة تُظهر فقط <strong>الملكية المسجّلة والوقت</strong>. وفي محفظة المتصفح الخانة نفسها: «نزّل الحزمة وتحقق منها» في صفحة <a href="/ar/wallet.html">المحفظة</a>.</p>
+<h2 id="الملكية-لمن-هذه-الفكرة">الملكية: لمن هذه الفكرة؟</h2>
+<p>يُحفظ <strong>مالك</strong> كل فكرة في سجلها مفتاحًا عامًا. للاستعلام عن مالك الفكرة المثال وسرد الأفكار التي يملكها:</p>
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+b561775533fba3bd05ca0273a5943858a28a0ba60709482b0486b70aa4d28319
+
+curl -s https://fikrimdir.com/api/v1/addresses/fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc | jq '.outputs[] | select(.fikir) | .fikir.id'
+</code></pre>
+<p>يعيد الأمر الأول <strong>المفتاح العام</strong> المكوَّن من 64 حرفًا. والصورة المقروءة للمفتاح نفسه هي <strong>العنوان</strong> (<code>fkm1…</code>): مالك هذه الفكرة هو العنوان <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code>. يقبل <code>/addresses/&lt;عنوان أو مفتاح عام&gt;</code> الاثنين؛ وتعرض الاستجابة الرصيد (TELIF وPATENT) وكل مخرجات ذلك المفتاح، وتكون خانة <code>fikir</code> ممتلئة في المخرجات التي تحمل فكرة. هذا العنوان حساب معدِّن يجد كتلًا في الشبكة: مكافآت التعدين والفكرة في العنوان نفسه. وتعرض خانة <a href="/ar/explorer.html">الاستعلام عن عنوان</a> في المستكشف المعلومات نفسها.</p>
+<p>تتغير الملكية <strong>بتوقيع</strong>: لا يستطيع نقل الفكرة بـ <code>fkm transfer</code> أو فتحها بـ <code>fkm reveal</code> إلا صاحب المفتاح؛ وبعد النقل يشير <code>owner</code> في استجابة <code>/fikirler/&lt;المعرّف&gt;</code> إلى المفتاح الجديد ويزداد عدّاد الفكرة بواحد. ويسرد <code>fkm list</code> أفكار محفظتك. الملكية ليست حقًا قانونيًا بل <strong>ملكية مسجّلة في السلسلة</strong>: لا يغيّر السجل إلا صاحب المفتاح.</p>
+<h3 id="في-أي-محفظة-تقع">في أي محفظة تقع؟</h3>
+<p>للتحقق من أن الفكرة <strong>في محفظتك</strong>، خذ عنوان محفظتك وقارنه بمالك الفكرة. تتكون المحفظة من مفاتيح مشتقة من كلماتك الـ24؛ وتقع الفكرة في المحفظة التي تحمل المفتاح المالك لها.</p>
+<pre><code>fkm addr                                                  # عنوان محفظتك
+fkm list | grep 667ac34b6da59e89          # هل الفكرة في هذه المحفظة؟
+curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+curl -s https://fikrimdir.com/api/v1/addresses/$(fkm addr) | jq -r '.outputs[] | select(.fikir) | .fikir.id'   # كل الأفكار التي يحملها هذا العنوان
+</code></pre>
+<p>يطبع <code>fkm list</code> السطر إن كانت الفكرة في هذه المحفظة، وإلا لا يطبع شيئًا. إذا كان مالك الفكرة هو العنوان <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code> وكان ناتج <code>fkm addr</code> عندك هو العنوان نفسه، فالفكرة في محفظتك. وفي محفظة المتصفح يظهر الشيء نفسه في قسم «الرصيد» بصفحة <a href="/ar/wallet.html">المحفظة</a>: عنوانك في الأعلى ثم جدول بالأفكار التي تملكها (المعرّف والوضع والعدّاد). ولرؤية أفكار عنوان دون فتح محفظة استخدم خانة <a href="/ar/explorer.html">الاستعلام عن عنوان</a> في المستكشف.</p>
 <h2 id="البدء-المحفظة-وأول-telif">البدء: المحفظة وأول telif</h2>
 <ol>
 <li>احصل على <code>fkm</code> من صفحة <a href="/ar/indir.html">التنزيل</a> وتحقق من المجموع الاختباري.</li>
@@ -188,7 +239,7 @@ fkm mint -public -fee 0.2 -note &quot;عنوان الفيلم، الدقيقة �
 </code></pre>
 <p>إذا قسمت الفيلم إلى أجزاء فكل جزء فكرة مستقلة؛ وتُحيل الفكرة الأخيرة إلى الأجزاء بـ <code>-ref</code> (حتى 16): <code>-ref id1,id2,…</code>. الإحالة لا تحمل، بل <strong>تشير</strong>.</p>
 <p><strong>4. منشور على وسائل التواصل</strong> (صورة + نص + اقتباس)</p>
-<pre><code>fkm mint -public -fee 0.01 -note &quot;منشور، 22 ديسمبر 2026&quot; -image post.webp -text &quot;نص المنشور ووسومه.&quot; -ref &lt;معرّف-الفكرة&gt;
+<pre><code>fkm mint -public -fee 0.01 -note &quot;منشور، 22 ديسمبر 2026&quot; -image post.webp -text &quot;نص المنشور ووسومه.&quot; -ref 667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
 </code></pre>
 <p>يُحيل هذا المثال إلى أول فكرة في الشبكة. كتابة المنشور في السلسلة تثبت أنه كان موجودًا في ذلك اليوم وبذلك المفتاح؛ وحذف المنصة لك أو للمنشور لا يغيّر ذلك.</p>
 <p>يمكنك فعل الشيء نفسه من صفحة <a href="/ar/wallet.html">المحفظة</a>: اكتب النص واختر ملف الصورة أو المقطع أو الصوت؛ والتحويل وإزالة EXIF يجريان في المتصفح.</p>

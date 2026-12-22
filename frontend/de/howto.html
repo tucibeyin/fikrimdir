@@ -76,6 +76,23 @@
 </tbody>
 </table>
 <p>Eine Idee wird in einem von zwei Modi geschrieben. Eine <strong>PUBLIC</strong>-Idee ist offen: Wer ihre Kennung kennt, kann sie lesen. Eine <strong>PRIVATE</strong>-Idee wird verschlüsselt geschrieben (Standard): Nur der Schlüsselinhaber liest sie; öffnet er sie mit <code>reveal</code>, sehen sie alle. Eine Idee wird einmal geschrieben und kann weder gelöscht noch geändert werden; zur Korrektur schreibt man eine neue Idee, die auf die alte verweist.</p>
+<h2 id="wofür-ist-das-gut-ein-beispiel-aus-der-praxis">Wofür ist das gut? Ein Beispiel aus der Praxis</h2>
+<p>Eine Produzentin teilt einen einminütigen Kurzfilm in sozialen Medien. Drei Wochen später entfernt die Plattform das Video wegen einer „Urheberrechtsbeschwerde“; jemand anderes lädt dasselbe Video von seinem Konto unter eigenem Namen hoch. Was hat die Produzentin? Die Datei liegt auf ihrem Rechner, aber es gibt keinen neutralen Beleg dafür, dass sie es zuerst und an diesem Datum gemacht hat.</p>
+<p>Hätte sie den Clip vor dem Teilen in die Kette geschrieben, hätte sie:</p>
+<ul>
+<li><strong>Den Clip selbst</strong>, plattformunabhängig und unlöschbar in der Kette.</li>
+<li><strong>Wann er geschrieben wurde</strong>: den Block, in den der Eintrag einging, und die danach hinzugekommenen, in Bitcoin zeitgestempelten Blöcke. Dieser Zeitnachweis beruht auf Mathematik, nicht auf unserem Server.</li>
+<li><strong>Mit wessen Schlüssel er geschrieben wurde</strong>: nur der Schlüsselinhaber kann den Eintrag signieren.</li>
+<li><strong>Ein Beweispaket</strong>: Im Streitfall übergibt man eine einzige Datei; die Gegenseite prüft sie mit <code>fkm verify-proof</code> auf dem eigenen Rechner, ohne uns zu vertrauen.</li>
+</ul>
+<p>Dieselbe Logik gilt in anderen Fällen:</p>
+<ul>
+<li><strong>Ein Lied, Gedicht oder Foto</strong>: vor der Veröffentlichung geschrieben, sodass man später sagen kann „das hatte ich an diesem Datum“.</li>
+<li><strong>Ein Geschäftsgeheimnis oder eine Erfindung</strong>: als PRIVATE geschrieben; der Inhalt ist verschlüsselt und unlesbar, aber Existenz und Zeitpunkt sind bewiesen. Bei Bedarf wird er mit <code>reveal</code> geöffnet.</li>
+<li><strong>Kaufen und Verkaufen</strong>: Eigentum geht per Signatur auf andere über und wird mit <code>swap</code> atomar gegen einen Preis übergeben.</li>
+<li><strong>Sammlungen und Zitate</strong>: Ein Film verweist mit <code>-ref</code> auf viele Clips; so ist sichtbar, welcher Teil wem gehört.</li>
+</ul>
+<p><strong>Wofür es nicht taugt:</strong> Die Kette sagt nicht, dass eine Idee <strong>originell</strong> ist. Wer einen Ausschnitt aus dem Film eines anderen vor diesem in die Kette schreibt, wird nicht dessen Eigentümer; er hat nur gesagt „ich habe diese Bits zuerst in die Kette geschrieben“. Ein Eintrag in der Kette gewährt kein gesetzliches Urheber- oder Patentrecht; er ist ein starker <strong>Beleg</strong>, entscheiden muss weiterhin ein Gericht. Am besten nutzen Sie ihn also, um eigene Werke vor der Veröffentlichung festzuhalten.</p>
 <h2 id="beispiel-text-audio-und-clip-in-einer-idee">Beispiel: Text, Audio und Clip in einer Idee</h2>
 <p>Das Beispiel auf dieser Seite ist <code>walk_away</code>: eine Idee mit <strong>Text</strong> (lateinischer „Lorem ipsum“-Platzhaltertext), <strong>Audio</strong> (ein Stück von 110 Sekunden) und <strong>Bild</strong> (ein Clip von 11,7 Sekunden). Die Quelldateien sind <code>walk_away.mp3</code> und <code>walk_away.mp4</code>. Die Kette akzeptiert nur Ogg/Opus- oder WAV-Audio und WebM-Clips, deshalb wird zuerst konvertiert:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
@@ -86,7 +103,16 @@ ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
 <pre><code>fkm mint -public -fee 0.02 -note &quot;Beispiel: Text + Audio + Clip&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
 </code></pre>
-<p>Der Befehl gibt eine <strong>Ideen-Kennung</strong> aus. In den folgenden Abschnitten steht die Kennung als <code>&lt;ideen-kennung&gt;</code>; setzen Sie die kennung Ihrer eigenen Idee ein.</p>
+<p>Der Befehl gibt eine <strong>Ideen-Kennung</strong> aus. Diese Idee wurde geschrieben und ging in Block 102 ein; ihre Kennung ist <code>667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac</code>. Unten wird sie direkt aus der Kette gelesen und abgespielt:</p>
+<p><audio controls preload="none" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio"></audio></p>
+<video controls preload="none" width="480" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image"></video>
+
+<ul>
+<li>Text: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text">/text</a></li>
+<li>Audio: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio">/audio</a></li>
+<li>Clip: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image">/image</a></li>
+</ul>
+<p>Die Abfragen in den folgenden Abschnitten verwenden diese Idee.</p>
 <h2 id="abfragen-im-browser-in-der-kommandozeile-mit-eigenem-knoten">Abfragen: im Browser, in der Kommandozeile, mit eigenem Knoten</h2>
 <p>Zum Lesen braucht man weder Konto noch Schlüssel. Die öffentliche API liegt unter <code>https://fikrimdir.com/api/v1</code>:</p>
 <table>
@@ -137,15 +163,15 @@ ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </table>
 <p>Beispiele:</p>
 <pre><code>curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/&lt;ideen-kennung&gt;/text
+curl https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text
 </code></pre>
-<p><code>/content</code> liefert den Text als Hex und sagt, ob die Idee Audio, Bild oder Verweise hat. Die Antwort hat diese Form (lange Felder gekürzt; die Werte sind beispielhaft):</p>
-<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
+<p><code>/content</code> liefert den Text als Hex und sagt, ob die Idee Audio, Bild oder Verweise hat. Die Antwort hat diese Form (lange Felder gekürzt):</p>
+<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;1c81c608…&quot;, &quot;note&quot;: &quot;c396726e…&quot;,
+  &quot;content&quot;: &quot;4c6f72656d20697073756d20…&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>Hex in Text umwandeln:</p>
-<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/&lt;ideen-kennung&gt;/content | jq -r .content | xxd -r -p
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/content | jq -r .content | xxd -r -p
 </code></pre>
 <p>Welche Idee in welchem Block liegt, zeigt das Feld <code>fikir_id</code> in den Transaktionsausgaben von <code>/blocks/&lt;Höhe&gt;</code>. Beträge in den Antworten sind in der kleinsten Einheit: 1 TELIF = 100.000.000 Einheiten, eine Belohnung erscheint also als <code>4750000000000</code>, das sind 47.500 TELIF.</p>
 <p>Wenn Sie der API nicht vertrauen wollen, betreiben Sie <strong>einen eigenen Knoten</strong> (siehe <a href="/de/indir.html">Download</a>): Er lädt und prüft alle Blöcke selbst und beantwortet Abfragen lokal unter <code>127.0.0.1:7718</code>. Zum Ausprobieren ohne Knoten hängen Sie <code>-rpc https://fikrimdir.com/api/rpc</code> an die <code>fkm</code>-Befehle an (die Ausgabe ist türkisch beschriftet):</p>
@@ -154,11 +180,36 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 </code></pre>
 <h2 id="prüfen-steht-diese-idee-wirklich-in-der-kette">Prüfen: steht diese Idee wirklich in der Kette</h2>
 <p>Ein <strong>Beweispaket</strong> zeigt ohne Vertrauen in einen Server, dass eine Idee geschrieben wurde: Es enthält die Transaktion der Idee, den Merkle-Pfad, die Blöcke dazwischen und den Bitcoin-Zeitstempel. Laden Sie es herunter und prüfen Sie es auf Ihrem Rechner:</p>
-<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/&lt;ideen-kennung&gt;/proof
+<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>Bei Erfolg beginnt die Ausgabe mit <code>GEÇERLİ zincir kanıtı</code> („GÜLTIGER Kettenbeweis“, türkisch beschriftet); danach folgen Kennung, Transaktion, Block der Idee, die von diesem Block bis zum Ankerblock geprüften Header und der Bitcoin-Zeitstempel.</p>
+<p>Die echte Ausgabe für diese Idee steht unten (türkisch beschriftet). Die letzte Zeile sagt, dass dieses Paket noch keinen Bitcoin-Zeitstempel hat: Anker werden in regelmäßigen Abständen gesetzt; laden Sie das Paket nach dem nächsten Anker erneut herunter, enthält es auch den Bitcoin-Stempel. Der Kettenbeweis (durch Proof-of-Work verbundene Blöcke) wird auch ohne Anker geprüft.</p>
+<pre><code>GEÇERLİ zincir kanıtı
+  fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
+  kayıt:   YENİ fikir
+  işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
+  blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
+  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 144 blokta bir alınır, daha sonra yeniden indirin)
+</code></pre>
 <p>Der Befehl braucht keinen Knoten, keine Wallet und kein Internet. Er beweist: Diese Bits wurden mit diesem Schlüssel in dem Block geschrieben, in den sie einging, und die Kette mit diesem Block wurde später in Bitcoin zeitgestempelt. Er beweist nicht, dass die Idee originell ist oder ein Recht begründet; die Kette zeigt nur <strong>eingetragenes Eigentum und Zeit</strong>. Die Browser-Wallet hat dasselbe Feld: „Paket herunterladen und prüfen“ auf der <a href="/de/wallet.html">Wallet</a>-Seite.</p>
+<h2 id="eigentum-wem-gehört-die-idee">Eigentum: wem gehört die Idee?</h2>
+<p>Der <strong>Eigentümer</strong> jeder Idee steht im Eintrag als öffentlicher Schlüssel. So fragen Sie den Eigentümer der Beispielidee ab und listen, welche Ideen er hält:</p>
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+b561775533fba3bd05ca0273a5943858a28a0ba60709482b0486b70aa4d28319
+
+curl -s https://fikrimdir.com/api/v1/addresses/fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc | jq '.outputs[] | select(.fikir) | .fikir.id'
+</code></pre>
+<p>Der erste Befehl liefert den 64-stelligen <strong>öffentlichen Schlüssel</strong>. Die lesbare Form desselben Schlüssels ist die <strong>Adresse</strong> (<code>fkm1…</code>): Eigentümer dieser Idee ist die Adresse <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code>. <code>/addresses/&lt;Adresse oder öffentlicher Schlüssel&gt;</code> akzeptiert beides; die Antwort zeigt das Guthaben (TELIF und PATENT) und jede Ausgabe dieses Schlüssels, bei Ausgaben mit Idee ist das Feld <code>fikir</code> gefüllt. Diese Adresse ist ein Miner-Konto, das im Netzwerk Blöcke findet: Mining-Belohnungen und Idee liegen an derselben Adresse. Das Feld <a href="/de/explorer.html">Adresse abfragen</a> im Explorer zeigt dieselben Angaben.</p>
+<p>Eigentum wechselt durch eine <strong>Signatur</strong>: Nur der Schlüsselinhaber kann die Idee mit <code>fkm transfer</code> übergeben oder mit <code>fkm reveal</code> öffnen; nach einer Übertragung zeigt <code>owner</code> in der Antwort von <code>/fikirler/&lt;Kennung&gt;</code> auf den neuen Schlüssel, und der Zähler der Idee steigt um eins. <code>fkm list</code> listet die Ideen Ihrer eigenen Wallet. Eigentum ist kein Rechtsanspruch, sondern <strong>in der Kette eingetragenes Eigentum</strong>: Nur der Schlüsselinhaber kann den Eintrag ändern.</p>
+<h3 id="in-welcher-wallet-liegt-sie">In welcher Wallet liegt sie?</h3>
+<p>Ob eine Idee <strong>in Ihrer Wallet</strong> liegt, prüfen Sie so: Nehmen Sie die Adresse Ihrer Wallet und vergleichen Sie sie mit dem Eigentümer der Idee. Eine Wallet besteht aus Schlüsseln, die aus Ihren 24 Wörtern abgeleitet werden; die Idee liegt in der Wallet, die den zugehörigen Schlüssel hält.</p>
+<pre><code>fkm addr                                                  # Adresse Ihrer Wallet
+fkm list | grep 667ac34b6da59e89          # liegt die Idee in dieser Wallet?
+curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+curl -s https://fikrimdir.com/api/v1/addresses/$(fkm addr) | jq -r '.outputs[] | select(.fikir) | .fikir.id'   # alle Ideen, die diese Adresse hält
+</code></pre>
+<p><code>fkm list</code> gibt die Zeile aus, wenn die Idee in dieser Wallet liegt, sonst nichts. Ist der Eigentümer der Idee die Adresse <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code> und ist Ihre <code>fkm addr</code>-Ausgabe dieselbe Adresse, liegt die Idee in Ihrer Wallet. In der Browser-Wallet erscheint dasselbe im Abschnitt „Guthaben“ der <a href="/de/wallet.html">Wallet</a>-Seite: oben Ihre Adresse, darunter eine Tabelle der Ideen, die Sie halten (Kennung, Modus, Zähler). Um nur die Ideen einer Adresse zu sehen, ohne eine Wallet zu öffnen, nutzen Sie das Feld <a href="/de/explorer.html">Adresse abfragen</a> im Explorer.</p>
 <h2 id="loslegen-wallet-und-erstes-telif">Loslegen: Wallet und erstes telif</h2>
 <ol>
 <li>Holen Sie <code>fkm</code> von der <a href="/de/indir.html">Download</a>-Seite und prüfen Sie die Prüfsumme.</li>
@@ -188,7 +239,7 @@ fkm mint -public -fee 0.2 -note &quot;Filmtitel, erste Minute&quot; -image clip.
 </code></pre>
 <p>Teilen Sie einen Film in Abschnitte, ist jeder Abschnitt eine eigene Idee; die letzte Idee verweist mit <code>-ref</code> auf die Abschnitte (bis zu 16): <code>-ref kennung1,kennung2,…</code>. Ein Verweis trägt nicht, er <strong>zeigt</strong>.</p>
 <p><strong>4. Ein Social-Media-Beitrag</strong> (Bild + Text + Zitat)</p>
-<pre><code>fkm mint -public -fee 0.01 -note &quot;Beitrag, 22. Dezember 2026&quot; -image beitrag.webp -text &quot;Text des Beitrags und seine Hashtags.&quot; -ref &lt;ideen-kennung&gt;
+<pre><code>fkm mint -public -fee 0.01 -note &quot;Beitrag, 22. Dezember 2026&quot; -image beitrag.webp -text &quot;Text des Beitrags und seine Hashtags.&quot; -ref 667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
 </code></pre>
 <p>Dieses Beispiel verweist mit <code>-ref</code> auf eine früher geschriebene Idee. Den Beitrag in die Kette zu schreiben beweist, dass er an diesem Tag mit diesem Schlüssel existierte; löscht die Plattform Sie oder den Beitrag, ändert das nichts daran.</p>
 <p>Dasselbe geht auf der <a href="/de/wallet.html">Wallet</a>-Seite: Text schreiben, Bild-, Clip- oder Audiodatei wählen; Konvertierung und EXIF-Entfernung passieren im Browser.</p>

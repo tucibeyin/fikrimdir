@@ -76,6 +76,23 @@
 </tbody>
 </table>
 <p>Her fikir iki kipten birinde yazılır. <strong>PUBLIC</strong> fikir herkese açıktır: kimlik bilen herkes okur. <strong>PRIVATE</strong> fikir şifreli yazılır (varsayılan): yalnızca anahtarın sahibi okur, sahibi <code>reveal</code> ile açarsa herkes görür. Fikir bir kez yazılır ve silinemez, değiştirilemez; düzeltme için yeni bir fikir yazılır ve eskisine başvurulur.</p>
+<h2 id="ne-ise-yarar-gercek-dunyadan-bir-ornek">Ne işe yarar? Gerçek dünyadan bir örnek</h2>
+<p>Bir yapımcı, bir dakikalık kısa filmini sosyal medyada paylaşıyor. Üç hafta sonra platform videoyu "hak ihlali şikâyeti" gerekçesiyle kaldırıyor; başka biri aynı videoyu kendi hesabından, kendi adıyla yüklüyor. Yapımcının elinde ne var? Dosyası bilgisayarında, ama "bunu ilk ben, şu tarihte yaptım" diyebileceği, tarafsız bir kanıtı yok.</p>
+<p>Aynı yapımcı klibi paylaşmadan önce zincire yazmış olsaydı elinde şunlar olurdu:</p>
+<ul>
+<li><strong>Klibin kendisi</strong>, platformdan bağımsız, silinemez biçimde zincirde.</li>
+<li><strong>Ne zaman yazıldığı</strong>: kaydın girdiği blok ve o bloktan sonra eklenen, Bitcoin'e damgalanan bloklar. Bu zaman kaydı bizim sunucumuza değil, matematiğe dayanır.</li>
+<li><strong>Kimin anahtarıyla yazıldığı</strong>: kaydı yalnızca anahtarın sahibi imzalayabilir.</li>
+<li><strong>Kanıt paketi</strong>: itirazda tek bir dosya verilir; karşı taraf <code>fkm verify-proof</code> ile bunu kendi bilgisayarında, bize güvenmeden doğrular.</li>
+</ul>
+<p>Aynı mantık başka durumlarda da işler:</p>
+<ul>
+<li><strong>Bir şarkı, şiir ya da fotoğraf</strong>: yayımlanmadan önce yazılır, sonradan "bu bende şu tarihte vardı" denir.</li>
+<li><strong>Ticari sır ya da buluş</strong>: PRIVATE yazılır; içerik şifrelidir, kimse okuyamaz ama varlığı ve zamanı kanıtlıdır. Gerektiğinde <code>reveal</code> ile açılır.</li>
+<li><strong>Alıp satma</strong>: sahiplik bir imzayla başkasına geçer, <code>swap</code> ile bedeli karşılığında atomik olarak devredilir.</li>
+<li><strong>Derleme ve atıf</strong>: bir film, birçok klibe <code>-ref</code> ile işaret eder; hangi parçanın kime ait olduğu görünür.</li>
+</ul>
+<p><strong>Ne işe yaramaz:</strong> Zincir fikrin <strong>özgün olduğunu</strong> söylemez. Başkasının filminden bir kesiti ondan önce zincire yazan kişi, o kesitin sahibi olmaz; yalnızca "bu bitleri ilk ben zincire yazdım" demiş olur. Zincirdeki kayıt yasal bir telif ya da patent hakkı vermez; <strong>kanıt</strong> olarak güçlüdür, hükmü yine mahkeme verir. Bu yüzden en iyi kullanım, kendi çalışmanızı yayımlamadan önce kayda geçirmektir.</p>
 <h2 id="ornek-yaz-ses-ve-klip-tek-fikirde">Örnek: yazı, ses ve klip tek fikirde</h2>
 <p>Bu sayfadaki örnek <code>walk_away</code>: tek bir fikirde <strong>yazı</strong> (Latince "lorem ipsum" yer tutucu metin), <strong>ses</strong> (110 saniyelik bir parça) ve <strong>görüntü</strong> (11,7 saniyelik bir klip). Kaynak dosyalar <code>walk_away.mp3</code> ve <code>walk_away.mp4</code>. Zincir yalnızca Ogg/Opus ya da WAV ses ve WebM klip kabul ettiği için önce dönüştürülür:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
@@ -86,7 +103,16 @@ ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
 <pre><code>fkm mint -public -fee 0.02 -note &quot;Örnek: yazı + ses + klip&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
 </code></pre>
-<p>Komut bir <strong>fikir kimliği</strong> yazar. Bu sayfanın sonraki bölümlerinde kimlik <code>&lt;fikir-kimliği&gt;</code> olarak geçer; yerine kendi fikrinizin kimliğini koyun.</p>
+<p>Komut bir <strong>fikir kimliği</strong> yazar. Bu fikir yazıldı ve 102. bloğa girdi; kimliği <code>667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac</code>. Aşağıda doğrudan zincirden okunup oynatılıyor:</p>
+<p><audio controls preload="none" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio"></audio></p>
+<video controls preload="none" width="480" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image"></video>
+
+<ul>
+<li>Metin: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text">/text</a></li>
+<li>Ses: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio">/audio</a></li>
+<li>Klip: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image">/image</a></li>
+</ul>
+<p>Sonraki bölümlerdeki sorgular bu fikri kullanır.</p>
 <h2 id="sorgula-taraycdan-komut-satrndan-kendi-dugumunden">Sorgula: tarayıcıdan, komut satırından, kendi düğümünden</h2>
 <p>Okumak için hesap ya da anahtar gerekmez. Genel API <code>https://fikrimdir.com/api/v1</code> altındadır:</p>
 <table>
@@ -137,15 +163,15 @@ ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </table>
 <p>Örnekler:</p>
 <pre><code>curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/&lt;fikir-kimliği&gt;/text
+curl https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text
 </code></pre>
-<p><code>/content</code> metni hex olarak verir ve fikirde ses, görsel, başvuru olup olmadığını söyler. Yanıtın yapısı şöyledir (uzun alanlar kısaltıldı; değerler örnektir):</p>
-<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
+<p><code>/content</code> metni hex olarak verir ve fikirde ses, görsel, başvuru olup olmadığını söyler. Yanıtın yapısı şöyledir (uzun alanlar kısaltıldı):</p>
+<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;1c81c608…&quot;, &quot;note&quot;: &quot;c396726e…&quot;,
+  &quot;content&quot;: &quot;4c6f72656d20697073756d20…&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>Hex'i metne çevirmek için:</p>
-<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/&lt;fikir-kimliği&gt;/content | jq -r .content | xxd -r -p
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/content | jq -r .content | xxd -r -p
 </code></pre>
 <p>Hangi blokta hangi fikir olduğunu bulmak için <code>/blocks/&lt;yükseklik&gt;</code> yanıtındaki işlem çıktılarında <code>fikir_id</code> alanına bakın. Yanıtlarda tutarlar en küçük birimdir: 1 TELIF = 100.000.000 birim; bu yüzden ödül <code>4750000000000</code> birim, yani 47.500 TELIF görünür.</p>
 <p>API'ye güvenmek istemezseniz <strong>kendi düğümünüzü</strong> çalıştırın (bkz. <a href="/indir.html">indir</a>): düğüm bütün blokları kendisi indirir ve doğrular, sorguları yerelde <code>127.0.0.1:7718</code> üzerinden yanıtlar. Düğümsüz denemek için <code>fkm</code> komutlarına <code>-rpc https://fikrimdir.com/api/rpc</code> ekleyin:</p>
@@ -154,11 +180,36 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 </code></pre>
 <h2 id="dogrula-bu-fikir-gercekten-zincirde-mi">Doğrula: bu fikir gerçekten zincirde mi</h2>
 <p><strong>Kanıt paketi</strong>, bir fikrin yazıldığını sunucuya güvenmeden gösterir: içinde fikrin işlemi, Merkle yolu, aradaki bloklar ve Bitcoin damgası vardır. İndirip kendi bilgisayarınızda doğrulayın:</p>
-<pre><code>curl -o kanit.json https://fikrimdir.com/api/v1/fikirler/&lt;fikir-kimliği&gt;/proof
+<pre><code>curl -o kanit.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
 fkm verify-proof kanit.json
 </code></pre>
-<p>Başarılıysa çıktı <code>GEÇERLİ zincir kanıtı</code> ile başlar; ardından fikrin kimliği, işlemi, girdiği blok, o bloktan çıpa bloğuna kadar doğrulanan başlıklar ve Bitcoin damgası listelenir.</p>
+<p>Gerçek çıktı bu fikir için şöyledir (etiketler Türkçedir). Son satır, bu paketin Bitcoin zaman kaydının henüz alınmadığını söyler: çıpa düzenli aralıklarla alınır; sonraki çıpadan sonra paketi yeniden indirirseniz Bitcoin damgası da içinde olur. Zincir kanıtı (PoW ile bağlı bloklar) çıpa olmadan da doğrulanır.</p>
+<pre><code>GEÇERLİ zincir kanıtı
+  fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
+  kayıt:   YENİ fikir
+  işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
+  blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
+  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 144 blokta bir alınır, daha sonra yeniden indirin)
+</code></pre>
 <p>Bu komut düğüme, cüzdana ve internete ihtiyaç duymaz. Ne kanıtlar: bu bitlerin, bu anahtarla, yazıldığı bloğa girdiğini ve o blok zincirinin sonradan Bitcoin'e damgalandığını. Ne kanıtlamaz: fikrin özgün olduğunu ya da yasal bir hak doğurduğunu; zincir yalnız <strong>kayıtlı sahiplik ve zaman</strong> gösterir. Aynı kutu tarayıcı cüzdanında da vardır: <a href="/wallet.html">cüzdan</a> sayfasında "Paketi indir ve doğrula".</p>
+<h2 id="sahiplik-bu-fikir-kimin">Sahiplik: bu fikir kimin?</h2>
+<p>Her fikrin <strong>sahibi</strong>, kayıtta açık anahtar olarak durur. Örnekteki fikrin sahibini sorgulamak ve o sahibin hangi fikirleri taşıdığını listelemek için:</p>
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+b561775533fba3bd05ca0273a5943858a28a0ba60709482b0486b70aa4d28319
+
+curl -s https://fikrimdir.com/api/v1/addresses/fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc | jq '.outputs[] | select(.fikir) | .fikir.id'
+</code></pre>
+<p>İlk komut 64 haneli <strong>açık anahtarı</strong> verir. Aynı anahtarın okunaklı biçimi <strong>adrestir</strong> (<code>fkm1…</code>): bu fikrin sahibi <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code> adresidir. <code>/addresses/&lt;adres ya da açık anahtar&gt;</code> ikisini de kabul eder; yanıtta bakiyeyi (TELIF ve PATENT) ve o anahtara ait her çıktıyı görürsünüz, fikir taşıyan çıktılarda <code>fikir</code> alanı doludur. Bu adres, ağda blok bulan bir madenci hesabıdır: madenci ödülleri ve fikir aynı adreste durur. Gezginde <a href="/explorer.html">adres sorgulama</a> kutusu aynı bilgiyi gösterir.</p>
+<p>Sahiplik bir <strong>imzayla</strong> değişir: yalnızca anahtarın sahibi fikri <code>fkm transfer</code> ile devredebilir ya da <code>fkm reveal</code> ile açabilir; devirden sonra <code>/fikirler/&lt;kimlik&gt;</code> yanıtındaki <code>owner</code> yeni anahtara döner ve fikrin sayacı bir artar. Kendi cüzdanınızdaki fikirleri <code>fkm list</code> listeler. Sahiplik bir hukuki hak değil, <strong>zincirde kayıtlı sahipliktir</strong>: kaydı yalnızca anahtar sahibi değiştirebilir.</p>
+<h3 id="hangi-cuzdanda-duruyor">Hangi cüzdanda duruyor?</h3>
+<p>Bir fikrin <strong>sizin cüzdanınızda</strong> olup olmadığına şöyle bakarsınız: cüzdanınızın adresini alın ve fikrin sahibiyle karşılaştırın. Cüzdan, 24 kelimeden türetilen anahtarlardan oluşur; fikir hangi anahtara aitse o cüzdanda durur.</p>
+<pre><code>fkm addr                                                  # cüzdanınızın adresi
+fkm list | grep 667ac34b6da59e89          # fikir bu cüzdanda mı?
+curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+curl -s https://fikrimdir.com/api/v1/addresses/$(fkm addr) | jq -r '.outputs[] | select(.fikir) | .fikir.id'   # bu adresin tuttuğu tüm fikirler
+</code></pre>
+<p><code>fkm list</code> fikir bu cüzdandaysa satırı yazar, değilse boş döner. Fikrin sahibi <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code> adresiyse ve <code>fkm addr</code> çıktınız da bu adresse, fikir sizin cüzdanınızdadır. Tarayıcı cüzdanında aynısı <a href="/wallet.html">cüzdan</a> sayfasındaki "Bakiye" bölümünde görünür: üstte adresiniz, altta sahip olduğunuz fikirlerin (kimlik, kip, sayaç) tablosu. Cüzdana bakmadan yalnızca bir adresin fikirlerini görmek için gezginde <a href="/explorer.html">adres sorgulama</a> kutusunu kullanın.</p>
 <h2 id="basla-cuzdan-ve-ilk-telif">Başla: cüzdan ve ilk telif</h2>
 <ol>
 <li><a href="/indir.html">indir</a> sayfasından <code>fkm</code> programını alın ve özetini doğrulayın.</li>
@@ -188,7 +239,7 @@ fkm mint -public -fee 0.2 -note &quot;Film adı, ilk dakika&quot; -image klip.we
 </code></pre>
 <p>Bir filmi bölümlere ayırırsanız her bölüm ayrı fikirdir; son fikir bölümlere <code>-ref</code> ile başvurur (en çok 16): <code>-ref kimlik1,kimlik2,…</code>. Başvuru, taşımaz, <strong>işaret eder</strong>.</p>
 <p><strong>4. Bir sosyal medya paylaşımı</strong> (görsel + metin + atıf)</p>
-<pre><code>fkm mint -public -fee 0.01 -note &quot;Paylaşım, 22 Aralık 2026&quot; -image gonderi.webp -text &quot;Gönderinin metni ve etiketleri.&quot; -ref &lt;fikir-kimliği&gt;
+<pre><code>fkm mint -public -fee 0.01 -note &quot;Paylaşım, 22 Aralık 2026&quot; -image gonderi.webp -text &quot;Gönderinin metni ve etiketleri.&quot; -ref 667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
 </code></pre>
 <p>Bu örnek, daha önce yazılmış bir fikre <code>-ref</code> ile başvurur. Gönderiyi zincire yazmak, paylaşımınızın o gün, o anahtarla var olduğunu kanıtlar; platformun sizi silmesi ya da gönderiyi kaldırması bunu değiştirmez.</p>
 <p>Aynı işlemleri <a href="/wallet.html">cüzdan</a> sayfasından da yapabilirsiniz: metni yazın, görsel, klip ya da ses dosyanızı seçin; dönüştürme ve EXIF temizliği tarayıcıda yapılır.</p>

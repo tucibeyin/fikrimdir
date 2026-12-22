@@ -76,6 +76,23 @@
 </tbody>
 </table>
 <p>An idea is written in one of two modes. A <strong>PUBLIC</strong> idea is open: anyone who knows its id can read it. A <strong>PRIVATE</strong> idea is written encrypted (the default): only the key owner can read it, and if the owner runs <code>reveal</code>, everyone can. An idea is written once and can be neither deleted nor changed; to correct it, write a new idea that references the old one.</p>
+<h2 id="what-is-it-good-for-a-real-world-example">What is it good for? A real-world example</h2>
+<p>A producer shares a one-minute short film on social media. Three weeks later the platform removes the video on a "copyright complaint"; someone else uploads the same video from their account under their own name. What does the producer have? The file is on their computer, but no neutral proof that says "I made this first, on this date".</p>
+<p>Had the same producer written the clip to the chain before sharing it, they would have:</p>
+<ul>
+<li><strong>The clip itself</strong>, independent of the platform and impossible to delete, on the chain.</li>
+<li><strong>When it was written</strong>: the block the record entered, and the blocks added after it that are stamped into Bitcoin. This time record rests on mathematics, not on our server.</li>
+<li><strong>Whose key wrote it</strong>: only the key holder can sign the record.</li>
+<li><strong>A proof bundle</strong>: in a dispute you hand over a single file; the other side verifies it on their own computer with <code>fkm verify-proof</code>, without trusting us.</li>
+</ul>
+<p>The same logic works in other cases:</p>
+<ul>
+<li><strong>A song, poem or photograph</strong>: written before it is published, so you can later say "I had this on this date".</li>
+<li><strong>A trade secret or an invention</strong>: written as PRIVATE; the content is encrypted and nobody can read it, but its existence and time are proven. When needed it is opened with <code>reveal</code>.</li>
+<li><strong>Buying and selling</strong>: ownership passes to someone else with a signature, handed over atomically for a price with <code>swap</code>.</li>
+<li><strong>Collections and citations</strong>: a film points to many clips with <code>-ref</code>; it shows which part belongs to whom.</li>
+</ul>
+<p><strong>What it does not do:</strong> the chain does not say that an idea is <strong>original</strong>. Someone who writes a cut from another person's film to the chain before them does not become its owner; they have only said "I wrote these bits to the chain first". A record on the chain grants no legal copyright or patent; it is strong <strong>evidence</strong>, and a court still decides. So the best use is to record your own work before you publish it.</p>
 <h2 id="example-text-audio-and-clip-in-one-idea">Example: text, audio and clip in one idea</h2>
 <p>The example on this page is <code>walk_away</code>: one idea holding <strong>text</strong> (Latin "lorem ipsum" placeholder text), <strong>audio</strong> (a 110-second track) and <strong>image</strong> (an 11.7-second clip). The source files are <code>walk_away.mp3</code> and <code>walk_away.mp4</code>. The chain accepts only Ogg/Opus or WAV audio and WebM clips, so they are converted first:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
@@ -86,7 +103,16 @@ ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
 <pre><code>fkm mint -public -fee 0.02 -note &quot;Example: text + audio + clip&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
 </code></pre>
-<p>The command prints an <strong>idea id</strong>. In the following sections the id appears as <code>&lt;idea-id&gt;</code>; put your own idea's id in its place.</p>
+<p>The command prints an <strong>idea id</strong>. This idea was written and entered block 102; its id is <code>667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac</code>. Below it is read and played straight from the chain:</p>
+<p><audio controls preload="none" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio"></audio></p>
+<video controls preload="none" width="480" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image"></video>
+
+<ul>
+<li>Text: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text">/text</a></li>
+<li>Audio: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio">/audio</a></li>
+<li>Clip: <a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image">/image</a></li>
+</ul>
+<p>The queries in the following sections use this idea.</p>
 <h2 id="query-from-the-browser-the-command-line-your-own-node">Query: from the browser, the command line, your own node</h2>
 <p>Reading needs no account and no key. The public API lives under <code>https://fikrimdir.com/api/v1</code>:</p>
 <table>
@@ -137,15 +163,15 @@ ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </table>
 <p>Examples:</p>
 <pre><code>curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/&lt;idea-id&gt;/text
+curl https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text
 </code></pre>
-<p><code>/content</code> returns the text as hex and says whether the idea has audio, an image or references. The response has this shape (long fields shortened; the values are illustrative):</p>
-<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
+<p><code>/content</code> returns the text as hex and says whether the idea has audio, an image or references. The response has this shape (long fields shortened):</p>
+<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;1c81c608…&quot;, &quot;note&quot;: &quot;c396726e…&quot;,
+  &quot;content&quot;: &quot;4c6f72656d20697073756d20…&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>To turn the hex into text:</p>
-<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/&lt;idea-id&gt;/content | jq -r .content | xxd -r -p
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/content | jq -r .content | xxd -r -p
 </code></pre>
 <p>To find which idea is in which block, look at the <code>fikir_id</code> field in the transaction outputs of <code>/blocks/&lt;height&gt;</code>. Amounts in responses are in the smallest unit: 1 TELIF = 100,000,000 units, so a reward shows as <code>4750000000000</code>, i.e. 47,500 TELIF.</p>
 <p>If you do not want to trust the API, run <strong>your own node</strong> (see <a href="/en/indir.html">download</a>): it downloads and verifies every block itself and answers queries locally on <code>127.0.0.1:7718</code>. To try without a node, add <code>-rpc https://fikrimdir.com/api/rpc</code> to <code>fkm</code> commands (the output labels are in Turkish):</p>
@@ -154,11 +180,36 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 </code></pre>
 <h2 id="verify-is-this-idea-really-on-the-chain">Verify: is this idea really on the chain</h2>
 <p>A <strong>proof bundle</strong> shows that an idea was written without trusting any server: it holds the idea's transaction, the Merkle path, the blocks in between and the Bitcoin timestamp. Download it and verify it on your own computer:</p>
-<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/&lt;idea-id&gt;/proof
+<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>If it succeeds, the output starts with <code>GEÇERLİ zincir kanıtı</code> ("VALID chain proof", labels are in Turkish), then lists the idea's id, its transaction, the block it entered, the headers verified from that block up to the anchor block, and the Bitcoin timestamp.</p>
+<p>The real output for this idea is below (labels are in Turkish). The last line says this bundle does not yet have a Bitcoin timestamp: anchors are taken at regular intervals; if you download the bundle again after the next anchor, it will contain the Bitcoin stamp too. The chain proof (blocks linked by proof of work) verifies even without an anchor.</p>
+<pre><code>GEÇERLİ zincir kanıtı
+  fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
+  kayıt:   YENİ fikir
+  işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
+  blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
+  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 144 blokta bir alınır, daha sonra yeniden indirin)
+</code></pre>
 <p>The command needs no node, no wallet and no internet. What it proves: these bits were written with this key in the block it entered, and the chain containing that block was later timestamped into Bitcoin. What it does not prove: that the idea is original or creates any legal right; the chain shows only <strong>recorded ownership and time</strong>. The browser wallet has the same box: "Download and verify the bundle" on the <a href="/en/wallet.html">wallet</a> page.</p>
+<h2 id="ownership-whose-idea-is-it">Ownership: whose idea is it?</h2>
+<p>Every idea's <strong>owner</strong> is stored in its record as a public key. To query the owner of the example idea and list what ideas that owner holds:</p>
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+b561775533fba3bd05ca0273a5943858a28a0ba60709482b0486b70aa4d28319
+
+curl -s https://fikrimdir.com/api/v1/addresses/fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc | jq '.outputs[] | select(.fikir) | .fikir.id'
+</code></pre>
+<p>The first command returns the 64-character <strong>public key</strong>. The readable form of the same key is the <strong>address</strong> (<code>fkm1…</code>): this idea's owner is the address <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code>. <code>/addresses/&lt;address or public key&gt;</code> accepts both; the response shows the balance (TELIF and PATENT) and every output of that key, and outputs that carry an idea have the <code>fikir</code> field filled. This address is a miner account that finds blocks on the network: the miner rewards and the idea sit at the same address. The <a href="/en/explorer.html">address lookup</a> box in the explorer shows the same information.</p>
+<p>Ownership changes with a <strong>signature</strong>: only the key holder can hand the idea over with <code>fkm transfer</code> or open it with <code>fkm reveal</code>; after a transfer, <code>owner</code> in the <code>/fikirler/&lt;id&gt;</code> response turns to the new key and the idea's counter goes up by one. <code>fkm list</code> lists the ideas in your own wallet. Ownership is not a legal right but <strong>ownership recorded on the chain</strong>: only the key holder can change the record.</p>
+<h3 id="which-wallet-holds-it">Which wallet holds it?</h3>
+<p>To check whether an idea is <strong>in your wallet</strong>, take your wallet's address and compare it with the idea's owner. A wallet is made of keys derived from your 24 words; the idea sits in whichever wallet holds the key that owns it.</p>
+<pre><code>fkm addr                                                  # your wallet's address
+fkm list | grep 667ac34b6da59e89          # is the idea in this wallet?
+curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+curl -s https://fikrimdir.com/api/v1/addresses/$(fkm addr) | jq -r '.outputs[] | select(.fikir) | .fikir.id'   # every idea this address holds
+</code></pre>
+<p><code>fkm list</code> prints the line if the idea is in this wallet and returns nothing otherwise. If the idea's owner is the address <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code> and your <code>fkm addr</code> output is that same address, the idea is in your wallet. In the browser wallet the same appears in the "Balance" section of the <a href="/en/wallet.html">wallet</a> page: your address on top, then a table of the ideas you hold (id, mode, counter). To see only an address's ideas without opening a wallet, use the <a href="/en/explorer.html">address lookup</a> box in the explorer.</p>
 <h2 id="start-wallet-and-your-first-telif">Start: wallet and your first telif</h2>
 <ol>
 <li>Get <code>fkm</code> from the <a href="/en/indir.html">download</a> page and verify its checksum.</li>
@@ -188,7 +239,7 @@ fkm mint -public -fee 0.2 -note &quot;Film title, first minute&quot; -image clip
 </code></pre>
 <p>If you split a film into parts, each part is its own idea; the last idea references the parts with <code>-ref</code> (up to 16): <code>-ref id1,id2,…</code>. A reference does not carry, it <strong>points</strong>.</p>
 <p><strong>4. A social media post</strong> (image + text + citation)</p>
-<pre><code>fkm mint -public -fee 0.01 -note &quot;Post, 22 December 2026&quot; -image post.webp -text &quot;The post text and its hashtags.&quot; -ref &lt;idea-id&gt;
+<pre><code>fkm mint -public -fee 0.01 -note &quot;Post, 22 December 2026&quot; -image post.webp -text &quot;The post text and its hashtags.&quot; -ref 667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
 </code></pre>
 <p>This example references an idea written earlier with <code>-ref</code>. Writing the post to the chain proves that your post existed that day, with that key; a platform deleting you or removing the post does not change that.</p>
 <p>You can do the same from the <a href="/en/wallet.html">wallet</a> page: write the text and pick your image, clip or audio file; conversion and EXIF stripping happen in the browser.</p>

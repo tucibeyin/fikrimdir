@@ -85,10 +85,17 @@ $("fikir-form").addEventListener("submit", async (e) => {
     if (i.mode === "public") {
       const r = await fetch("/api/v1/fikirler/" + id + "/text");
       if (r.ok) out.append(el("pre", await r.text(), "txt"));
-      const links = el("div"); links.style.marginTop = "8px";
-      if (c.has_audio) { const a = el("a", msg("exp.audio")); a.href = "/api/v1/fikirler/" + id + "/audio"; a.target = "_blank"; a.rel = "noopener"; links.append(a, document.createTextNode("  ")); }
-      if (c.has_image) { const a = el("a", msg("exp.image")); a.href = "/api/v1/fikirler/" + id + "/image"; a.target = "_blank"; a.rel = "noopener"; links.append(a); }
-      out.append(links);
+      const base = "/api/v1/fikirler/" + id;
+      if (c.has_image) {
+        const ir = await fetch(base + "/image");
+        if (ir.ok) {
+          const blob = await ir.blob(), url = URL.createObjectURL(blob);
+          const m = el(blob.type.startsWith("video/") ? "video" : "img", undefined, "media");
+          if (m.tagName === "VIDEO") { m.controls = true; m.preload = "metadata"; } else { m.alt = ""; }
+          m.src = url; out.append(m);
+        }
+      }
+      if (c.has_audio) { const au = el("audio", undefined, "media"); au.controls = true; au.preload = "none"; au.src = base + "/audio"; out.append(au); }
     } else {
       out.append(el("div", c.revealed ? msg("exp.priv_rev") : msg("exp.priv"), "mut"));
     }
