@@ -225,7 +225,11 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int, burn uint
 			return nil, fmt.Errorf("işlem %d KiB: %d KiB üstü işlemde ücretsiz (hashcash) yazılamaz, -fee ile en az %s TELIF ücret verin",
 				sz/1024, chain.HashcashMaxSize/1024, FormatTelif(chain.MinFee(sz)))
 		}
-		tx.MineExtra(w.freeExtra())
+		extra := 0
+		if burn == 0 { // buluş kaydı (patent yakar) ek hashcash'ten muaf: taban iş yeter
+			extra = w.freeExtra()
+		}
+		tx.MineExtra(extra)
 	}
 	for i, c := range ins {
 		tx.SignInput(i, w.privs[c.Key], w.Magic)
