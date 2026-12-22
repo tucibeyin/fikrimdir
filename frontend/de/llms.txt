@@ -14,7 +14,7 @@ Wichtige Fakten:
 
 ## Dokumente
 - [Alle Dokumente in einer Datei (llms-full.txt)](https://fikrimdir.com/de/llms-full.txt): die Rohtexte der verfügbaren Dokumente hintereinander
-- [Whitepaper (HTML)](https://fikrimdir.com/whitepaper.html): die vollständige Beschreibung des Protokolls
+- [Whitepaper (HTML)](https://fikrimdir.com/de/whitepaper.html): die vollständige Beschreibung des Protokolls
 - [telif-Coin-Whitepaper](https://fikrimdir.com/de/whitepaper-telif.html): das mathematische Modell von telif (Ausgabe, Tail-Belohnung, Inflation, ASERT, Sicherheit; Formeln und Diagramme)
 - [patent-Coin-Whitepaper](https://fikrimdir.com/de/whitepaper-patent.html): das mathematische Modell von patent (Erhaltung je Asset, Gebühr und Verbrennung, Laufzeitmarke, Priorität)
 - [Quellcode (GitHub, MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go), backend/, frontend/, docs/

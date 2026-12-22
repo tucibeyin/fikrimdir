@@ -14,7 +14,7 @@
 
 ## الوثائق
 - [جميع الوثائق في ملف واحد (llms-full.txt)](https://fikrimdir.com/ar/llms-full.txt): النصوص الخام للوثائق المتاحة تباعاً
-- [الورقة البيضاء (HTML)](https://fikrimdir.com/whitepaper.html): الوصف الكامل للبروتوكول
+- [الورقة البيضاء (HTML)](https://fikrimdir.com/en/whitepaper.html): الوصف الكامل للبروتوكول
 - [الورقة البيضاء لعملة telif](https://fikrimdir.com/ar/whitepaper-telif.html): النموذج الرياضي لـ telif (الإصدار، المكافأة الذيلية، التضخم، ASERT، الأمان؛ صيغ ورسوم بيانية)
 - [الورقة البيضاء لعملة patent](https://fikrimdir.com/ar/whitepaper-patent.html): النموذج الرياضي لـ patent (الحفظ لكل أصل، الرسم والحرق، علامة المدة، الأولوية)
 - [الشيفرة المصدرية (GitHub، MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go) وbackend/ وfrontend/ وdocs/

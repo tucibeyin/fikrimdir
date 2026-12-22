@@ -47,9 +47,11 @@ html{overflow-y:scroll;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sc-nav .sc-lang a[aria-current]{background:#0f2a43;color:#fff}
 .sc-langs{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px;margin-top:8px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
 .sc-footer .sc-langs a{color:#94a3b8}.sc-footer .sc-langs a:hover{color:#22d3ee}
-.sc-langbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 16px;background:#0f2a43;color:#e2e8f0;font:14px/1.5 Inter,system-ui,sans-serif}
-.sc-langbar a{color:#22d3ee;font-weight:600;text-decoration:underline}
-.sc-langbar button{background:none;border:0;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+div.sc-langbar{position:relative;z-index:60;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:0;padding:8px 16px;background:#0f2a43;color:#e2e8f0;font:400 14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;box-sizing:border-box}
+div.sc-langbar span{color:#e2e8f0;font:inherit}
+div.sc-langbar a,div.sc-langbar a:hover{color:#22d3ee;font:600 14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:underline}
+div.sc-langbar button,div.sc-langbar button:hover{appearance:none;background:none;border:0;border-radius:0;box-shadow:none;color:#94a3b8;font:400 20px/1 Inter,system-ui,sans-serif;cursor:pointer;margin:0;padding:0 4px;width:auto}
+div.sc-langbar button:hover{color:#fff}
 
 /* Arapça: sağdan sola. Yazı tipi sistem yazı tipidir (Inter Arapça içermez). */
 html[lang=ar] body,html[lang=ar] .font-serif,html[lang=ar] .sc-header,html[lang=ar] .sc-footer,html[lang=ar] .sc-langbar,html[lang=ar] input,html[lang=ar] textarea,html[lang=ar] button,html[lang=ar] select{font-family:"Segoe UI","Geeza Pro","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif}

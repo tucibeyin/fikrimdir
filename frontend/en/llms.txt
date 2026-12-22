@@ -14,7 +14,7 @@ Key facts:
 
 ## Documents
 - [All documents in one file (llms-full.txt)](https://fikrimdir.com/en/llms-full.txt): the raw texts of the available documents, one after another
-- [Whitepaper (HTML)](https://fikrimdir.com/whitepaper.html): the full description of the protocol. Raw text: [whitepaper.md](https://fikrimdir.com/whitepaper.html.md)
+- [Whitepaper (HTML)](https://fikrimdir.com/en/whitepaper.html): the full description of the protocol. Raw text: [whitepaper.md](https://fikrimdir.com/en/whitepaper.html.md)
 - [telif coin whitepaper](https://fikrimdir.com/en/whitepaper-telif.html): the mathematical model of telif (issuance, tail reward, inflation, ASERT, security; formulas and charts)
 - [patent coin whitepaper](https://fikrimdir.com/en/whitepaper-patent.html): the mathematical model of patent (per-asset conservation, fee and burn, term marker, priority)
 - [Source code (GitHub, MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go), backend/, frontend/, docs/
