@@ -1,7 +1,7 @@
 /** Site CSS'i (frontend/assets/site.css) için Tailwind yapılandırması; `npm run css` ile derlenir. */
 module.exports = {
   darkMode: 'class',
-  content: ['../../frontend/index.html'],
+  content: ['../../docs/pages/index.tmpl.html'],
   theme: {
     extend: {
       fontFamily: { sans: ['Inter', 'sans-serif'], serif: ['Source Serif 4', 'serif'] },

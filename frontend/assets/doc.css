@@ -6,7 +6,7 @@ body{margin:0;font:17px/1.7 "Source Serif 4",Georgia,serif;color:#1e293b;backgro
 .doc a{color:#0d9488}.doc code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:.9em}
 .doc pre{background:#0f2a43;color:#e2e8f0;padding:14px;border-radius:8px;overflow:auto}.doc pre code{background:none}
 .doc table{border-collapse:collapse;width:100%;font:14px/1.5 system-ui,sans-serif;display:block;overflow-x:auto}
-.doc th,.doc td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left;vertical-align:top}.doc th{background:#f8fafc}
+.doc th,.doc td{border:1px solid #e2e8f0;padding:6px 10px;text-align:start;vertical-align:top}.doc th{background:#f8fafc}
 .doc hr{border:0;border-top:1px solid #e2e8f0;margin:2em 0}
 @media(prefers-color-scheme:dark){body{background:#0a1f33;color:#cbd5e1}.doc h1,.doc h2,.doc h3{color:#e2e8f0}.doc code{background:#173553}.doc th{background:#173553}.doc th,.doc td{border-color:#1e4268}.doc hr{border-color:#1e4268}}
 
@@ -29,3 +29,10 @@ figure.chart figcaption{font:13px/1.5 system-ui,sans-serif;color:#64748b;margin-
 .sc-tools a,.sc-tools button{color:#0d9488;background:none;border:1px solid #99f6e4;border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer;text-decoration:none}
 .sc-tools a:hover,.sc-tools button:hover{background:#f0fdfa}
 @media(prefers-color-scheme:dark){.sc-tools a,.sc-tools button{border-color:#1e4268}.sc-tools a:hover,.sc-tools button:hover{background:#0f2a43}}
+
+.doc .doc-notice{margin:0 0 1.2em;padding:8px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#475569;font-size:13.5px}
+.doc .doc-notice a{color:#0d9488}
+html[dir=rtl] .doc .thm{border-left:0;border-right:4px solid #0d9488;border-radius:10px 0 0 10px}
+html[dir=rtl] .doc pre,html[dir=rtl] .doc code,html[dir=rtl] .doc .math,html[dir=rtl] .doc figure.chart svg{direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] .doc pre{text-align:left}
+@media(prefers-color-scheme:dark){.doc .doc-notice{background:#0f2a43;border-color:#1e4268;color:#cbd5e1}html[dir=rtl] .doc .thm{border-right-color:#2dd4bf}}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr" class="scroll-smooth">
+<html lang="tr" dir="ltr" class="scroll-smooth">
 
 <head>
     <meta charset="UTF-8">
@@ -10,28 +10,35 @@
     <meta name="author" content="Fuli">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <link rel="canonical" href="https://fikrimdir.com/">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/">
     <link rel="alternate" type="text/markdown" href="https://fikrimdir.com/index.md" title="Bu sayfa (Markdown)">
     <link rel="alternate" type="text/plain" href="https://fikrimdir.com/llms.txt" title="LLM özeti">
     <meta name="theme-color" content="#0f2a43">
 
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com/", "inLanguage": "tr", "description": "Fikirlerin (metin, görüntü, ses ve kısa video) herkese açık veya şifreli olarak zincire yazıldığı, izinsiz proof-of-work defteri. Coin: telif.", "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com/", "logo": "https://fikrimdir.com/favicon.svg", "email": "iletisim@fikrimdir.com", "founder": {"@type": "Person", "name": "Fuli"}, "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "iletisim@fikrimdir.com", "availableLanguage": ["tr"]}}}</script>
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Fikrimi herkes görebilir mi?", "acceptedAnswer": {"@type": "Answer", "text": "Varsayılan PRIVATE'tır: zincirde yalnızca şifreli hâli durur, çözmek için sahibinin anahtarı gerekir. PUBLIC seçilirse herkes okur. PRIVATE bir fikir REVEAL ile istendiği an açılabilir, geri kapatılamaz."}}, {"@type": "Question", "name": "Zincire yazmak ücretli mi?", "acceptedAnswer": {"@type": "Answer", "text": "Küçük bir fikri (metin ve küçük bir görsel, 64 KiB'a kadar) yazmak için telif gerekmez; küçük bir proof-of-work çözülür. Ses ve video gibi büyük ortamlar bayta göre telif ücreti ister."}}, {"@type": "Question", "name": "Cüzdanı nereden alırım?", "acceptedAnswer": {"@type": "Answer", "text": "Tarayıcıda fikrimdir.com/wallet.html cüzdan sayfasından (anahtarlar tarayıcıdan çıkmaz) ya da bilgisayarında komut satırı cüzdanından (fkm new, fikrimdir.com/indir.html)."}}, {"@type": "Question", "name": "fikrimdir.com kapanırsa ne olur?", "acceptedAnswer": {"@type": "Answer", "text": "Zincir, düğümleri çalıştıran herkesin makinesinde kopyalanır. Site yalnızca ağın bir penceresidir."}}, {"@type": "Question", "name": "Madencilik yapabilir miyim?", "acceptedAnswer": {"@type": "Answer", "text": "Ağ izinsizdir. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter."}}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com/", "inLanguage": "tr", "description": "Fikirlerin (metin, görüntü, ses ve kısa video) herkese açık veya şifreli olarak zincire yazıldığı, izinsiz proof-of-work defteri. Coin: telif.", "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com/", "logo": "https://fikrimdir.com/favicon.svg", "email": "iletisim@fikrimdir.com", "founder": {"@type": "Person", "name": "Fuli"}, "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "iletisim@fikrimdir.com", "availableLanguage": ["tr", "en", "de", "ru", "ar"]}}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Fikrimi herkes görebilir mi?", "acceptedAnswer": {"@type": "Answer", "text": "Varsayılan PRIVATE'tır: zincirde yalnızca şifreli hâli durur, çözmek için sende olan anahtar gerekir. PUBLIC seçersen herkes okur. PRIVATE bir fikri istediğin an REVEAL ile açabilirsin, geri kapatamazsın."}}, {"@type": "Question", "name": "Zincire yazmak ücretli mi?", "acceptedAnswer": {"@type": "Answer", "text": "Küçük bir fikri (metin ve küçük bir görsel, 64 KiB'a kadar) yazmak için telif gerekmez; küçük bir proof-of-work çözülür. Ses ve video gibi büyük ortamlar bayta göre telif ücreti ister (örneğin 12 MB ≈ 0,12 TELIF), çünkü her düğüm bunu sonsuza dek saklar."}}, {"@type": "Question", "name": "Cüzdanı nereden alırım?", "acceptedAnswer": {"@type": "Answer", "text": "Tarayıcıda cüzdan sayfasından (anahtarlar tarayıcından çıkmaz) ya da bilgisayarında komut satırı cüzdanından (fkm new). Zinciri ve adresleri gezginden izleyebilirsin."}}, {"@type": "Question", "name": "fikrimdir.com kapanırsa ne olur?", "acceptedAnswer": {"@type": "Answer", "text": "Hiçbir şey kaybolmaz: zincir, düğümleri çalıştıran herkesin makinesinde kopyalanır. Site yalnızca ağın bir penceresidir."}}, {"@type": "Question", "name": "Madencilik yapabilir miyim?", "acceptedAnswer": {"@type": "Answer", "text": "Evet, ağ izinsizdir: kimsenin iznine gerek yok. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter. Yazılımı indirme sayfasından alırsınız. Cüzdan açıp madenciyi başlatmak birkaç komuttur."}}]}</script>
 
-    <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
-    <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="fikrimdir">
     <meta property="og:title" content="fikrimdir — Fikirler için zincir">
     <meta property="og:description" content="Fikrini zincire yaz, anahtarında tut, istersen devret. İzinsiz, proof-of-work tabanlı bir fikir defteri.">
     <meta property="og:url" content="https://fikrimdir.com/">
     <meta property="og:locale" content="tr_TR">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:locale:alternate" content="ar_AR">
     <meta property="og:image" content="https://fikrimdir.com/og.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
 
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="fikrimdir — Fikirler için zincir">
     <meta name="twitter:description" content="Fikirler için izinsiz, PoW tabanlı zincir.">
@@ -39,11 +46,11 @@
 
     <!-- Tailwind: derlenmiş CSS (docs/tools: npm run css) -->
     <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/chrome.css?v=859fc0f513">
-    <link rel="stylesheet" href="assets/site.css?v=5577f01441">
+<link rel="stylesheet" href="/assets/chrome.css?v=9c8d7b3ca7">
+    <link rel="stylesheet" href="/assets/site.css?v=5577f01441">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <!-- Google Fonts: Inter + Source Serif 4 -->
+    <!-- Google Fonts: Source Serif 4 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -53,7 +60,7 @@
 <body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
 
 <!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
-<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/indir.html">İndir</a><a href="/wallet.html">Cüzdan</a><a class="sc-cta" href="/explorer.html">Zinciri Keşfet</a></nav></div></header><!--/sc:header-->
+<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/indir.html">İndir</a><a href="/wallet.html">Cüzdan</a><span class="sc-lang" role="group" aria-label="Dil"><a href="/" hreflang="tr" lang="tr" title="Türkçe" aria-current="true">TR</a><a href="/en/" hreflang="en" lang="en" title="English">EN</a><a href="/de/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/" hreflang="ar" lang="ar" title="العربية">AR</a></span><a class="sc-cta" href="/explorer.html">Zinciri Keşfet</a></nav></div></header><!--/sc:header-->
 
     <main>
     <!-- ================= HERO ================= -->
@@ -76,15 +83,13 @@
                 </h1>
 
                 <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed font-serif">
-                    Bir A4 sayfalık metin, bir dakikalık ses ve bir dakikalık video, tek bir işlemle zincire yazılır. Açık ya da şifreli.
-                    Anahtar sende kalır, fikir istersen el değiştirir. Hiçbir kurumun iznine ihtiyaç yok.
+                    Bir A4 sayfalık metin, bir dakikalık ses ve bir dakikalık video, tek bir işlemle zincire yazılır. Açık ya da şifreli. Anahtar sende kalır, fikir istersen el değiştirir. Hiçbir kurumun iznine ihtiyaç yok.
                 </p>
 
                 <div class="mt-8 flex flex-col sm:flex-row gap-4">
-                    <a href="explorer.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
+                    <a href="/explorer.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
                         <i class="fa-solid fa-cubes"></i> Zinciri Keşfet
                     </a>
-                    
                 </div>
 
                 <!-- Canlı zincir sayaçları (assets/js/main.js, /api/v1/chain/status) -->
@@ -109,7 +114,7 @@
                 <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
                     <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
                     <h3 class="mt-5 text-xl font-semibold text-navy-800">1. Cüzdanını oluştur</h3>
-                    <p class="mt-3 text-slate-600">24 kelimelik kurtarma ifadesi anahtarını üretir. Hesap ya da e-posta yok; kimliğin anahtarındır. Tarayıcı cüzdanı anahtarı yalnızca bu tarayıcıda tutar; <a class="text-brand-600 underline" href="wallet.html">cüzdanı aç</a>.</p>
+                    <p class="mt-3 text-slate-600">24 kelimelik kurtarma ifadesi anahtarını üretir. Hesap ya da e-posta yok; kimliğin anahtarındır. Tarayıcı cüzdanı anahtarı yalnızca bu tarayıcıda tutar; <a class="text-brand-600 underline" href="/wallet.html">cüzdanı aç</a>.</p>
                 </div>
                 <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
                     <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-lines"></i></div>
@@ -142,7 +147,7 @@
         </div>
     </section>
 
-    <!-- ================= FİKİR AĞI, TELİF COİNİ ================= -->
+    <!-- ================= AĞ VE COİN ================= -->
     <section class="py-16 bg-slate-50">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">fikir ağı, telif coini</h2>
@@ -176,7 +181,7 @@
                 <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>Kurtarma ifadeni kaybedersen fikirlerine ve telif'ine kimse erişemez, biz de kurtaramayız.</span></li>
                 <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>Ağ yenidir ve madencisi azdır. Değerli işlemler için birkaç blok onay beklemeni öneririz.</span></li>
                 <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>Sistem <strong>kayıtlı sahiplik ve zaman kaydı</strong> üretir; yasal patent, telif veya mülkiyet devri yerine geçmez.</span></li>
-                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Tek resmi adres fikrimdir.com'dur. Biz hiçbir zaman 24 kelimelik kurtarma ifadeni ya da parolanı istemeyiz; isteyen biri dolandırıcıdır. Yazılımı yalnızca <a class="text-brand-600 underline" href="indir.html">indirme sayfasından</a> al ve imzasını doğrula.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Tek resmi adres fikrimdir.com'dur. Biz hiçbir zaman 24 kelimelik kurtarma ifadeni ya da parolanı istemeyiz; isteyen biri dolandırıcıdır. Yazılımı yalnızca <a class="text-brand-600 underline" href="/indir.html">indirme sayfasından</a> al ve imzasını doğrula.</span></li>
             </ul>
         </div>
     </section>
@@ -189,7 +194,7 @@
             <ul class="mt-6 space-y-3 text-slate-700">
                 <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Argon2id her denemede 16 MiB bellek ister; ekran kartı ya da özel donanım avantaj sağlamaz.</span></li>
                 <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Küçük bir fikir (metin ve küçük görsel) telif gerektirmez. Ses ve klip için küçük bir ücret gerekir.</span></li>
-                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Madenci ve düğüm yazılımı (<code>fkmd</code>) ile cüzdan (<code>fkm</code>) <a class="text-brand-600 underline" href="indir.html">indirme sayfasında</a>; Linux, macOS ve Windows için. İlk telif yalnızca madencilikle kazanılır, dağıtım yoktur.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Madenci ve düğüm yazılımı (<code>fkmd</code>) ile cüzdan (<code>fkm</code>) <a class="text-brand-600 underline" href="/indir.html">indirme sayfasında</a>; Linux, macOS ve Windows için. İlk telif yalnızca madencilikle kazanılır, dağıtım yoktur.</span></li>
             </ul>
         </div>
     </section>
@@ -199,10 +204,10 @@
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Belgeler</h2>
             <div class="mt-8 grid sm:grid-cols-2 gap-6">
-                <a href="whitepaper.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Protokol whitepaper</h3><p class="mt-1 text-sm text-slate-600">Protokol, iş kanıtı, gizlilik, devir, Bitcoin çıpası ve sınırlar. Tüm kurallar burada.</p></a>
-                <a href="whitepaper-telif.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">telif coin whitepaper</h3><p class="mt-1 text-sm text-slate-600">Emisyon, kuyruk ödülü, enflasyon, ASERT, güvenlik: formüller ve grafiklerle.</p></a>
-                <a href="whitepaper-patent.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">patent coin whitepaper</h3><p class="mt-1 text-sm text-slate-600">Varlık başına korunum, başvuru harcı ve yakım, süre işareti, öncelik: formüller ve grafiklerle.</p></a>
-                <a href="kurucu-fikir.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-lightbulb text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Kurucu fikir</h3><p class="mt-1 text-sm text-slate-600">fikrimdir'in neden kurulduğu, ilk fikirle birlikte.</p></a>
+                <a href="/whitepaper.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Protokol whitepaper</h3><p class="mt-1 text-sm text-slate-600">Protokol, iş kanıtı, gizlilik, devir, Bitcoin çıpası ve sınırlar. Tüm kurallar burada.</p></a>
+                <a href="/whitepaper-telif.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">telif coin whitepaper</h3><p class="mt-1 text-sm text-slate-600">Emisyon, kuyruk ödülü, enflasyon, ASERT, güvenlik: formüller ve grafiklerle.</p></a>
+                <a href="/whitepaper-patent.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">patent coin whitepaper</h3><p class="mt-1 text-sm text-slate-600">Varlık başına korunum, başvuru harcı ve yakım, süre işareti, öncelik: formüller ve grafiklerle.</p></a>
+                <a href="/kurucu-fikir.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-lightbulb text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Kurucu fikir</h3><p class="mt-1 text-sm text-slate-600">fikrimdir'in neden kurulduğu, ilk fikirle birlikte.</p></a>
             </div>
         </div>
     </section>
@@ -214,9 +219,9 @@
             <div class="mt-10 space-y-4">
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Fikrimi herkes görebilir mi?</summary><p class="mt-3 text-slate-600">Varsayılan PRIVATE'tır: zincirde yalnızca şifreli hâli durur, çözmek için sende olan anahtar gerekir. PUBLIC seçersen herkes okur. PRIVATE bir fikri istediğin an REVEAL ile açabilirsin, geri kapatamazsın.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Zincire yazmak ücretli mi?</summary><p class="mt-3 text-slate-600">Küçük bir fikri (metin ve küçük bir görsel, 64 KiB'a kadar) yazmak için telif gerekmez; küçük bir proof-of-work çözülür. Ses ve video gibi büyük ortamlar bayta göre telif ücreti ister (örneğin 12 MB ≈ 0,12 TELIF), çünkü her düğüm bunu sonsuza dek saklar.</p></details>
-                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Cüzdanı nereden alırım?</summary><p class="mt-3 text-slate-600">Tarayıcıda <a class="text-brand-600 underline" href="wallet.html">cüzdan sayfasından</a> (anahtarlar tarayıcından çıkmaz) ya da bilgisayarında <a class="text-brand-600 underline" href="indir.html">komut satırı cüzdanından</a> (<code>fkm new</code>). Zinciri ve adresleri <a class="text-brand-600 underline" href="explorer.html">gezginden</a> izleyebilirsin.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Cüzdanı nereden alırım?</summary><p class="mt-3 text-slate-600">Tarayıcıda <a class="text-brand-600 underline" href="/wallet.html">cüzdan sayfasından</a> (anahtarlar tarayıcından çıkmaz) ya da bilgisayarında <a class="text-brand-600 underline" href="/indir.html">komut satırı cüzdanından</a> (<code>fkm new</code>). Zinciri ve adresleri <a class="text-brand-600 underline" href="/explorer.html">gezginden</a> izleyebilirsin.</p></details>
                 <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">fikrimdir.com kapanırsa ne olur?</summary><p class="mt-3 text-slate-600">Hiçbir şey kaybolmaz: zincir, düğümleri çalıştıran herkesin makinesinde kopyalanır. Site yalnızca ağın bir penceresidir.</p></details>
-                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Madencilik yapabilir miyim?</summary><p class="mt-3 text-slate-600">Evet, ağ izinsizdir: kimsenin iznine gerek yok. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter. Yazılımı <a href="indir.html">indirme sayfasından</a> alırsınız. Cüzdan açıp madenciyi başlatmak birkaç komuttur.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Madencilik yapabilir miyim?</summary><p class="mt-3 text-slate-600">Evet, ağ izinsizdir: kimsenin iznine gerek yok. Bellek-zor Argon2id kullanıldığı için sıradan bir işlemci yeter. Yazılımı <a class="text-brand-600 underline" href="/indir.html">indirme sayfasından</a> alırsınız. Cüzdan açıp madenciyi başlatmak birkaç komuttur.</p></details>
             </div>
         </div>
     </section>
@@ -226,7 +231,7 @@
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Fikirler kalıcıdır</h2>
             <p class="mt-4 text-brand-50 text-lg">Zincir canlı. İlk bloklar yazıldı, kurucu fikir zincirde.</p>
-            <a href="explorer.html" class="inline-flex items-center gap-2 mt-8 bg-white text-brand-700 font-semibold px-8 py-4 rounded-xl shadow-xl transition-all hover:scale-105">
+            <a href="/explorer.html" class="inline-flex items-center gap-2 mt-8 bg-white text-brand-700 font-semibold px-8 py-4 rounded-xl shadow-xl transition-all hover:scale-105">
                 <i class="fa-solid fa-cubes"></i> Zinciri Keşfet
             </a>
         </div>
@@ -236,9 +241,12 @@
 
 <!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
 <nav class="sc-nav" aria-label="Alt gezinme"><a href="/explorer.html">Gezgin</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/indir.html">İndir</a><a href="/wallet.html">Cüzdan</a><a href="/index.md" rel="alternate" type="text/markdown">Markdown</a><a href="/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">Kaynak</a><a href="mailto:iletisim@fikrimdir.com">İletişim</a></nav>
+<nav class="sc-langs" aria-label="Dil seçimi"><a href="/" hreflang="tr" lang="tr">Türkçe</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a></nav>
 <p class="sc-note">&copy; 2026 fikrimdir &middot; Kayıtlı sahiplik ve zaman kaydı; yasal telif ya da patent tescili değildir, yatırım tavsiyesi değildir.</p></div></footer><!--/sc:footer-->
 
-    <script src="assets/js/main.js?v=e9bf1a07ba"></script>
+    <script type="application/json" id="i18n">{"locale": "tr-TR", "copied": "Kopyalandı", "copyfail": "Kopyalanamadı", "exp.reqfail": "istek başarısız ({0})", "exp.waiting": "bekleniyor", "exp.enough": "yeterli (küçük tutar)", "exp.high": "yüksek güvence", "exp.anchored": "Bitcoin çıpalı", "exp.confs": "{0} onay", "exp.c.height": "yükseklik", "exp.c.ideas": "fikir", "exp.c.mempool": "bekleyen işlem", "exp.c.peers": "eş", "exp.c.reward": "sonraki blok ödülü", "exp.c.balance": "bakiye", "exp.c.pbalance": "patent bakiyesi", "exp.th.output": "Çıktı", "exp.th.value": "Değer", "exp.th.idea": "Fikir", "exp.th.counter": "Sayaç", "exp.badid": "fikir kimliği 64 haneli hex olmalı", "exp.counter": "zincir sayacı", "exp.mode": "mod", "exp.revealed": "(açıklandı)", "exp.kind": "tür", "exp.kind.inv": "buluş", "exp.kind.work": "eser", "exp.kind.term": "tür (süre işareti: blok {0})", "exp.cblock": "içerik bloğu", "exp.assurance": "güvence", "exp.owner": "güncel sahip (açık anahtar)", "exp.meta": "ses: {0} · görsel: {1} · başvuru: {2}", "exp.yes": "var", "exp.no": "yok", "exp.audio": "sesi dinle", "exp.image": "görseli aç", "exp.priv_rev": "Bu PRIVATE fikir açıklandı; metni cüzdanla okunur (fkm show).", "exp.priv": "PRIVATE fikir: içerik yalnızca sahibinin anahtarıyla okunur.", "wal.running": "çalışıyor…", "wal.img_big": "görsel/klip 12 MiB'den büyük", "wal.audio_big": "ses 1 MiB'den büyük (şifreli hali dahil biraz daha küçük olmalı)", "wal.opened": "(açıldı)", "wal.passshort": "parola en az 8 karakter", "wal.created": "cüzdan oluşturuldu: kelimeleri ŞİMDİ kâğıda yazın", "wal.confirm_forget": "Bu tarayıcıdaki şifreli cüzdan silinsin mi? Kurtarma ifadeniz yoksa fikirlerinize erişemezsiniz.", "wal.minted": "gönderildi · fikir kimliği: {0} · işlem: {1}", "wal.sent": "gönderildi: {0}", "wal.refs": "başvurular: {0}", "wal.note": "[not]", "wal.revealed": "açıldı", "wal.confirm_reveal": "Açıkla işlemi geri alınamaz: fikir herkese okunur olur. Devam?", "wal.bid_ready": "teklif hazır: satıcıya gönderin", "wal.tx_ready": "işlem hazır: alıcıya geri verin", "wal.badid": "önce geçerli bir fikir kimliği girin", "wal.nopack": "paket alınamadı", "wal.pack_ok": "paket indirildi ve bu sayfada doğrulandı", "wal.verified": "doğrulandı", "wal.reward": "ödül"}</script>
+    <script src="/assets/js/main.js?v=9f15b971fe"></script>
+    <script src="/assets/js/lang.js?v=0868190361"></script>
 </body>
 
 </html>

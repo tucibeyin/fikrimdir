@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fikrimdir — browser wallet</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="robots" content="noindex">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/wallet.html">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/wallet.html">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/wallet.html">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/wallet.html">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/wallet.html">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/wallet.html">
+<link rel="stylesheet" href="/assets/wallet/wallet.css?v=f72f554708">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=9c8d7b3ca7">
+</head>
+<body>
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/en/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Main navigation"><a href="/en/">Home</a><a href="/whitepaper.html">Protocol</a><a href="/en/whitepaper-telif.html">telif</a><a href="/en/whitepaper-patent.html">patent</a><a href="/en/kurucu-fikir.html">Founding idea</a><a href="/en/indir.html">Download</a><a href="/en/wallet.html">Wallet</a><span class="sc-lang" role="group" aria-label="Language"><a href="/wallet.html" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/wallet.html" hreflang="en" lang="en" title="English" aria-current="true">EN</a><a href="/de/wallet.html" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/wallet.html" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/wallet.html" hreflang="ar" lang="ar" title="العربية">AR</a></span><a class="sc-cta" href="/en/explorer.html">Explore the chain</a></nav></div></header><!--/sc:header-->
+<main>
+  <h1>telif wallet</h1>
+  <div class="mut warn notice"><strong>Beware of scams:</strong> the address of this page must be <strong>fikrimdir.com/en/wallet.html</strong>. No site, person or support team can ask you for your 24-word recovery phrase; type it only into this page, to restore your own wallet.</div>
+  <div class="mut">Keys never leave this browser: signing and encryption run in WebAssembly on this page, and the server only relays the signed transaction.
+    · <a href="/en/">home</a> · <a href="/en/explorer.html">explorer</a></div>
+
+  <section id="start">
+    <div id="new-box" class="hide">
+      <h2>New wallet or restore</h2>
+      <label class="mut">Password for this browser (at least 8 characters)</label>
+      <input id="pass-new" type="password" autocomplete="new-password">
+      <button id="btn-new">Create a new wallet</button>
+      <div class="mut">When you create a new wallet you are shown a 24-word recovery phrase; write it on paper and share it with no one, because if you lose it nobody can recover it. You can restore an existing wallet below with its 24 words.</div>
+      <div class="mut mt12">Restore an existing wallet (24 words):</div>
+      <textarea id="mn-in" spellcheck="false" autocomplete="off" dir="ltr"></textarea>
+      <button id="btn-restore" class="alt">Restore</button>
+      <div id="mn-box" class="hide warn mnbox">
+        <b>Your recovery phrase — write it on paper, share it with no one:</b>
+        <div id="mn-show" class="mono my8"></div>
+        <div class="mut">These 24 words are the only backup of the wallet; if they are lost, access to the ideas cannot be restored.</div>
+        <button id="btn-continue">I have written it down, continue</button>
+      </div>
+    </div>
+    <div id="unlock-box" class="hide">
+      <h2>Unlock the wallet</h2>
+      <input id="pass-unlock" type="password" autocomplete="current-password" placeholder="password">
+      <button id="btn-unlock">Unlock</button>
+      <button id="btn-forget" class="alt">Delete from this browser</button>
+    </div>
+    <div id="start-msg"></div>
+  </section>
+
+  <div id="main" class="hide">
+    <section>
+      <h2>Balance</h2>
+      <div id="balance" class="fs22">…</div>
+      <div class="mut">Address: <span class="mono" id="addr"></span></div>
+      <div class="mut mt6">Security note: the network is new and small. For important transfers and payments wait for at least 6 confirmations, and for large amounts 100+; you can see the confirmation count in the <a href="/en/explorer.html">explorer</a>.</div>
+      <details><summary class="mut">Other addresses</summary><pre class="mono" id="addr-list"></pre></details>
+      <table><thead><tr><th>Value</th><th>Mode</th><th>Idea ID</th><th title="Chain counter: number of transfers and reveals">Counter</th><th></th></tr></thead><tbody id="coins"></tbody></table>
+      <button id="btn-refresh" class="alt">Refresh</button><button id="btn-lock" class="alt">Lock</button>
+      <div id="main-msg"></div>
+    </section>
+
+    <section>
+      <h2>Write a new idea</h2>
+      <label class="mut">Public note (optional, ≤512 bytes, visible to everyone)</label>
+      <input id="m-note" maxlength="512">
+      <label class="mut">Idea text (≤10 KiB)</label>
+      <textarea id="m-text"></textarea>
+      <label class="mut">Image or clip (optional, ≤12 MiB): WebP/JPEG/PNG/GIF or ≈1 min of WebM (AV1+Opus, 1080p ≈ 1.5 Mbps ≈ 11 MB)</label>
+      <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/webm">
+      <label class="mut">Audio (optional, ≤1 MiB; Ogg/Opus recommended, WAV also works — ≈64 kbps gives ~2 min, 128 kbps gives ~1 min)</label>
+      <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
+      <label class="mut">Referenced ideas (optional; for films, series, compilations or citations: IDs separated by spaces/commas, at most 16, order is kept)</label>
+      <input id="m-refs" class="mono" spellcheck="false" dir="ltr">
+      <label><input id="m-private" type="checkbox" checked> Private (encrypted; only you can open it)</label><br>
+      <label><input id="m-bulus" type="checkbox"> Invention (a 1 PATENT filing fee is burned; 20-year term marker). If you are considering a real patent application, do not write it publicly: public disclosure can destroy novelty. The term marker is not a legal protection term.</label><br>
+      <label class="mut">Fee (TELIF). If empty, a small transaction (≤64 KiB: text + small image) is written free of charge with hashcash; for larger media (clip, long audio) a fee is REQUIRED: ≥ 1 unit/byte (12 MB ≈ 0.12 TELIF)</label>
+      <input id="m-fee" placeholder="0.0001" dir="ltr">
+      <button id="btn-mint">Write as a new idea</button>
+      <div id="mint-msg"></div>
+    </section>
+
+    <section>
+      <h2>Idea operations</h2>
+      <label class="mut">Idea ID (click a row in the list)</label>
+      <input id="i-id" class="mono" spellcheck="false" dir="ltr">
+      <button id="btn-show">Show (decrypt)</button>
+      <button id="btn-reveal" class="alt">Open to everyone</button>
+      <input id="i-to" placeholder="recipient address for the transfer (fkm1…)" dir="ltr">
+      <input id="i-fee" placeholder="fee (optional)" dir="ltr">
+      <button id="btn-transfer" class="alt">Transfer</button>
+      <div id="fikir-msg"></div>
+      <div id="show-refs" class="mono mut"></div>
+      <pre id="show-out" class="mono prewrap"></pre>
+      <img id="show-img" class="preview hide" alt="">
+      <video id="show-video" class="preview hide" controls preload="none" playsinline></video>
+      <audio id="show-audio" class="hide" controls preload="none"></audio>
+    </section>
+
+    <section>
+      <h2>Proof bundle</h2>
+      <div class="mut">For the selected idea (the ID above), downloads a proof of the record that can be verified without trusting a node; it contains the Merkle path, the PoW chain and the Bitcoin (OpenTimestamps) anchor. You can hand the bundle to someone else, who can paste it into the same box to verify it (<span class="mono">fkm verify-proof</span> gives the same result).</div>
+      <input id="pr-height" placeholder="block height of the record (if empty, the record's current state; for the first write, that block)" dir="ltr">
+      <button id="btn-proof">Download and verify the bundle</button>
+      <textarea id="pr-json" placeholder="bundle JSON (you can paste it and verify)" dir="ltr"></textarea>
+      <button id="btn-verify" class="alt">Verify the pasted bundle</button>
+      <pre id="pr-out" class="mono prewrap"></pre>
+      <div id="pr-msg"></div>
+    </section>
+
+    <section>
+      <h2>Send telif / patent</h2>
+      <select id="p-asset"><option value="telif">TELIF</option><option value="patent">PATENT</option></select>
+      <input id="p-to" placeholder="recipient address (fkm1…)" dir="ltr">
+      <input id="p-amount" placeholder="amount" dir="ltr">
+      <input id="p-fee" placeholder="fee (optional)" dir="ltr">
+      <button id="btn-pay">Send</button>
+      <div id="pay-msg"></div>
+    </section>
+
+    <section>
+      <h2>Idea swap (atomic)</h2>
+      <div class="mut">Buyer: creates an offer with idea ID + price → seller signs the transaction with "Accept" → buyer finishes with offer + transaction using "Finish".</div>
+      <input id="s-id" class="mono" placeholder="idea ID" dir="ltr">
+      <input id="s-price" placeholder="price (TELIF)" dir="ltr">
+      <button id="btn-bid">1) Create offer (buyer)</button>
+      <textarea id="s-in" placeholder="incoming offer or transaction" dir="ltr"></textarea>
+      <textarea id="s-bid" placeholder="your own offer, for finishing" dir="ltr"></textarea>
+      <button id="btn-accept" class="alt">2) Accept (seller)</button>
+      <button id="btn-finish" class="alt">3) Finish and send (buyer)</button>
+      <textarea id="s-out" placeholder="output" dir="ltr"></textarea>
+      <div id="swap-msg"></div>
+    </section>
+  </div>
+
+  <div class="mut">WASM SHA-256: <span class="mono" id="wasm-hash"></span><br>
+    Source: <span class="mono">chain/cmd/fkmwasm</span> · build: <span class="mono">scripts/build_wasm.sh</span></div>
+</main>
+<script type="application/json" id="i18n">{"locale": "en-US", "copied": "Copied", "copyfail": "Could not copy", "exp.reqfail": "request failed ({0})", "exp.waiting": "pending", "exp.enough": "sufficient (small amounts)", "exp.high": "high assurance", "exp.anchored": "Bitcoin-anchored", "exp.confs": "{0} confirmations", "exp.c.height": "height", "exp.c.ideas": "ideas", "exp.c.mempool": "pending transactions", "exp.c.peers": "peers", "exp.c.reward": "next block reward", "exp.c.balance": "balance", "exp.c.pbalance": "patent balance", "exp.th.output": "Output", "exp.th.value": "Value", "exp.th.idea": "Idea", "exp.th.counter": "Counter", "exp.badid": "the idea ID must be 64 hex digits", "exp.counter": "chain counter", "exp.mode": "mode", "exp.revealed": "(revealed)", "exp.kind": "type", "exp.kind.inv": "invention", "exp.kind.work": "work", "exp.kind.term": "type (term marker: block {0})", "exp.cblock": "content block", "exp.assurance": "assurance", "exp.owner": "current owner (public key)", "exp.meta": "audio: {0} · image: {1} · references: {2}", "exp.yes": "yes", "exp.no": "no", "exp.audio": "listen to the audio", "exp.image": "open the image", "exp.priv_rev": "This PRIVATE idea has been revealed; its text can be read with the wallet (fkm show).", "exp.priv": "PRIVATE idea: the content can be read only with its owner's key.", "wal.running": "working…", "wal.img_big": "the image/clip is larger than 12 MiB", "wal.audio_big": "the audio is larger than 1 MiB (it must be a little smaller, including its encrypted form)", "wal.opened": "(revealed)", "wal.passshort": "the password must be at least 8 characters", "wal.created": "wallet created: write the words on paper NOW", "wal.confirm_forget": "Delete the encrypted wallet in this browser? Without your recovery phrase you cannot access your ideas.", "wal.minted": "sent · idea ID: {0} · transaction: {1}", "wal.sent": "sent: {0}", "wal.refs": "references: {0}", "wal.note": "[note]", "wal.revealed": "revealed", "wal.confirm_reveal": "Revealing cannot be undone: the idea becomes readable by everyone. Continue?", "wal.bid_ready": "offer ready: send it to the seller", "wal.tx_ready": "transaction ready: give it back to the buyer", "wal.badid": "first enter a valid idea ID", "wal.nopack": "could not fetch the bundle", "wal.pack_ok": "bundle downloaded and verified on this page", "wal.verified": "verified", "wal.reward": "reward"}</script>
+<script src="/assets/wallet/wallet.js?v=886d6f54bc"></script>
+<script src="/assets/js/lang.js?v=0868190361"></script>
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/en/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Footer navigation"><a href="/en/explorer.html">Explorer</a><a href="/whitepaper.html">Protocol</a><a href="/en/whitepaper-telif.html">telif</a><a href="/en/whitepaper-patent.html">patent</a><a href="/en/kurucu-fikir.html">Founding idea</a><a href="/en/indir.html">Download</a><a href="/en/wallet.html">Wallet</a><a href="/en/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">Source</a><a href="mailto:iletisim@fikrimdir.com">Contact</a></nav>
+<nav class="sc-langs" aria-label="Language selection"><a href="/wallet.html" hreflang="tr" lang="tr">Türkçe</a><a href="/en/wallet.html" hreflang="en" lang="en">English</a><a href="/de/wallet.html" hreflang="de" lang="de">Deutsch</a><a href="/ru/wallet.html" hreflang="ru" lang="ru">Русский</a><a href="/ar/wallet.html" hreflang="ar" lang="ar">العربية</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; A record of ownership and time; not a legal copyright or patent registration, and not investment advice.</p></div></footer><!--/sc:footer-->
+</body>
+</html>

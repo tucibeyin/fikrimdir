@@ -1,23 +1,29 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" dir="ltr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>fikrimdir — tarayıcı cüzdanı</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="assets/wallet/wallet.css?v=d8137578e2">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/wallet.html">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/wallet.html">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/wallet.html">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/wallet.html">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/wallet.html">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/wallet.html">
+<link rel="stylesheet" href="/assets/wallet/wallet.css?v=f72f554708">
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/chrome.css?v=859fc0f513">
+<link rel="stylesheet" href="/assets/chrome.css?v=9c8d7b3ca7">
 </head>
 <body>
 <!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
-<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/indir.html">İndir</a><a href="/wallet.html">Cüzdan</a><a class="sc-cta" href="/explorer.html">Zinciri Keşfet</a></nav></div></header><!--/sc:header-->
+<nav class="sc-nav" aria-label="Ana gezinme"><a href="/">Ana sayfa</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/indir.html">İndir</a><a href="/wallet.html">Cüzdan</a><span class="sc-lang" role="group" aria-label="Dil"><a href="/wallet.html" hreflang="tr" lang="tr" title="Türkçe" aria-current="true">TR</a><a href="/en/wallet.html" hreflang="en" lang="en" title="English">EN</a><a href="/de/wallet.html" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/wallet.html" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/wallet.html" hreflang="ar" lang="ar" title="العربية">AR</a></span><a class="sc-cta" href="/explorer.html">Zinciri Keşfet</a></nav></div></header><!--/sc:header-->
 <main>
   <h1>telif cüzdanı</h1>
   <div class="mut warn notice"><strong>Dolandırıcılığa dikkat:</strong> bu sayfanın adresi <strong>fikrimdir.com/wallet.html</strong> olmalıdır. 24 kelimelik kurtarma ifadenizi hiçbir site, kişi ya da destek ekibi sizden isteyemez; yalnızca bu sayfaya, kendi cüzdanınızı geri yüklemek için yazın.</div>
   <div class="mut">Anahtarlar bu tarayıcıdan çıkmaz: imza ve şifreleme sayfada çalışan WebAssembly'dedir, sunucu yalnız imzalı işlemi iletir.
-    · <a href="/">ana sayfa</a> · <a href="explorer.html">gezgin</a></div>
+    · <a href="/">ana sayfa</a> · <a href="/explorer.html">gezgin</a></div>
 
   <section id="start">
     <div id="new-box" class="hide">
@@ -27,7 +33,7 @@
       <button id="btn-new">Yeni cüzdan oluştur</button>
       <div class="mut">Yeni cüzdan oluşturunca size 24 kelimelik bir kurtarma ifadesi gösterilir; kâğıda yazın ve kimseyle paylaşmayın, kaybederseniz kimse kurtaramaz. Var olan bir cüzdanı aşağıdan 24 kelimeyle geri yükleyebilirsiniz.</div>
       <div class="mut mt12">Var olan cüzdanı geri yükle (24 kelime):</div>
-      <textarea id="mn-in" spellcheck="false" autocomplete="off"></textarea>
+      <textarea id="mn-in" spellcheck="false" autocomplete="off" dir="ltr"></textarea>
       <button id="btn-restore" class="alt">Geri yükle</button>
       <div id="mn-box" class="hide warn mnbox">
         <b>Kurtarma ifadeniz — kâğıda yazın, kimseyle paylaşmayın:</b>
@@ -68,11 +74,11 @@
       <label class="mut">Ses (isteğe bağlı, ≤1 MiB; Ogg/Opus önerilir, WAV de olur — ≈64 kbps ile ~2 dk, 128 kbps ile ~1 dk)</label>
       <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
       <label class="mut">Başvurulan fikirler (isteğe bağlı; film, dizi, derleme ya da atıf için: kimlikleri boşluk/virgülle, en çok 16, sıra korunur)</label>
-      <input id="m-refs" class="mono" spellcheck="false">
+      <input id="m-refs" class="mono" spellcheck="false" dir="ltr">
       <label><input id="m-private" type="checkbox" checked> Özel (şifreli; yalnız siz açabilirsiniz)</label><br>
       <label><input id="m-bulus" type="checkbox"> Buluş (1 PATENT başvuru harcı yakılır; 20 yıllık süre işareti). Gerçek bir patent başvurusu düşünüyorsanız herkese açık yazmayın: kamuya açıklama yeniliği bozabilir. Süre işareti yasal koruma süresi değildir.</label><br>
       <label class="mut">Ücret (TELIF). Boşsa küçük işlem (≤64 KiB: metin + küçük görsel) hashcash ile ücretsiz yazılır; daha büyük ortam (klip, uzun ses) için ücret ZORUNLUdur: ≥ 1 tane/bayt (12 MB ≈ 0,12 TELIF)</label>
-      <input id="m-fee" placeholder="0.0001">
+      <input id="m-fee" placeholder="0.0001" dir="ltr">
       <button id="btn-mint">Yeni fikir olarak yaz</button>
       <div id="mint-msg"></div>
     </section>
@@ -80,11 +86,11 @@
     <section>
       <h2>Fikir işlemleri</h2>
       <label class="mut">Fikir kimliği (listeden satıra tıklayın)</label>
-      <input id="i-id" class="mono" spellcheck="false">
+      <input id="i-id" class="mono" spellcheck="false" dir="ltr">
       <button id="btn-show">Göster (çöz)</button>
       <button id="btn-reveal" class="alt">Herkese aç</button>
-      <input id="i-to" placeholder="devir için alıcı adresi (fkm1…)">
-      <input id="i-fee" placeholder="ücret (isteğe bağlı)">
+      <input id="i-to" placeholder="devir için alıcı adresi (fkm1…)" dir="ltr">
+      <input id="i-fee" placeholder="ücret (isteğe bağlı)" dir="ltr">
       <button id="btn-transfer" class="alt">Devret</button>
       <div id="fikir-msg"></div>
       <div id="show-refs" class="mono mut"></div>
@@ -96,11 +102,10 @@
 
     <section>
       <h2>Kanıt paketi</h2>
-      <div class="mut">Seçili fikir (yukarıdaki kimlik) için, düğüme güvenmeden doğrulanabilen kayıt kanıtı indirir; Merkle yolu, PoW zinciri ve Bitcoin (OpenTimestamps) çıpasını içerir.
-        Paketi başkasına verebilir, aynı kutuya yapıştırıp doğrulatabilirsiniz (<span class="mono">fkm verify-proof</span> ile de aynı sonuç).</div>
-      <input id="pr-height" placeholder="kaydın blok yüksekliği (boşsa kaydın güncel durumu; ilk yazım için o blok)">
+      <div class="mut">Seçili fikir (yukarıdaki kimlik) için, düğüme güvenmeden doğrulanabilen kayıt kanıtı indirir; Merkle yolu, PoW zinciri ve Bitcoin (OpenTimestamps) çıpasını içerir. Paketi başkasına verebilir, aynı kutuya yapıştırıp doğrulatabilirsiniz (<span class="mono">fkm verify-proof</span> ile de aynı sonuç).</div>
+      <input id="pr-height" placeholder="kaydın blok yüksekliği (boşsa kaydın güncel durumu; ilk yazım için o blok)" dir="ltr">
       <button id="btn-proof">Paketi indir ve doğrula</button>
-      <textarea id="pr-json" placeholder="paket JSON'u (yapıştırıp doğrulatabilirsiniz)"></textarea>
+      <textarea id="pr-json" placeholder="paket JSON'u (yapıştırıp doğrulatabilirsiniz)" dir="ltr"></textarea>
       <button id="btn-verify" class="alt">Yapıştırılanı doğrula</button>
       <pre id="pr-out" class="mono prewrap"></pre>
       <div id="pr-msg"></div>
@@ -109,9 +114,9 @@
     <section>
       <h2>telif / patent gönder</h2>
       <select id="p-asset"><option value="telif">TELIF</option><option value="patent">PATENT</option></select>
-      <input id="p-to" placeholder="alıcı adresi (fkm1…)">
-      <input id="p-amount" placeholder="miktar">
-      <input id="p-fee" placeholder="ücret (isteğe bağlı)">
+      <input id="p-to" placeholder="alıcı adresi (fkm1…)" dir="ltr">
+      <input id="p-amount" placeholder="miktar" dir="ltr">
+      <input id="p-fee" placeholder="ücret (isteğe bağlı)" dir="ltr">
       <button id="btn-pay">Gönder</button>
       <div id="pay-msg"></div>
     </section>
@@ -119,14 +124,14 @@
     <section>
       <h2>Fikir takası (atomik)</h2>
       <div class="mut">Alıcı: fikir kimliği + fiyatla teklif üretir → satıcı "Kabul et" ile işlemi imzalar → alıcı teklif + işlemle "Tamamla".</div>
-      <input id="s-id" class="mono" placeholder="fikir kimliği">
-      <input id="s-price" placeholder="fiyat (TELIF)">
+      <input id="s-id" class="mono" placeholder="fikir kimliği" dir="ltr">
+      <input id="s-price" placeholder="fiyat (TELIF)" dir="ltr">
       <button id="btn-bid">1) Teklif üret (alıcı)</button>
-      <textarea id="s-in" placeholder="gelen teklif veya işlem"></textarea>
-      <textarea id="s-bid" placeholder="tamamlama için kendi teklifiniz"></textarea>
+      <textarea id="s-in" placeholder="gelen teklif veya işlem" dir="ltr"></textarea>
+      <textarea id="s-bid" placeholder="tamamlama için kendi teklifiniz" dir="ltr"></textarea>
       <button id="btn-accept" class="alt">2) Kabul et (satıcı)</button>
       <button id="btn-finish" class="alt">3) Tamamla ve gönder (alıcı)</button>
-      <textarea id="s-out" placeholder="çıktı"></textarea>
+      <textarea id="s-out" placeholder="çıktı" dir="ltr"></textarea>
       <div id="swap-msg"></div>
     </section>
   </div>
@@ -134,9 +139,12 @@
   <div class="mut">WASM SHA-256: <span class="mono" id="wasm-hash"></span><br>
     Kaynak: <span class="mono">chain/cmd/fkmwasm</span> · derleme: <span class="mono">scripts/build_wasm.sh</span></div>
 </main>
-<script src="assets/wallet/wallet.js?v=136a7e9178"></script>
+<script type="application/json" id="i18n">{"locale": "tr-TR", "copied": "Kopyalandı", "copyfail": "Kopyalanamadı", "exp.reqfail": "istek başarısız ({0})", "exp.waiting": "bekleniyor", "exp.enough": "yeterli (küçük tutar)", "exp.high": "yüksek güvence", "exp.anchored": "Bitcoin çıpalı", "exp.confs": "{0} onay", "exp.c.height": "yükseklik", "exp.c.ideas": "fikir", "exp.c.mempool": "bekleyen işlem", "exp.c.peers": "eş", "exp.c.reward": "sonraki blok ödülü", "exp.c.balance": "bakiye", "exp.c.pbalance": "patent bakiyesi", "exp.th.output": "Çıktı", "exp.th.value": "Değer", "exp.th.idea": "Fikir", "exp.th.counter": "Sayaç", "exp.badid": "fikir kimliği 64 haneli hex olmalı", "exp.counter": "zincir sayacı", "exp.mode": "mod", "exp.revealed": "(açıklandı)", "exp.kind": "tür", "exp.kind.inv": "buluş", "exp.kind.work": "eser", "exp.kind.term": "tür (süre işareti: blok {0})", "exp.cblock": "içerik bloğu", "exp.assurance": "güvence", "exp.owner": "güncel sahip (açık anahtar)", "exp.meta": "ses: {0} · görsel: {1} · başvuru: {2}", "exp.yes": "var", "exp.no": "yok", "exp.audio": "sesi dinle", "exp.image": "görseli aç", "exp.priv_rev": "Bu PRIVATE fikir açıklandı; metni cüzdanla okunur (fkm show).", "exp.priv": "PRIVATE fikir: içerik yalnızca sahibinin anahtarıyla okunur.", "wal.running": "çalışıyor…", "wal.img_big": "görsel/klip 12 MiB'den büyük", "wal.audio_big": "ses 1 MiB'den büyük (şifreli hali dahil biraz daha küçük olmalı)", "wal.opened": "(açıldı)", "wal.passshort": "parola en az 8 karakter", "wal.created": "cüzdan oluşturuldu: kelimeleri ŞİMDİ kâğıda yazın", "wal.confirm_forget": "Bu tarayıcıdaki şifreli cüzdan silinsin mi? Kurtarma ifadeniz yoksa fikirlerinize erişemezsiniz.", "wal.minted": "gönderildi · fikir kimliği: {0} · işlem: {1}", "wal.sent": "gönderildi: {0}", "wal.refs": "başvurular: {0}", "wal.note": "[not]", "wal.revealed": "açıldı", "wal.confirm_reveal": "Açıkla işlemi geri alınamaz: fikir herkese okunur olur. Devam?", "wal.bid_ready": "teklif hazır: satıcıya gönderin", "wal.tx_ready": "işlem hazır: alıcıya geri verin", "wal.badid": "önce geçerli bir fikir kimliği girin", "wal.nopack": "paket alınamadı", "wal.pack_ok": "paket indirildi ve bu sayfada doğrulandı", "wal.verified": "doğrulandı", "wal.reward": "ödül"}</script>
+<script src="/assets/wallet/wallet.js?v=886d6f54bc"></script>
+<script src="/assets/js/lang.js?v=0868190361"></script>
 <!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
 <nav class="sc-nav" aria-label="Alt gezinme"><a href="/explorer.html">Gezgin</a><a href="/whitepaper.html">Protokol</a><a href="/whitepaper-telif.html">telif</a><a href="/whitepaper-patent.html">patent</a><a href="/kurucu-fikir.html">Kurucu fikir</a><a href="/indir.html">İndir</a><a href="/wallet.html">Cüzdan</a><a href="/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">Kaynak</a><a href="mailto:iletisim@fikrimdir.com">İletişim</a></nav>
+<nav class="sc-langs" aria-label="Dil seçimi"><a href="/wallet.html" hreflang="tr" lang="tr">Türkçe</a><a href="/en/wallet.html" hreflang="en" lang="en">English</a><a href="/de/wallet.html" hreflang="de" lang="de">Deutsch</a><a href="/ru/wallet.html" hreflang="ru" lang="ru">Русский</a><a href="/ar/wallet.html" hreflang="ar" lang="ar">العربية</a></nav>
 <p class="sc-note">&copy; 2026 fikrimdir &middot; Kayıtlı sahiplik ve zaman kaydı; yasal telif ya da patent tescili değildir, yatırım tavsiyesi değildir.</p></div></footer><!--/sc:footer-->
 </body>
 </html>

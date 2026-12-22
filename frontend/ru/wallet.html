@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fikrimdir — браузерный кошелёк</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="robots" content="noindex">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/wallet.html">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/wallet.html">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/wallet.html">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/wallet.html">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/wallet.html">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/wallet.html">
+<link rel="stylesheet" href="/assets/wallet/wallet.css?v=f72f554708">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=9c8d7b3ca7">
+</head>
+<body>
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/ru/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Основная навигация"><a href="/ru/">Главная</a><a href="/whitepaper.html">Протокол</a><a href="/ru/whitepaper-telif.html">telif</a><a href="/ru/whitepaper-patent.html">patent</a><a href="/ru/kurucu-fikir.html">Основополагающая идея</a><a href="/ru/indir.html">Загрузки</a><a href="/ru/wallet.html">Кошелёк</a><span class="sc-lang" role="group" aria-label="Язык"><a href="/wallet.html" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/wallet.html" hreflang="en" lang="en" title="English">EN</a><a href="/de/wallet.html" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/wallet.html" hreflang="ru" lang="ru" title="Русский" aria-current="true">RU</a><a href="/ar/wallet.html" hreflang="ar" lang="ar" title="العربية">AR</a></span><a class="sc-cta" href="/ru/explorer.html">Исследовать цепочку</a></nav></div></header><!--/sc:header-->
+<main>
+  <h1>кошелёк telif</h1>
+  <div class="mut warn notice"><strong>Остерегайтесь мошенников:</strong> адрес этой страницы должен быть <strong>fikrimdir.com/ru/wallet.html</strong>. Ни один сайт, человек или служба поддержки не вправе просить у вас фразу восстановления из 24 слов; вводите её только на этой странице, чтобы восстановить собственный кошелёк.</div>
+  <div class="mut">Ключи не покидают этот браузер: подпись и шифрование выполняются в WebAssembly на странице, сервер лишь передаёт подписанную транзакцию.
+    · <a href="/ru/">главная</a> · <a href="/ru/explorer.html">обозреватель</a></div>
+
+  <section id="start">
+    <div id="new-box" class="hide">
+      <h2>Новый кошелёк или восстановление</h2>
+      <label class="mut">Пароль для этого браузера (не менее 8 символов)</label>
+      <input id="pass-new" type="password" autocomplete="new-password">
+      <button id="btn-new">Создать новый кошелёк</button>
+      <div class="mut">При создании нового кошелька вам покажут фразу восстановления из 24 слов; запишите её на бумаге и никому не показывайте — если вы её потеряете, никто не сможет её восстановить. Существующий кошелёк можно восстановить ниже по его 24 словам.</div>
+      <div class="mut mt12">Восстановить существующий кошелёк (24 слова):</div>
+      <textarea id="mn-in" spellcheck="false" autocomplete="off" dir="ltr"></textarea>
+      <button id="btn-restore" class="alt">Восстановить</button>
+      <div id="mn-box" class="hide warn mnbox">
+        <b>Ваша фраза восстановления — запишите на бумаге, никому не показывайте:</b>
+        <div id="mn-show" class="mono my8"></div>
+        <div class="mut">Эти 24 слова — единственная резервная копия кошелька; если они будут потеряны, доступ к идеям восстановить не удастся.</div>
+        <button id="btn-continue">Фраза записана, продолжить</button>
+      </div>
+    </div>
+    <div id="unlock-box" class="hide">
+      <h2>Открыть кошелёк</h2>
+      <input id="pass-unlock" type="password" autocomplete="current-password" placeholder="пароль">
+      <button id="btn-unlock">Открыть</button>
+      <button id="btn-forget" class="alt">Удалить из этого браузера</button>
+    </div>
+    <div id="start-msg"></div>
+  </section>
+
+  <div id="main" class="hide">
+    <section>
+      <h2>Баланс</h2>
+      <div id="balance" class="fs22">…</div>
+      <div class="mut">Адрес: <span class="mono" id="addr"></span></div>
+      <div class="mut mt6">Замечание по безопасности: сеть новая и небольшая. Для важных передач и платежей дождитесь не менее 6 подтверждений, для крупных сумм — 100 и более; число подтверждений видно в <a href="/ru/explorer.html">обозревателе</a>.</div>
+      <details><summary class="mut">Другие адреса</summary><pre class="mono" id="addr-list"></pre></details>
+      <table><thead><tr><th>Значение</th><th>Режим</th><th>ID идеи</th><th title="Счётчик цепочки: число передач и раскрытий">Счётчик</th><th></th></tr></thead><tbody id="coins"></tbody></table>
+      <button id="btn-refresh" class="alt">Обновить</button><button id="btn-lock" class="alt">Заблокировать</button>
+      <div id="main-msg"></div>
+    </section>
+
+    <section>
+      <h2>Записать новую идею</h2>
+      <label class="mut">Открытая заметка (необязательно, ≤512 байт, видна всем)</label>
+      <input id="m-note" maxlength="512">
+      <label class="mut">Текст идеи (≤10 КиБ)</label>
+      <textarea id="m-text"></textarea>
+      <label class="mut">Изображение или клип (необязательно, ≤12 МиБ): WebP/JPEG/PNG/GIF или ≈1 мин WebM (AV1+Opus, 1080p ≈ 1,5 Мбит/с ≈ 11 МБ)</label>
+      <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/webm">
+      <label class="mut">Аудио (необязательно, ≤1 МиБ; рекомендуется Ogg/Opus, подойдёт и WAV — при ≈64 кбит/с ~2 мин, при 128 кбит/с ~1 мин)</label>
+      <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
+      <label class="mut">Идеи, на которые есть ссылки (необязательно; для фильмов, сериалов, подборок или цитирования: идентификаторы через пробел/запятую, не более 16, порядок сохраняется)</label>
+      <input id="m-refs" class="mono" spellcheck="false" dir="ltr">
+      <label><input id="m-private" type="checkbox" checked> Приватно (зашифровано; открыть можете только вы)</label><br>
+      <label><input id="m-bulus" type="checkbox"> Изобретение (сжигается заявочный сбор 1 PATENT; 20-летняя метка срока). Если вы планируете настоящую патентную заявку, не записывайте это публично: публичное раскрытие может лишить новизны. Метка срока — не срок правовой охраны.</label><br>
+      <label class="mut">Комиссия (TELIF). Если пусто, небольшая транзакция (≤64 КиБ: текст + маленькое изображение) записывается бесплатно с помощью hashcash; для более крупных носителей (клип, длинное аудио) комиссия ОБЯЗАТЕЛЬНА: ≥ 1 единица/байт (12 МБ ≈ 0,12 TELIF)</label>
+      <input id="m-fee" placeholder="0.0001" dir="ltr">
+      <button id="btn-mint">Записать как новую идею</button>
+      <div id="mint-msg"></div>
+    </section>
+
+    <section>
+      <h2>Операции с идеями</h2>
+      <label class="mut">ID идеи (нажмите на строку в списке)</label>
+      <input id="i-id" class="mono" spellcheck="false" dir="ltr">
+      <button id="btn-show">Показать (расшифровать)</button>
+      <button id="btn-reveal" class="alt">Открыть для всех</button>
+      <input id="i-to" placeholder="адрес получателя для передачи (fkm1…)" dir="ltr">
+      <input id="i-fee" placeholder="комиссия (необязательно)" dir="ltr">
+      <button id="btn-transfer" class="alt">Передать</button>
+      <div id="fikir-msg"></div>
+      <div id="show-refs" class="mono mut"></div>
+      <pre id="show-out" class="mono prewrap"></pre>
+      <img id="show-img" class="preview hide" alt="">
+      <video id="show-video" class="preview hide" controls preload="none" playsinline></video>
+      <audio id="show-audio" class="hide" controls preload="none"></audio>
+    </section>
+
+    <section>
+      <h2>Пакет доказательств</h2>
+      <div class="mut">Для выбранной идеи (ID выше) скачивает доказательство записи, которое можно проверить, не доверяя узлу; оно содержит путь Меркла, цепочку PoW и якорь в Bitcoin (OpenTimestamps). Пакет можно передать другому человеку, который вставит его в то же поле и проверит (<span class="mono">fkm verify-proof</span> даёт тот же результат).</div>
+      <input id="pr-height" placeholder="высота блока записи (если пусто — текущее состояние записи; для первой записи — этот блок)" dir="ltr">
+      <button id="btn-proof">Скачать пакет и проверить</button>
+      <textarea id="pr-json" placeholder="JSON пакета (можно вставить и проверить)" dir="ltr"></textarea>
+      <button id="btn-verify" class="alt">Проверить вставленное</button>
+      <pre id="pr-out" class="mono prewrap"></pre>
+      <div id="pr-msg"></div>
+    </section>
+
+    <section>
+      <h2>Отправить telif / patent</h2>
+      <select id="p-asset"><option value="telif">TELIF</option><option value="patent">PATENT</option></select>
+      <input id="p-to" placeholder="адрес получателя (fkm1…)" dir="ltr">
+      <input id="p-amount" placeholder="сумма" dir="ltr">
+      <input id="p-fee" placeholder="комиссия (необязательно)" dir="ltr">
+      <button id="btn-pay">Отправить</button>
+      <div id="pay-msg"></div>
+    </section>
+
+    <section>
+      <h2>Обмен идеи (атомарный)</h2>
+      <div class="mut">Покупатель: создаёт предложение с ID идеи и ценой → продавец подписывает транзакцию кнопкой «Принять» → покупатель завершает сделку предложением и транзакцией кнопкой «Завершить».</div>
+      <input id="s-id" class="mono" placeholder="ID идеи" dir="ltr">
+      <input id="s-price" placeholder="цена (TELIF)" dir="ltr">
+      <button id="btn-bid">1) Создать предложение (покупатель)</button>
+      <textarea id="s-in" placeholder="полученное предложение или транзакция" dir="ltr"></textarea>
+      <textarea id="s-bid" placeholder="ваше собственное предложение для завершения" dir="ltr"></textarea>
+      <button id="btn-accept" class="alt">2) Принять (продавец)</button>
+      <button id="btn-finish" class="alt">3) Завершить и отправить (покупатель)</button>
+      <textarea id="s-out" placeholder="результат" dir="ltr"></textarea>
+      <div id="swap-msg"></div>
+    </section>
+  </div>
+
+  <div class="mut">WASM SHA-256: <span class="mono" id="wasm-hash"></span><br>
+    Исходный код: <span class="mono">chain/cmd/fkmwasm</span> · сборка: <span class="mono">scripts/build_wasm.sh</span></div>
+</main>
+<script type="application/json" id="i18n">{"locale": "ru-RU", "copied": "Скопировано", "copyfail": "Не удалось скопировать", "exp.reqfail": "запрос не выполнен ({0})", "exp.waiting": "ожидание", "exp.enough": "достаточно (небольшие суммы)", "exp.high": "высокая надёжность", "exp.anchored": "закреплено в Bitcoin", "exp.confs": "подтверждений: {0}", "exp.c.height": "высота", "exp.c.ideas": "идей", "exp.c.mempool": "ожидающих транзакций", "exp.c.peers": "узлов", "exp.c.reward": "награда за следующий блок", "exp.c.balance": "баланс", "exp.c.pbalance": "баланс patent", "exp.th.output": "Выход", "exp.th.value": "Значение", "exp.th.idea": "Идея", "exp.th.counter": "Счётчик", "exp.badid": "ID идеи должен состоять из 64 шестнадцатеричных символов", "exp.counter": "счётчик цепочки", "exp.mode": "режим", "exp.revealed": "(раскрыто)", "exp.kind": "тип", "exp.kind.inv": "изобретение", "exp.kind.work": "произведение", "exp.kind.term": "тип (метка срока: блок {0})", "exp.cblock": "блок содержимого", "exp.assurance": "надёжность", "exp.owner": "текущий владелец (открытый ключ)", "exp.meta": "аудио: {0} · изображение: {1} · ссылки: {2}", "exp.yes": "есть", "exp.no": "нет", "exp.audio": "прослушать аудио", "exp.image": "открыть изображение", "exp.priv_rev": "Эта PRIVATE-идея раскрыта; её текст можно прочитать кошельком (fkm show).", "exp.priv": "PRIVATE-идея: содержимое читается только ключом владельца.", "wal.running": "выполняется…", "wal.img_big": "изображение/клип больше 12 МиБ", "wal.audio_big": "аудио больше 1 МиБ (вместе с зашифрованной формой оно должно быть немного меньше)", "wal.opened": "(раскрыто)", "wal.passshort": "пароль должен содержать не менее 8 символов", "wal.created": "кошелёк создан: запишите слова на бумаге СЕЙЧАС", "wal.confirm_forget": "Удалить зашифрованный кошелёк из этого браузера? Без фразы восстановления вы не получите доступ к своим идеям.", "wal.minted": "отправлено · ID идеи: {0} · транзакция: {1}", "wal.sent": "отправлено: {0}", "wal.refs": "ссылки: {0}", "wal.note": "[заметка]", "wal.revealed": "раскрыто", "wal.confirm_reveal": "Раскрытие нельзя отменить: идея станет доступна всем. Продолжить?", "wal.bid_ready": "предложение готово: отправьте продавцу", "wal.tx_ready": "транзакция готова: верните покупателю", "wal.badid": "сначала введите действительный ID идеи", "wal.nopack": "не удалось получить пакет", "wal.pack_ok": "пакет скачан и проверен на этой странице", "wal.verified": "проверено", "wal.reward": "награда"}</script>
+<script src="/assets/wallet/wallet.js?v=886d6f54bc"></script>
+<script src="/assets/js/lang.js?v=0868190361"></script>
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/ru/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Нижняя навигация"><a href="/ru/explorer.html">Обозреватель</a><a href="/whitepaper.html">Протокол</a><a href="/ru/whitepaper-telif.html">telif</a><a href="/ru/whitepaper-patent.html">patent</a><a href="/ru/kurucu-fikir.html">Основополагающая идея</a><a href="/ru/indir.html">Загрузки</a><a href="/ru/wallet.html">Кошелёк</a><a href="/ru/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">Исходный код</a><a href="mailto:iletisim@fikrimdir.com">Контакты</a></nav>
+<nav class="sc-langs" aria-label="Выбор языка"><a href="/wallet.html" hreflang="tr" lang="tr">Türkçe</a><a href="/en/wallet.html" hreflang="en" lang="en">English</a><a href="/de/wallet.html" hreflang="de" lang="de">Deutsch</a><a href="/ru/wallet.html" hreflang="ru" lang="ru">Русский</a><a href="/ar/wallet.html" hreflang="ar" lang="ar">العربية</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; Реестр прав владения и времени; это не регистрация авторского права или патента и не инвестиционный совет.</p></div></footer><!--/sc:footer-->
+</body>
+</html>

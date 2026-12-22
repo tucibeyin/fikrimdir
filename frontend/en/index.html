@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fikrimdir — A chain for ideas | telif coin, a permissionless ledger</title>
+    <meta name="description" content="fikrimdir: a permissionless chain where ideas (text, image, audio and short video) are written openly or encrypted, stay under their owner's key, and can be transferred.">
+    <meta name="keywords" content="idea, blockchain, telif coin, timestamp, permissionless chain, proof of work, idea trading">
+    <meta name="author" content="Fuli">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <link rel="canonical" href="https://fikrimdir.com/en/">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/">
+    <link rel="alternate" type="text/markdown" href="https://fikrimdir.com/en/index.md" title="This page (Markdown)">
+    <link rel="alternate" type="text/plain" href="https://fikrimdir.com/en/llms.txt" title="LLM summary">
+    <meta name="theme-color" content="#0f2a43">
+
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com/en/", "inLanguage": "en", "description": "A permissionless proof-of-work ledger where ideas (text, image, audio and short video) are written to the chain publicly or encrypted. Coin: telif.", "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com/", "logo": "https://fikrimdir.com/favicon.svg", "email": "iletisim@fikrimdir.com", "founder": {"@type": "Person", "name": "Fuli"}, "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "iletisim@fikrimdir.com", "availableLanguage": ["tr", "en", "de", "ru", "ar"]}}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can everyone see my idea?", "acceptedAnswer": {"@type": "Answer", "text": "The default is PRIVATE: only the encrypted form is on the chain, and decrypting it needs the key you hold. If you choose PUBLIC, everyone can read it. You can open a PRIVATE idea at any time with REVEAL, but you cannot close it again."}}, {"@type": "Question", "name": "Does writing to the chain cost money?", "acceptedAnswer": {"@type": "Answer", "text": "Writing a small idea (text and a small image, up to 64 KiB) needs no telif; a small proof-of-work is solved instead. Larger media such as audio and video cost telif per byte (for example 12 MB ≈ 0.12 TELIF), because every node stores it forever."}}, {"@type": "Question", "name": "Where do I get a wallet?", "acceptedAnswer": {"@type": "Answer", "text": "In the browser from the wallet page (keys never leave your browser), or on your computer with the command-line wallet (fkm new). You can follow the chain and addresses in the explorer."}}, {"@type": "Question", "name": "What happens if fikrimdir.com shuts down?", "acceptedAnswer": {"@type": "Answer", "text": "Nothing is lost: the chain is copied on the machine of everyone who runs a node. The site is only a window onto the network."}}, {"@type": "Question", "name": "Can I mine?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, the network is permissionless: nobody's approval is needed. Because memory-hard Argon2id is used, an ordinary processor is enough. Get the software from the download page. Opening a wallet and starting the miner takes a few commands."}}]}</script>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="fikrimdir">
+    <meta property="og:title" content="fikrimdir — A chain for ideas">
+    <meta property="og:description" content="Write your idea to the chain, keep it under your key, transfer it if you wish. A permissionless, proof-of-work ledger for ideas.">
+    <meta property="og:url" content="https://fikrimdir.com/en/">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="tr_TR">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:locale:alternate" content="ar_AR">
+    <meta property="og:image" content="https://fikrimdir.com/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="fikrimdir — A chain for ideas">
+    <meta name="twitter:description" content="A permissionless, PoW-based chain for ideas.">
+    <meta name="twitter:image" content="https://fikrimdir.com/og.png">
+
+    <!-- Tailwind: derlenmiş CSS (docs/tools: npm run css) -->
+    <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=9c8d7b3ca7">
+    <link rel="stylesheet" href="/assets/site.css?v=5577f01441">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <!-- Google Fonts: Source Serif 4 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+
+</head>
+
+<body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/en/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Main navigation"><a href="/en/">Home</a><a href="/whitepaper.html">Protocol</a><a href="/en/whitepaper-telif.html">telif</a><a href="/en/whitepaper-patent.html">patent</a><a href="/en/kurucu-fikir.html">Founding idea</a><a href="/en/indir.html">Download</a><a href="/en/wallet.html">Wallet</a><span class="sc-lang" role="group" aria-label="Language"><a href="/" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/" hreflang="en" lang="en" title="English" aria-current="true">EN</a><a href="/de/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/" hreflang="ar" lang="ar" title="العربية">AR</a></span><a class="sc-cta" href="/en/explorer.html">Explore the chain</a></nav></div></header><!--/sc:header-->
+
+    <main>
+    <!-- ================= HERO ================= -->
+    <section id="top" class="relative pt-16 pb-20 lg:pt-24 lg:pb-28 bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 overflow-hidden">
+        <div class="absolute inset-0 pointer-events-none">
+            <div class="absolute top-0 -left-20 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-0 -right-20 w-96 h-96 bg-violet-500/20 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-4 py-1.5 text-xs font-semibold text-brand-200 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span>
+                    Mainnet live · permissionless, proof-of-work
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
+                    A chain for ideas.<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">Lasting, transferable.</span>
+                </h1>
+
+                <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed font-serif">
+                    A page of text, a minute of audio and a minute of video are written to the chain in a single transaction. Open or encrypted. The key stays with you, and the idea can change hands if you wish. No institution's permission is needed.
+                </p>
+
+                <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <a href="/en/explorer.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
+                        <i class="fa-solid fa-cubes"></i> Explore the chain
+                    </a>
+                </div>
+
+                <!-- Canlı zincir sayaçları (assets/js/main.js, /api/v1/chain/status) -->
+                <div id="live" class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl" aria-live="polite">
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-height" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">block height</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-fikirler" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">ideas on the chain</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-peers" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">connected peers</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-subsidy" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">block reward (TELIF)</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= NASIL ÇALIŞIR ================= -->
+    <section id="nasil" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl mx-auto text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Write to the chain in three steps</h2>
+                <p class="mt-4 text-slate-600 text-lg">Everything happens in your wallet. Our server never signs on your behalf and never sees your key.</p>
+            </div>
+            <div class="mt-14 grid md:grid-cols-3 gap-8">
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">1. Create your wallet</h3>
+                    <p class="mt-3 text-slate-600">A 24-word recovery phrase generates your key. No account, no email; your identity is your key. The browser wallet keeps the key only in this browser; <a class="text-brand-600 underline" href="/en/wallet.html">open the wallet</a>.</p>
+                </div>
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-lines"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">2. Write your idea</h3>
+                    <p class="mt-3 text-slate-600">Up to 10 KiB of text (about one A4 page), up to 1 MiB of audio (≈1 min), and up to 12 MiB of image or ≈1 min of video (AV1/WebM). Encrypted by default (PRIVATE), public if you choose (PUBLIC).</p>
+                </div>
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-cube"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">3. Take your place in a block</h3>
+                    <p class="mt-3 text-slate-600">Your transaction spreads across the network and a miner puts it in a block. The timestamp and the owner are now on the chain and cannot be erased.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= ÖZELLİKLER ================= -->
+    <section id="ozellikler" class="py-24 bg-navy-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl mx-auto text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">A ledger designed for ideas</h2>
+            </div>
+            <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-lock text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">PRIVATE and PUBLIC</h3><p class="mt-2 text-slate-300 text-sm">A PRIVATE idea is written to the chain encrypted; the key is bound only to its owner. You can open it to everyone at any time with REVEAL.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-stamp text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Written once, stays</h3><p class="mt-2 text-slate-300 text-sm">A written idea never changes. To correct or extend it you write a new idea that references the old one; the time of both is preserved.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-right-left text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Transfer and sell</h3><p class="mt-2 text-slate-300 text-sm">An idea is an output; it is exchanged for telif by atomic swap. Money and idea change hands in the same transaction.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-image text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Text and image together</h3><p class="mt-2 text-slate-300 text-sm">The image is on the chain too. You depend on no separate storage and no company's server.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-network-wired text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">A permissionless network</h3><p class="mt-2 text-slate-300 text-sm">Anyone can run a node and anyone can mine. fikrimdir.com is not the owner of the network, only its first node.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-brands fa-bitcoin text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Bitcoin anchor</h3><p class="mt-2 text-slate-300 text-sm">Every 36 blocks (about every six hours) the state of the chain is timestamped into Bitcoin with OpenTimestamps; history is thereby secured separately.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= AĞ VE COİN ================= -->
+    <section class="py-16 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">The idea network and the telif coin</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">What people imagine, think and express (writing, images, sound) is written to the <strong>idea</strong> network as registered ownership; it stays under its owner's key and changes hands with the <strong>telif</strong> coin. Its ticker on exchanges is <strong>TELIF</strong>. The chain keeps a digital record of ownership and time; it does not replace legal copyright, but it gives a lasting, publicly verifiable proof of "who registered this first, and when". The network has a second coin: <strong>patent</strong> (ticker <strong>PATENT</strong>). Writing an idea of the invention type burns a filing fee of 1 PATENT; an invention record carries a 20-year term marker. If you are considering a real patent application, do not write your invention publicly: public disclosure can destroy novelty. The term marker is not a legal protection term.</p>
+        </div>
+    </section>
+
+    <!-- ================= TELIF COIN ================= -->
+    <section id="fikir" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">telif coin</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">telif is the reward of the miners who keep the chain secure. It is the unit for carrying and buying ideas. The miner reward halves, settles at 100 telif and continues forever; inflation approaches zero over time. About 5% of the supply is allocated to the founder and locked for 4 years; the rest is issued only by mining. The market sets its value, not us.</p>
+            <dl class="mt-10 grid sm:grid-cols-2 gap-4">
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Total supply</dt><dd class="text-2xl font-bold text-navy-800">Unlimited, with a tail reward</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Initial block reward</dt><dd class="text-2xl font-bold text-navy-800">47,500 TELIF</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Halving</dt><dd class="text-2xl font-bold text-navy-800">every 210,000 blocks</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Founder allocation</dt><dd class="text-2xl font-bold text-navy-800">Fixed amount, unlocks over 4 years</dd></div>
+            </dl>
+            <p class="mt-6 text-sm text-slate-500">Block target 10 minutes, Argon2id (memory-hard) proof-of-work. Because the network is new, block times may be longer than the target in the first days.</p>
+        </div>
+    </section>
+
+    <!-- ================= GÜVENLİK ================= -->
+    <section id="guvenlik" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Security and honest limits</h2>
+            <ul class="mt-8 space-y-4 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Every transaction is signed with Ed25519. Your private key and recovery phrase never reach our servers.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>PRIVATE content is written to the chain only encrypted; plain text is never on a server or in a log.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Blocks and transactions are appended; they are not modified or deleted. What you write is permanent; think before you write.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>If you lose your recovery phrase, no one can access your ideas and your telif, and we cannot recover them either.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>The network is new and has few miners. For valuable transactions we recommend waiting for several block confirmations.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>The system produces a <strong>registered ownership and time record</strong>; it does not replace a legal patent, copyright or transfer of ownership.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>The only official address is fikrimdir.com. We will never ask for your 24-word recovery phrase or your password; anyone who does is a scammer. Get the software only from the <a class="text-brand-600 underline" href="/en/indir.html">download page</a> and verify its signature.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= MADENCİLİK ================= -->
+    <section id="madencilik" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Mining and your first telif</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">Blocks are the only source of telif. A miner who finds a block receives the block reward (currently 47,500 TELIF) at their own address. The reward becomes spendable after 100 blocks.</p>
+            <ul class="mt-6 space-y-3 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Argon2id needs 16 MiB of memory per attempt; graphics cards and special hardware give no advantage.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>A small idea (text and a small image) needs no telif. Audio and clips require a small fee.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>The miner and node software (<code>fkmd</code>) and the wallet (<code>fkm</code>) are on the <a class="text-brand-600 underline" href="/en/indir.html">download page</a>, for Linux, macOS and Windows. Your first telif is earned only by mining; nothing is distributed.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= BELGELER ================= -->
+    <section id="belgeler" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Documents</h2>
+            <div class="mt-8 grid sm:grid-cols-2 gap-6">
+                <a href="/whitepaper.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Protocol whitepaper</h3><p class="mt-1 text-sm text-slate-600">Protocol, proof of work, privacy, transfer, the Bitcoin anchor and limits. All the rules are here.</p></a>
+                <a href="/en/whitepaper-telif.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">telif coin whitepaper</h3><p class="mt-1 text-sm text-slate-600">Issuance, tail reward, inflation, ASERT, security: with formulas and charts.</p></a>
+                <a href="/en/whitepaper-patent.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">patent coin whitepaper</h3><p class="mt-1 text-sm text-slate-600">Per-asset conservation, filing fee and burn, term marker, priority: with formulas and charts.</p></a>
+                <a href="/en/kurucu-fikir.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-lightbulb text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Founding idea</h3><p class="mt-1 text-sm text-slate-600">Why fikrimdir was founded, together with the first idea.</p></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SSS ================= -->
+    <section id="sss" class="py-24 bg-white">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight text-center">Frequently asked questions</h2>
+            <div class="mt-10 space-y-4">
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Can everyone see my idea?</summary><p class="mt-3 text-slate-600">The default is PRIVATE: only the encrypted form is on the chain, and decrypting it needs the key you hold. If you choose PUBLIC, everyone can read it. You can open a PRIVATE idea at any time with REVEAL, but you cannot close it again.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Does writing to the chain cost money?</summary><p class="mt-3 text-slate-600">Writing a small idea (text and a small image, up to 64 KiB) needs no telif; a small proof-of-work is solved instead. Larger media such as audio and video cost telif per byte (for example 12 MB ≈ 0.12 TELIF), because every node stores it forever.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Where do I get a wallet?</summary><p class="mt-3 text-slate-600">In the browser from the <a class="text-brand-600 underline" href="/en/wallet.html">wallet page</a> (keys never leave your browser), or on your computer with the <a class="text-brand-600 underline" href="/en/indir.html">command-line wallet</a> (<code>fkm new</code>). You can follow the chain and addresses in the <a class="text-brand-600 underline" href="/en/explorer.html">explorer</a>.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">What happens if fikrimdir.com shuts down?</summary><p class="mt-3 text-slate-600">Nothing is lost: the chain is copied on the machine of everyone who runs a node. The site is only a window onto the network.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Can I mine?</summary><p class="mt-3 text-slate-600">Yes, the network is permissionless: nobody's approval is needed. Because memory-hard Argon2id is used, an ordinary processor is enough. Get the software from the <a class="text-brand-600 underline" href="/en/indir.html">download page</a>. Opening a wallet and starting the miner takes a few commands.</p></details>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="py-20 bg-gradient-to-r from-brand-600 to-violet-600">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Ideas last</h2>
+            <p class="mt-4 text-brand-50 text-lg">The chain is live. The first blocks are written and the founding idea is on the chain.</p>
+            <a href="/en/explorer.html" class="inline-flex items-center gap-2 mt-8 bg-white text-brand-700 font-semibold px-8 py-4 rounded-xl shadow-xl transition-all hover:scale-105">
+                <i class="fa-solid fa-cubes"></i> Explore the chain
+            </a>
+        </div>
+    </section>
+
+    </main>
+
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/en/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Footer navigation"><a href="/en/explorer.html">Explorer</a><a href="/whitepaper.html">Protocol</a><a href="/en/whitepaper-telif.html">telif</a><a href="/en/whitepaper-patent.html">patent</a><a href="/en/kurucu-fikir.html">Founding idea</a><a href="/en/indir.html">Download</a><a href="/en/wallet.html">Wallet</a><a href="/en/index.md" rel="alternate" type="text/markdown">Markdown</a><a href="/en/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">Source</a><a href="mailto:iletisim@fikrimdir.com">Contact</a></nav>
+<nav class="sc-langs" aria-label="Language selection"><a href="/" hreflang="tr" lang="tr">Türkçe</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; A record of ownership and time; not a legal copyright or patent registration, and not investment advice.</p></div></footer><!--/sc:footer-->
+
+    <script type="application/json" id="i18n">{"locale": "en-US", "copied": "Copied", "copyfail": "Could not copy", "exp.reqfail": "request failed ({0})", "exp.waiting": "pending", "exp.enough": "sufficient (small amounts)", "exp.high": "high assurance", "exp.anchored": "Bitcoin-anchored", "exp.confs": "{0} confirmations", "exp.c.height": "height", "exp.c.ideas": "ideas", "exp.c.mempool": "pending transactions", "exp.c.peers": "peers", "exp.c.reward": "next block reward", "exp.c.balance": "balance", "exp.c.pbalance": "patent balance", "exp.th.output": "Output", "exp.th.value": "Value", "exp.th.idea": "Idea", "exp.th.counter": "Counter", "exp.badid": "the idea ID must be 64 hex digits", "exp.counter": "chain counter", "exp.mode": "mode", "exp.revealed": "(revealed)", "exp.kind": "type", "exp.kind.inv": "invention", "exp.kind.work": "work", "exp.kind.term": "type (term marker: block {0})", "exp.cblock": "content block", "exp.assurance": "assurance", "exp.owner": "current owner (public key)", "exp.meta": "audio: {0} · image: {1} · references: {2}", "exp.yes": "yes", "exp.no": "no", "exp.audio": "listen to the audio", "exp.image": "open the image", "exp.priv_rev": "This PRIVATE idea has been revealed; its text can be read with the wallet (fkm show).", "exp.priv": "PRIVATE idea: the content can be read only with its owner's key.", "wal.running": "working…", "wal.img_big": "the image/clip is larger than 12 MiB", "wal.audio_big": "the audio is larger than 1 MiB (it must be a little smaller, including its encrypted form)", "wal.opened": "(revealed)", "wal.passshort": "the password must be at least 8 characters", "wal.created": "wallet created: write the words on paper NOW", "wal.confirm_forget": "Delete the encrypted wallet in this browser? Without your recovery phrase you cannot access your ideas.", "wal.minted": "sent · idea ID: {0} · transaction: {1}", "wal.sent": "sent: {0}", "wal.refs": "references: {0}", "wal.note": "[note]", "wal.revealed": "revealed", "wal.confirm_reveal": "Revealing cannot be undone: the idea becomes readable by everyone. Continue?", "wal.bid_ready": "offer ready: send it to the seller", "wal.tx_ready": "transaction ready: give it back to the buyer", "wal.badid": "first enter a valid idea ID", "wal.nopack": "could not fetch the bundle", "wal.pack_ok": "bundle downloaded and verified on this page", "wal.verified": "verified", "wal.reward": "reward"}</script>
+    <script src="/assets/js/main.js?v=9f15b971fe"></script>
+    <script src="/assets/js/lang.js?v=0868190361"></script>
+</body>
+
+</html>

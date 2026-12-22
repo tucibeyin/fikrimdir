@@ -12,57 +12,64 @@ import re
 import subprocess
 import sys
 import markdown
+import markdown.extensions.toc
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "tools"))
 import charts  # noqa: E402  (whitepaper grafikleri, elle üretilen SVG)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import chrome  # noqa: E402  (tek üst/alt bilgi tanımı)
+import i18n  # noqa: E402  (çok dilli altyapı)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SITE = "https://fikrimdir.com"
-# (kaynak, çıktı html, ham markdown adı, yedek başlık, yayın tarihi)
-PAGES = [
-    ("whitepaper.tr.md", "whitepaper.html", "whitepaper.md", "Whitepaper", "2026-12-22"),
-    ("whitepaper-telif.tr.md", "whitepaper-telif.html", "whitepaper-telif.md", "telif coin whitepaper", "2026-12-21"),
-    ("whitepaper-patent.tr.md", "whitepaper-patent.html", "whitepaper-patent.md", "patent coin whitepaper", "2026-12-21"),
-    ("kurucu-fikir.tr.md", "kurucu-fikir.html", "kurucu-fikir.md", "Kurucu fikir", "2026-12-19"),
-    ("indir.tr.md", "indir.html", "indir.md", "Madencilik ve indirme", "2026-12-22"),
-]
+SITE = i18n.SITE
+# belge adı -> yayın tarihi
+PUB = {"whitepaper": "2026-12-22", "whitepaper-telif": "2026-12-21", "whitepaper-patent": "2026-12-21",
+       "kurucu-fikir": "2026-12-19", "indir": "2026-12-22"}
+SITEMAP = {  # sayfa -> (son değişiklik, sıklık, öncelik)
+    "index": ("2026-12-22", "weekly", "1.0"), "explorer": ("2026-12-20", "hourly", "0.6"), "zincir": ("2026-12-22", "hourly", "0.6"),
+    "whitepaper": ("2026-12-22", "monthly", "0.7"), "whitepaper-telif": ("2026-12-21", "monthly", "0.7"),
+    "whitepaper-patent": ("2026-12-21", "monthly", "0.7"), "indir": ("2026-12-22", "monthly", "0.8"),
+    "kurucu-fikir": ("2026-12-20", "monthly", "0.7"),
+}
 
 
 TEMPLATE = """<!DOCTYPE html>
-<html lang="tr">
+<html lang="{lang}" dir="{dir}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{title} — fikrimdir</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
+{hreflang}
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta name="author" content="Fuli">
 <link rel="alternate" type="text/markdown" href="{md_url}">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="fikrimdir">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
-<meta property="og:locale" content="tr_TR">
+{og_locales}
 <meta property="og:image" content="{site}/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld}</script>
 <link rel="stylesheet" href="/assets/chrome.css">
-<link rel="stylesheet" href="assets/doc.css">
+<link rel="stylesheet" href="/assets/doc.css">
 {extra_head}
 </head>
 <body>
 {header}
 <main class="doc">
 <article>
-<p class="sc-tools"><a href="{md_path}" rel="alternate" type="text/markdown">Markdown</a><a href="/llms.txt">LLM özeti</a><button type="button" data-copy-md="{md_path}">Markdown'ı kopyala</button></p>
+<p class="sc-tools"><a href="{md_path}" rel="alternate" type="text/markdown">{t_md}</a><a href="{base}/llms.txt">{t_llm}</a><button type="button" data-copy-md="{md_path}">{t_copy}</button></p>
+{notice}
 {body}
 </article>
+{i18n_json}
 <script src="/assets/js/doc.js"></script>
+<script src="/assets/js/lang.js"></script>
 </main>
 {footer}
 </body>
@@ -95,7 +102,7 @@ def render_math(items: list[dict]) -> list[str]:
     return json.loads(r.stdout)
 
 
-def protect(text: str):
+def protect(text: str, lang: str = "tr"):
     """Kod bloklarını saklar; $…$ / $$…$$ ifadelerini yer tutucuyla değiştirir. (metin, formüller, kodlar)"""
     codes: list[str] = []
 
@@ -108,9 +115,9 @@ def protect(text: str):
 
     def take(m):
         if m.group(1) is not None:
-            maths.append({"tex": m.group(1).strip(), "display": True})
+            maths.append({"tex": i18n.localize_math(m.group(1).strip(), lang), "display": True})
         else:
-            maths.append({"tex": m.group(2), "display": False})
+            maths.append({"tex": i18n.localize_math(m.group(2), lang), "display": False})
         return f"@@MATH{len(maths) - 1}@@"
 
     text = MATH_RE.sub(take, text)
@@ -135,7 +142,7 @@ def charts_in(body: str) -> str:
     return re.sub(r"<p>@@CHART:([a-z0-9-]+)@@</p>", sub, body)
 
 
-THM_START = re.compile(r"^<p><strong>(Teorem|Tanım|Sonuç|Önerme|Lemma)\b")
+THM_START = re.compile(r"^<p><strong>(Teorem|Tanım|Sonuç|Önerme|Lemma|Theorem|Definition|Corollary|Proposition|Satz|Definition|Korollar|Folgerung|Lemma|Теорема|Определение|Следствие|Утверждение|Лемма|مبرهنة|تعريف|نتيجة|قضية|لمّة)\b")
 
 
 class _Top(HTMLParser):
@@ -200,59 +207,164 @@ def wrap_theorems(body: str) -> str:
     return "".join(out) + body[last:]
 
 
-def main() -> None:
-    full: list[str] = []
-    for src, dst, md_name, fallback, published in PAGES:
-        text = (ROOT / "docs" / src).read_text(encoding="utf-8")
-        m = re.match(r"#\s+(.+)", text)
-        title = html.escape(m.group(1)) if m else fallback
-        text_src = text
-        text = re.sub(r"\{\{chart:([a-z0-9-]+)\}\}", r"@@CHART:\1@@", text)
-        text, maths = protect(text)
-        body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"])
-        body = wrap_theorems(charts_in(restore(body, maths, render_math(maths))))
-        extra_head = '<link rel="stylesheet" href="assets/katex/katex.min.css">' if maths else ""
-        if not m:  # belgede # başlığı yoksa sayfaya h1 ver ve düz metin başlık satırını at
-            body = f"<h1>{html.escape(fallback)}</h1>\n" + re.sub(r"^<p>[^<]{1,40}</p>\n", "", body, count=1)
-        desc = first_paragraph(text_src)
-        url = f"{SITE}/{dst}"
-        ld = json.dumps({
-            "@context": "https://schema.org", "@type": "TechArticle", "headline": re.sub(r"<[^>]+>", "", html.unescape(title)),
-            "inLanguage": "tr", "datePublished": published, "dateModified": published, "url": url,
-            "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": SITE},
-            "image": f"{SITE}/og.png", "mainEntityOfPage": url,
-            "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": SITE},
-            "associatedMedia": {"@type": "MediaObject", "contentUrl": f"{SITE}/{md_name}", "encodingFormat": "text/markdown"},
-            "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": SITE + "/"},
-                {"@type": "ListItem", "position": 2, "name": re.sub(r"<[^>]+>", "", html.unescape(title)), "item": url}]},
-        }, ensure_ascii=False)
-        out = TEMPLATE.format(title=title, desc=desc, body=body, extra_head=extra_head, url=url, md_url=f"{SITE}/{md_name}", md_path=f"/{md_name}", site=SITE, ld=ld, header="<!--sc:header--><!--/sc:header-->", footer="<!--sc:footer--><!--/sc:footer-->")
-        md_text = re.sub(r"\{\{chart:([a-z0-9-]+)\}\}", lambda m: f"> *{charts.REGISTRY[m.group(1)]()[1]}*", text_src)
-        (ROOT / "frontend" / md_name).write_text(md_text, encoding="utf-8")
-        (ROOT / "frontend" / dst).write_text(out, encoding="utf-8")
-        print(f"{src} -> frontend/{dst}")
-        full.append(f"\n\n<!-- {SITE}/{dst} -->\n\n{md_text}")
-    (ROOT / "frontend" / "llms-full.txt").write_text(
-        "# fikrimdir: tüm belgeler (ham metin)\n" + "".join(full), encoding="utf-8")
-    print("-> frontend/llms-full.txt")
 
-    llms = (ROOT / "frontend" / "llms.txt").read_text(encoding="utf-8")
-    (ROOT / "frontend" / "index.md").write_text(llms, encoding="utf-8")  # ana sayfanın Markdown sürümü = llms.txt özeti
-    (ROOT / "frontend" / "explorer.md").write_text(
-        "# fikrimdir zincir gezgini\n\nEtkileşimli gezgin (https://fikrimdir.com/explorer.html) tarayıcıda betikle çalışır: "
-        "bloklar, adresler, fikirler ve zincir sayaçları.\n\nBetiksiz, makinelerin okuyacağı canlı özet: "
-        "https://fikrimdir.com/zincir (HTML) ve https://fikrimdir.com/zincir.md (Markdown): yükseklik, son 10 blok, "
-        "fikir sayısı, Bitcoin çıpaları.\n\nBelgeler ve genel özet: https://fikrimdir.com/llms.txt\n", encoding="utf-8")
-    shell = TEMPLATE.format(
-        title="fikrimdir zinciri: canlı özet", desc="fikrimdir zincirinin canlı özeti: yükseklik, son bloklar, fikir sayısı ve Bitcoin çıpaları; betiksiz okunur.",
-        body="<!--sc:summary-->", extra_head="", url=f"{SITE}/zincir", md_url=f"{SITE}/zincir.md", md_path="/zincir.md", site=SITE,
-        ld=json.dumps({"@context": "https://schema.org", "@type": "WebPage", "name": "fikrimdir zinciri: canlı özet", "url": f"{SITE}/zincir",
-                       "inLanguage": "tr", "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": SITE}}, ensure_ascii=False),
+
+def ctx_for(lang: str, page: str, S: dict) -> dict:
+    ctx = dict(S[lang])
+    ctx.update(i18n.urls_for(lang))
+    ctx.update({"lang": lang, "dir": i18n.direction(lang), "base": i18n.prefix(lang), "site": SITE,
+                "canonical": SITE + i18n.path(lang, page), "hreflang": i18n.hreflang_block(page),
+                "og_locales": i18n.og_locales(lang, page, S), "i18n_json": i18n.js_json(S[lang])})
+    return ctx
+
+
+def relink(body: str, lang: str) -> str:
+    """Belge içi sayfa bağlantılarını o dildeki (yoksa yedek dildeki) adrese çevirir."""
+    return re.sub(r'href="/?(whitepaper-telif|whitepaper-patent|whitepaper|kurucu-fikir|indir)\.html(#[^"]*)?"',
+                  lambda m: f'href="{i18n.resolve(lang, m.group(1))[1]}{m.group(2) or ""}"', body)
+
+
+def out_dir(lang: str) -> pathlib.Path:
+    d = ROOT / "frontend" / (lang if lang != i18n.DEFAULT else "")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def build_doc(lang: str, name: str, S: dict) -> str:
+    T = S[lang]
+    text = (ROOT / "docs" / f"{name}.{lang}.md").read_text(encoding="utf-8")
+    m = re.match(r"#\s+(.+)", text)
+    title = html.escape(m.group(1)) if m else html.escape(T["nav.founder"])  # başlıksız belge: yalnız kurucu fikir
+    text_src = text
+    charts.set_lang(lang)
+    text = re.sub(r"\{\{chart:([a-z0-9-]+)\}\}", r"@@CHART:\1@@", text)
+    text, maths = protect(text, lang)
+    cfg = {} if lang == i18n.DEFAULT else {"toc": {"slugify": markdown.extensions.toc.slugify_unicode}}
+    body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs=cfg)
+    body = relink(wrap_theorems(charts_in(restore(body, maths, render_math(maths)))), lang)
+    if not m:  # belgede # başlığı yoksa sayfaya h1 ver ve düz metin başlık satırını at
+        body = f"<h1>{title}</h1>\n" + re.sub(r"^<p>[^<]{1,40}</p>\n", "", body, count=1)
+    extra_head = '<link rel="stylesheet" href="/assets/katex/katex.min.css">' if maths else ""
+    desc = first_paragraph(text_src)
+    url = SITE + i18n.path(lang, name)
+    md_name = f"{name}.md"
+    md_url = f"{SITE}{i18n.prefix(lang)}/{md_name}"
+    plain_title = re.sub(r"<[^>]+>", "", html.unescape(title))
+    ld = json.dumps({
+        "@context": "https://schema.org", "@type": "TechArticle", "headline": plain_title,
+        "inLanguage": lang, "datePublished": PUB[name], "dateModified": PUB[name], "url": url,
+        "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": SITE},
+        "image": f"{SITE}/og.png", "mainEntityOfPage": url,
+        "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": SITE},
+        "associatedMedia": {"@type": "MediaObject", "contentUrl": md_url, "encodingFormat": "text/markdown"},
+        "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": SITE + i18n.path(lang, "index")},
+            {"@type": "ListItem", "position": 2, "name": plain_title, "item": url}]},
+    }, ensure_ascii=False)
+    notice = ""
+    if lang != i18n.DEFAULT:
+        notice = f'<p class="doc-notice">{T["doc.notice"]} <a href="{i18n.path(i18n.DEFAULT, name)}" hreflang="tr" lang="tr">{T["doc.notice_link"]}</a></p>'
+    out = TEMPLATE.format(
+        lang=lang, dir=i18n.direction(lang), title=title, desc=desc, body=body, extra_head=extra_head, url=url, md_url=md_url,
+        md_path=f"{i18n.prefix(lang)}/{md_name}", base=i18n.prefix(lang), site=SITE, ld=ld, notice=notice,
+        hreflang=i18n.hreflang_block(name), og_locales=i18n.og_locales(lang, name, S), i18n_json=i18n.js_json(T),
+        t_md=T["doc.md"], t_llm=T["doc.llm"], t_copy=T["doc.copy"],
         header="<!--sc:header--><!--/sc:header-->", footer="<!--sc:footer--><!--/sc:footer-->")
-    (ROOT / "frontend" / "zincir.shell.html").write_text(shell, encoding="utf-8")
-    print("-> frontend/zincir.shell.html (nginx sunmaz; /zincir backend'den)")
-    print(f"üst/alt bilgi ve varlık sürümü: {chrome.apply_all()} sayfa güncellendi")
+    d = out_dir(lang)
+    md_text = re.sub(r"\{\{chart:([a-z0-9-]+)\}\}", lambda mm: f"> *{charts.REGISTRY[mm.group(1)]()[1]}*", text_src)
+    (d / md_name).write_text(md_text, encoding="utf-8")
+    (d / f"{name}.html").write_text(out, encoding="utf-8")
+    print(f"{name}.{lang}.md -> {d.relative_to(ROOT)}/{name}.html")
+    return f"\n\n<!-- {url} -->\n\n{md_text}"
+
+
+def app_page(lang: str, page: str, S: dict) -> None:
+    ctx = ctx_for(lang, page, S)
+    T = S[lang]
+    if page == "index":
+        faq = [{"@type": "Question", "name": i18n.strip_tags(i18n.render(T[f"idx.faq.{i}.q"], ctx)),
+                "acceptedAnswer": {"@type": "Answer", "text": i18n.strip_tags(i18n.render(T[f"idx.faq.{i}.a"], ctx))}} for i in range(1, 6)]
+        ctx["ld_faq"] = json.dumps({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}, ensure_ascii=False)
+        ctx["ld_site"] = json.dumps({
+            "@context": "https://schema.org", "@type": "WebSite", "name": "fikrimdir", "url": SITE + i18n.path(lang, "index"),
+            "inLanguage": lang, "description": T["idx.site_desc"],
+            "publisher": {"@type": "Organization", "name": "fikrimdir", "url": SITE + "/", "logo": SITE + "/favicon.svg",
+                          "email": "iletisim@fikrimdir.com", "founder": {"@type": "Person", "name": "Fuli"},
+                          "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "iletisim@fikrimdir.com",
+                                           "availableLanguage": [L for L in S]}}}, ensure_ascii=False)
+    tmpl = (ROOT / "docs" / "pages" / f"{page}.tmpl.html").read_text(encoding="utf-8")
+    out = i18n.render(tmpl, ctx, f"{page}.{lang}")
+    (out_dir(lang) / f"{page}.html").write_text(out, encoding="utf-8")
+    print(f"pages/{page}.tmpl.html [{lang}] -> {page}.html")
+
+
+def page_404(S: dict) -> None:
+    ctx = ctx_for(i18n.DEFAULT, "index", S)
+    rows = []
+    for L in S:
+        if L == i18n.DEFAULT:
+            continue
+        c = dict(S[L]); c.update(i18n.urls_for(L)); c["base"] = i18n.prefix(L)
+        rows.append(f'<p lang="{L}" dir="{i18n.direction(L)}"><strong>{S[L]["e404.title"]}.</strong> {i18n.render(S[L]["e404.p"], c)}</p>')
+    ctx["e404_all"] = "".join(rows)
+    ctx["hreflang"] = ""
+    tmpl = (ROOT / "docs" / "pages" / "404.tmpl.html").read_text(encoding="utf-8")
+    (ROOT / "frontend" / "404.html").write_text(i18n.render(tmpl, ctx, "404"), encoding="utf-8")
+
+
+def sitemap(S: dict) -> None:
+    ent = []
+    pages = ["index", "explorer", "zincir", "whitepaper", "whitepaper-telif", "whitepaper-patent", "indir", "kurucu-fikir"]
+    for page in pages:
+        langs = [L for L in S if page in ("zincir",) or i18n.exists(L, page)]
+        alts = "".join(f'\n    <xhtml:link rel="alternate" hreflang="{L}" href="{SITE}{i18n.prefix(L)}/zincir"/>' if page == "zincir" else
+                       f'\n    <xhtml:link rel="alternate" hreflang="{L}" href="{SITE}{i18n.path(L, page)}"/>' for L in langs)
+        alts += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE}{"/zincir" if page == "zincir" else i18n.path(i18n.DEFAULT, page)}"/>'
+        lastmod, freq, prio = SITEMAP[page]
+        for L in langs:
+            loc = f"{SITE}{i18n.prefix(L)}/zincir" if page == "zincir" else SITE + i18n.path(L, page)
+            ent.append(f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>{lastmod}</lastmod>\n    <changefreq>{freq}</changefreq>\n"
+                       f"    <priority>{prio}</priority>{alts}\n  </url>")
+    for f, d in (("llms.txt", "2026-12-22"), ("llms-full.txt", "2026-12-22")):
+        ent.append(f"  <url>\n    <loc>{SITE}/{f}</loc>\n    <lastmod>{d}</lastmod>\n    <priority>0.3</priority>\n  </url>")
+    (ROOT / "frontend" / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(ent) + "\n</urlset>\n", encoding="utf-8")
+    print("-> frontend/sitemap.xml")
+
+
+def main() -> None:
+    S = i18n.load_all()
+    page_404(S)
+    for lang in S:
+        T = S[lang]
+        full: list[str] = []
+        for name in i18n.DOC_PAGES:
+            if i18n.doc_exists(lang, name):
+                full.append(build_doc(lang, name, S))
+        for page in i18n.APP_PAGES:
+            app_page(lang, page, S)
+        d = out_dir(lang)
+        (d / "llms-full.txt").write_text("# " + T["llms.full_title"] + "\n" + "".join(full), encoding="utf-8")
+        llms = ROOT / "docs" / "llms" / f"{lang}.txt"
+        if llms.exists():
+            lt = i18n.render(llms.read_text(encoding="utf-8"), ctx_for(lang, "index", S), f"llms.{lang}")
+            (d / "llms.txt").write_text(lt, encoding="utf-8")
+            (d / "index.md").write_text(lt, encoding="utf-8")  # ana sayfanın Markdown sürümü = llms.txt özeti
+        else:
+            print(f"UYARI: docs/llms/{lang}.txt yok")
+        (d / "explorer.md").write_text(T["exp.md"].replace("{site}", SITE).replace("{base}", i18n.prefix(lang)), encoding="utf-8")
+        z = TEMPLATE.format(
+            lang=lang, dir=i18n.direction(lang), title=T["zn.title"], desc=T["zn.desc"], body="<!--sc:summary-->", extra_head="",
+            url=f"{SITE}{i18n.prefix(lang)}/zincir", md_url=f"{SITE}{i18n.prefix(lang)}/zincir.md", md_path=f"{i18n.prefix(lang)}/zincir.md",
+            base=i18n.prefix(lang), site=SITE, notice="", hreflang="", og_locales=f'<meta property="og:locale" content="{T["_meta.og"]}">',
+            i18n_json=i18n.js_json(T), t_md=T["doc.md"], t_llm=T["doc.llm"], t_copy=T["doc.copy"],
+            ld=json.dumps({"@context": "https://schema.org", "@type": "WebPage", "name": T["zn.title"], "url": f"{SITE}{i18n.prefix(lang)}/zincir",
+                           "inLanguage": lang, "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": SITE}}, ensure_ascii=False),
+            header="<!--sc:header--><!--/sc:header-->", footer="<!--sc:footer--><!--/sc:footer-->")
+        (d / "zincir.shell.html").write_text(z, encoding="utf-8")
+    sitemap(S)
+    print(f"üst/alt bilgi ve varlık sürümü: {chrome.apply_all(S)} sayfa güncellendi")
 
 
 if __name__ == "__main__":

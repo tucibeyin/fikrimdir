@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{exp.title}}</title>
+<meta name="description" content="{{exp.desc}}">
+<link rel="canonical" href="{{canonical}}">
+{{hreflang}}
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="robots" content="index, follow">
+<link rel="alternate" type="text/markdown" href="{{site}}{{base}}/explorer.md" title="{{idx.md_title}}">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/explorer.css">
+<link rel="stylesheet" href="/assets/chrome.css">
+</head>
+<body>
+<!--sc:header--><!--/sc:header-->
+<main>
+  <h1>{{exp.h1}}</h1>
+  <div class="mut">{{exp.sub}} · <a href="{{u.home}}">{{c.home}}</a> · <a href="{{base}}/zincir">{{exp.nojs}}</a></div>
+
+  <h2>{{exp.status}}</h2>
+  <div class="grid" id="status"></div>
+
+  <h2>{{exp.addr.h}}</h2>
+  <form id="addr-form"><input id="addr" placeholder="{{exp.addr.ph}}" autocomplete="off" spellcheck="false" dir="ltr"><button>{{exp.query}}</button></form>
+  <div id="addr-out" class="mt12"></div>
+
+  <h2>{{exp.idea.h}}</h2>
+  <form id="fikir-form"><input id="fikir-id" placeholder="{{exp.idea.ph}}" autocomplete="off" spellcheck="false" dir="ltr"><button>{{exp.query}}</button></form>
+  <div id="fikir-out" class="mt12"></div>
+
+  <h2>{{exp.blocks}}</h2>
+  <div class="card tablecard"><table>
+    <thead><tr><th>{{exp.th.height}}</th><th>{{exp.th.conf}}</th><th>{{exp.th.time}}</th><th>{{exp.th.txs}}</th><th>{{exp.th.size}}</th><th>{{exp.th.id}}</th></tr></thead>
+    <tbody id="blocks"></tbody>
+  </table></div>
+</main>
+{{i18n_json}}
+<script src="/assets/js/explorer.js"></script>
+<script src="/assets/js/lang.js"></script>
+<!--sc:footer--><!--/sc:footer-->
+</body>
+</html>

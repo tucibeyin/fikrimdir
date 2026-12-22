@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fikrimdir — محفظة المتصفح</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="robots" content="noindex">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/wallet.html">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/wallet.html">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/wallet.html">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/wallet.html">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/wallet.html">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/wallet.html">
+<link rel="stylesheet" href="/assets/wallet/wallet.css?v=f72f554708">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=9c8d7b3ca7">
+</head>
+<body>
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/ar/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="التنقل الرئيسي"><a href="/ar/">الرئيسية</a><a href="/whitepaper.html">البروتوكول</a><a href="/ar/whitepaper-telif.html">telif</a><a href="/ar/whitepaper-patent.html">patent</a><a href="/ar/kurucu-fikir.html">الفكرة المؤسِّسة</a><a href="/ar/indir.html">التنزيل</a><a href="/ar/wallet.html">المحفظة</a><span class="sc-lang" role="group" aria-label="اللغة"><a href="/wallet.html" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/wallet.html" hreflang="en" lang="en" title="English">EN</a><a href="/de/wallet.html" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/wallet.html" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/wallet.html" hreflang="ar" lang="ar" title="العربية" aria-current="true">AR</a></span><a class="sc-cta" href="/ar/explorer.html">استكشف السلسلة</a></nav></div></header><!--/sc:header-->
+<main>
+  <h1>محفظة telif</h1>
+  <div class="mut warn notice"><strong>احذر الاحتيال:</strong> يجب أن يكون عنوان هذه الصفحة <strong>fikrimdir.com/ar/wallet.html</strong>. لا يحق لأي موقع أو شخص أو فريق دعم أن يطلب منك عبارة الاسترداد المكوّنة من 24 كلمة؛ اكتبها في هذه الصفحة فقط، لاستعادة محفظتك أنت.</div>
+  <div class="mut">لا تغادر المفاتيح هذا المتصفح: التوقيع والتشفير يعملان في WebAssembly داخل الصفحة، ولا يمرّر الخادم سوى المعاملة الموقَّعة.
+    · <a href="/ar/">الصفحة الرئيسية</a> · <a href="/ar/explorer.html">المستكشف</a></div>
+
+  <section id="start">
+    <div id="new-box" class="hide">
+      <h2>محفظة جديدة أو استعادة</h2>
+      <label class="mut">كلمة مرور لهذا المتصفح (8 أحرف على الأقل)</label>
+      <input id="pass-new" type="password" autocomplete="new-password">
+      <button id="btn-new">أنشئ محفظة جديدة</button>
+      <div class="mut">عند إنشاء محفظة جديدة تُعرض عليك عبارة استرداد من 24 كلمة؛ اكتبها على ورقة ولا تشاركها مع أحد، فإن فقدتها لن يستطيع أحد استعادتها. ويمكنك استعادة محفظة موجودة أدناه بكلماتها الـ 24.</div>
+      <div class="mut mt12">استعادة محفظة موجودة (24 كلمة):</div>
+      <textarea id="mn-in" spellcheck="false" autocomplete="off" dir="ltr"></textarea>
+      <button id="btn-restore" class="alt">استعادة</button>
+      <div id="mn-box" class="hide warn mnbox">
+        <b>عبارة الاسترداد الخاصة بك — اكتبها على ورقة ولا تشاركها مع أحد:</b>
+        <div id="mn-show" class="mono my8"></div>
+        <div class="mut">هذه الكلمات الـ 24 هي النسخة الاحتياطية الوحيدة للمحفظة؛ وإن ضاعت فلا يمكن استعادة الوصول إلى الأفكار.</div>
+        <button id="btn-continue">كتبتها، متابعة</button>
+      </div>
+    </div>
+    <div id="unlock-box" class="hide">
+      <h2>افتح المحفظة</h2>
+      <input id="pass-unlock" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+      <button id="btn-unlock">فتح</button>
+      <button id="btn-forget" class="alt">احذف من هذا المتصفح</button>
+    </div>
+    <div id="start-msg"></div>
+  </section>
+
+  <div id="main" class="hide">
+    <section>
+      <h2>الرصيد</h2>
+      <div id="balance" class="fs22">…</div>
+      <div class="mut">العنوان: <span class="mono" id="addr"></span></div>
+      <div class="mut mt6">ملاحظة أمنية: الشبكة جديدة وصغيرة. في عمليات النقل والدفع المهمة انتظر 6 تأكيدات على الأقل، وللمبالغ الكبيرة 100 تأكيد أو أكثر؛ ويمكنك رؤية عدد التأكيدات في <a href="/ar/explorer.html">المستكشف</a>.</div>
+      <details><summary class="mut">عناوين أخرى</summary><pre class="mono" id="addr-list"></pre></details>
+      <table><thead><tr><th>القيمة</th><th>الوضع</th><th>معرّف الفكرة</th><th title="عدّاد السلسلة: عدد عمليات النقل والكشف">العدّاد</th><th></th></tr></thead><tbody id="coins"></tbody></table>
+      <button id="btn-refresh" class="alt">تحديث</button><button id="btn-lock" class="alt">قفل</button>
+      <div id="main-msg"></div>
+    </section>
+
+    <section>
+      <h2>اكتب فكرة جديدة</h2>
+      <label class="mut">ملاحظة علنية (اختيارية، ≤512 بايت، مرئية للجميع)</label>
+      <input id="m-note" maxlength="512">
+      <label class="mut">نص الفكرة (≤10 كيلوبايت ثنائي)</label>
+      <textarea id="m-text"></textarea>
+      <label class="mut">صورة أو مقطع (اختياري، ≤12 ميبيبايت): WebP/JPEG/PNG/GIF أو ≈ دقيقة WebM (AV1+Opus، 1080p ≈ 1.5 ميغابت/ث ≈ 11 ميغابايت)</label>
+      <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/webm">
+      <label class="mut">صوت (اختياري، ≤1 ميبيبايت؛ يُفضَّل Ogg/Opus ويصلح WAV أيضاً — بمعدل ≈64 كيلوبت/ث نحو دقيقتين، وبمعدل 128 كيلوبت/ث نحو دقيقة)</label>
+      <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
+      <label class="mut">الأفكار المُشار إليها (اختياري؛ للأفلام والمسلسلات والمجموعات أو الاقتباس: المعرّفات مفصولة بمسافة/فاصلة، 16 كحد أقصى، ويُحفظ الترتيب)</label>
+      <input id="m-refs" class="mono" spellcheck="false" dir="ltr">
+      <label><input id="m-private" type="checkbox" checked> خاصة (مشفّرة؛ لا يفتحها غيرك)</label><br>
+      <label><input id="m-bulus" type="checkbox"> اختراع (يُحرق رسم إيداع قدره 1 PATENT؛ علامة مدة 20 سنة). إذا كنت تفكر في تقديم طلب براءة اختراع حقيقي فلا تكتبه علناً: فالإفصاح العلني قد يُبطل شرط الجِدّة. وعلامة المدة ليست مدة حماية قانونية.</label><br>
+      <label class="mut">الرسم (TELIF). إن كان فارغاً تُكتب المعاملة الصغيرة (≤64 كيلوبايت ثنائي: نص + صورة صغيرة) مجاناً بـ hashcash؛ أما الوسائط الأكبر (مقطع، صوت طويل) فالرسم فيها إلزامي: ≥ وحدة واحدة/بايت (12 ميغابايت ≈ 0.12 TELIF)</label>
+      <input id="m-fee" placeholder="0.0001" dir="ltr">
+      <button id="btn-mint">اكتبها كفكرة جديدة</button>
+      <div id="mint-msg"></div>
+    </section>
+
+    <section>
+      <h2>عمليات الأفكار</h2>
+      <label class="mut">معرّف الفكرة (انقر على صف في القائمة)</label>
+      <input id="i-id" class="mono" spellcheck="false" dir="ltr">
+      <button id="btn-show">عرض (فكّ التشفير)</button>
+      <button id="btn-reveal" class="alt">افتح للجميع</button>
+      <input id="i-to" placeholder="عنوان المستلم للنقل (fkm1…)" dir="ltr">
+      <input id="i-fee" placeholder="الرسم (اختياري)" dir="ltr">
+      <button id="btn-transfer" class="alt">نقل</button>
+      <div id="fikir-msg"></div>
+      <div id="show-refs" class="mono mut"></div>
+      <pre id="show-out" class="mono prewrap"></pre>
+      <img id="show-img" class="preview hide" alt="">
+      <video id="show-video" class="preview hide" controls preload="none" playsinline></video>
+      <audio id="show-audio" class="hide" controls preload="none"></audio>
+    </section>
+
+    <section>
+      <h2>حزمة الإثبات</h2>
+      <div class="mut">للفكرة المحددة (المعرّف أعلاه) تنزّل إثباتاً للسجل يمكن التحقق منه دون الوثوق بعقدة؛ ويتضمن مسار ميركل وسلسلة إثبات العمل ومرساة بيتكوين (OpenTimestamps). يمكنك إعطاء الحزمة لغيرك فيلصقها في الحقل نفسه ويتحقق منها (<span class="mono">fkm verify-proof</span> يعطي النتيجة نفسها).</div>
+      <input id="pr-height" placeholder="ارتفاع كتلة السجل (إن كان فارغاً فالحالة الراهنة للسجل؛ وللكتابة الأولى تلك الكتلة)" dir="ltr">
+      <button id="btn-proof">نزّل الحزمة وتحقق</button>
+      <textarea id="pr-json" placeholder="JSON الحزمة (يمكنك لصقه والتحقق منه)" dir="ltr"></textarea>
+      <button id="btn-verify" class="alt">تحقق مما لصقته</button>
+      <pre id="pr-out" class="mono prewrap"></pre>
+      <div id="pr-msg"></div>
+    </section>
+
+    <section>
+      <h2>إرسال telif / patent</h2>
+      <select id="p-asset"><option value="telif">TELIF</option><option value="patent">PATENT</option></select>
+      <input id="p-to" placeholder="عنوان المستلم (fkm1…)" dir="ltr">
+      <input id="p-amount" placeholder="المبلغ" dir="ltr">
+      <input id="p-fee" placeholder="الرسم (اختياري)" dir="ltr">
+      <button id="btn-pay">إرسال</button>
+      <div id="pay-msg"></div>
+    </section>
+
+    <section>
+      <h2>مبادلة فكرة (ذرّية)</h2>
+      <div class="mut">المشتري: ينشئ عرضاً بمعرّف الفكرة + السعر ← يوقّع البائع المعاملة بـ «قبول» ← يُتمّ المشتري بالعرض + المعاملة عبر «إتمام».</div>
+      <input id="s-id" class="mono" placeholder="معرّف الفكرة" dir="ltr">
+      <input id="s-price" placeholder="السعر (TELIF)" dir="ltr">
+      <button id="btn-bid">1) إنشاء عرض (المشتري)</button>
+      <textarea id="s-in" placeholder="العرض أو المعاملة الواردة" dir="ltr"></textarea>
+      <textarea id="s-bid" placeholder="عرضك أنت، للإتمام" dir="ltr"></textarea>
+      <button id="btn-accept" class="alt">2) قبول (البائع)</button>
+      <button id="btn-finish" class="alt">3) إتمام وإرسال (المشتري)</button>
+      <textarea id="s-out" placeholder="الناتج" dir="ltr"></textarea>
+      <div id="swap-msg"></div>
+    </section>
+  </div>
+
+  <div class="mut">WASM SHA-256: <span class="mono" id="wasm-hash"></span><br>
+    الشيفرة المصدرية: <span class="mono">chain/cmd/fkmwasm</span> · البناء: <span class="mono">scripts/build_wasm.sh</span></div>
+</main>
+<script type="application/json" id="i18n">{"locale": "ar-u-nu-latn", "copied": "تم النسخ", "copyfail": "تعذّر النسخ", "exp.reqfail": "فشل الطلب ({0})", "exp.waiting": "قيد الانتظار", "exp.enough": "كافٍ (للمبالغ الصغيرة)", "exp.high": "ضمان مرتفع", "exp.anchored": "مثبّت في بيتكوين", "exp.confs": "{0} تأكيد", "exp.c.height": "الارتفاع", "exp.c.ideas": "الأفكار", "exp.c.mempool": "معاملات معلّقة", "exp.c.peers": "العُقد", "exp.c.reward": "مكافأة الكتلة التالية", "exp.c.balance": "الرصيد", "exp.c.pbalance": "رصيد patent", "exp.th.output": "المخرَج", "exp.th.value": "القيمة", "exp.th.idea": "الفكرة", "exp.th.counter": "العدّاد", "exp.badid": "يجب أن يكون معرّف الفكرة سداسي عشرياً من 64 خانة", "exp.counter": "عدّاد السلسلة", "exp.mode": "الوضع", "exp.revealed": "(مكشوفة)", "exp.kind": "النوع", "exp.kind.inv": "اختراع", "exp.kind.work": "مصنَّف", "exp.kind.term": "النوع (علامة المدة: الكتلة {0})", "exp.cblock": "كتلة المحتوى", "exp.assurance": "الضمان", "exp.owner": "المالك الحالي (المفتاح العام)", "exp.meta": "الصوت: {0} · الصورة: {1} · الإحالات: {2}", "exp.yes": "موجود", "exp.no": "غير موجود", "exp.audio": "استمع إلى الصوت", "exp.image": "افتح الصورة", "exp.priv_rev": "كُشفت هذه الفكرة PRIVATE؛ ويمكن قراءة نصها بالمحفظة (fkm show).", "exp.priv": "فكرة PRIVATE: لا يُقرأ محتواها إلا بمفتاح صاحبها.", "wal.running": "جارٍ التنفيذ…", "wal.img_big": "الصورة/المقطع أكبر من 12 ميبيبايت", "wal.audio_big": "الصوت أكبر من 1 ميبيبايت (يجب أن يكون أصغر قليلاً مع شكله المشفّر)", "wal.opened": "(مكشوفة)", "wal.passshort": "يجب ألا تقل كلمة المرور عن 8 أحرف", "wal.created": "أُنشئت المحفظة: اكتب الكلمات على ورقة الآن", "wal.confirm_forget": "هل تحذف المحفظة المشفّرة في هذا المتصفح؟ بدون عبارة الاسترداد لن تستطيع الوصول إلى أفكارك.", "wal.minted": "أُرسلت · معرّف الفكرة: {0} · المعاملة: {1}", "wal.sent": "أُرسلت: {0}", "wal.refs": "الإحالات: {0}", "wal.note": "[ملاحظة]", "wal.revealed": "مكشوفة", "wal.confirm_reveal": "لا يمكن التراجع عن الكشف: ستصبح الفكرة مقروءة للجميع. هل تتابع؟", "wal.bid_ready": "العرض جاهز: أرسله إلى البائع", "wal.tx_ready": "المعاملة جاهزة: أعدها إلى المشتري", "wal.badid": "أدخل أولاً معرّف فكرة صالحاً", "wal.nopack": "تعذّر جلب الحزمة", "wal.pack_ok": "نُزّلت الحزمة وتم التحقق منها في هذه الصفحة", "wal.verified": "تم التحقق", "wal.reward": "مكافأة"}</script>
+<script src="/assets/wallet/wallet.js?v=886d6f54bc"></script>
+<script src="/assets/js/lang.js?v=0868190361"></script>
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/ar/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="التنقل السفلي"><a href="/ar/explorer.html">المستكشف</a><a href="/whitepaper.html">البروتوكول</a><a href="/ar/whitepaper-telif.html">telif</a><a href="/ar/whitepaper-patent.html">patent</a><a href="/ar/kurucu-fikir.html">الفكرة المؤسِّسة</a><a href="/ar/indir.html">التنزيل</a><a href="/ar/wallet.html">المحفظة</a><a href="/ar/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">الشيفرة المصدرية</a><a href="mailto:iletisim@fikrimdir.com">التواصل</a></nav>
+<nav class="sc-langs" aria-label="اختيار اللغة"><a href="/wallet.html" hreflang="tr" lang="tr">Türkçe</a><a href="/en/wallet.html" hreflang="en" lang="en">English</a><a href="/de/wallet.html" hreflang="de" lang="de">Deutsch</a><a href="/ru/wallet.html" hreflang="ru" lang="ru">Русский</a><a href="/ar/wallet.html" hreflang="ar" lang="ar">العربية</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; سجلّ للملكية والزمن؛ وليس تسجيلاً قانونياً لحقوق المؤلف أو لبراءة اختراع، وليس نصيحة استثمارية.</p></div></footer><!--/sc:footer-->
+</body>
+</html>

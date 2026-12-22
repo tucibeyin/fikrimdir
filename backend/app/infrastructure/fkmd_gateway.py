@@ -27,6 +27,10 @@ def _output(d: dict[str, Any]) -> Output:
     )
 
 
+# 13 MiB'a varan işlemlerin düğüme aktarımı (nginx 60 sn bekler); okuma uçları varsayılan kısa süreyi korur.
+WRITE_TIMEOUT_S = 45.0
+
+
 class FkmdGateway:
     def __init__(self, client: httpx.AsyncClient) -> None:
         self._c = client
@@ -96,7 +100,8 @@ class FkmdGateway:
         return r.content
 
     async def submit_tx(self, raw: bytes) -> TxAccepted:
-        d = await self._request("POST", "/tx", content=raw, headers={"Content-Type": "application/octet-stream"})
+        hdr = {"Content-Type": "application/octet-stream"}
+        d = await self._request("POST", "/tx", content=raw, headers=hdr, timeout=WRITE_TIMEOUT_S)
         return TxAccepted(txid=d["txid"])
 
     async def mempool(self) -> Mempool:
@@ -106,7 +111,8 @@ class FkmdGateway:
         """Yanıtı olduğu gibi (durum + gövde) döndürür; cüzdan istemcisi ham RPC biçimini bekler."""
         try:
             headers = {"Content-Type": "application/octet-stream"} if body else None
-            r = await self._c.request(method, path, content=body, headers=headers)
+            timeout = WRITE_TIMEOUT_S if body else httpx.USE_CLIENT_DEFAULT
+            r = await self._c.request(method, path, content=body, headers=headers, timeout=timeout)
         except httpx.HTTPError as exc:
             raise ChainUnavailableError("zincir düğümüne ulaşılamıyor") from exc
         return (r.status_code if r.status_code < 500 else 503), r.content

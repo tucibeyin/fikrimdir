@@ -1,0 +1,453 @@
+# fikrimdir: all documents (raw text)
+
+
+<!-- https://fikrimdir.com/en/whitepaper-telif.html -->
+
+# telif coin: whitepaper
+
+**Fuli** · fikrimdir.com · Version 1.0 · 21 December 2026
+
+**Abstract.** telif (ticker **TELIF**) is the freely circulating unit of the **idea** network: the transaction fee, the miner reward and the means of payment when ideas are bought and sold. Its supply is **unlimited**: the block reward halves every 210,000 blocks and, once it reaches 100 TELIF, stays constant forever (tail emission). This document gives all the rules of the unit with equations, theorems and charts: value conservation with linear algebra, supply with series and limits, difficulty adjustment with a difference equation, and security with probability. telif and patent are only unit names; **the chain offers no legal copyright or patent registration**, it keeps a record of ownership and time. For the second coin see the [patent coin whitepaper](whitepaper-patent.html), and for the whole network the [protocol document](whitepaper.html).
+
+## 1. Notation
+
+| Symbol | Meaning | Value |
+|---|---|---|
+| $h$ | block height | $0,1,2,\dots$ |
+| $N$ | halving interval | $210\,000$ blocks ($\approx 4$ years) |
+| $S_0$ | initial block reward | $47\,500$ TELIF |
+| $T$ | tail (floor) reward | $100$ TELIF |
+| $F_0$ | founder allocation (genesis) | $1\,050\,000\,000$ TELIF, locked in 4 tranches |
+| $u$ | unit | $1\ \text{TELIF}=10^8$ units |
+| $\Delta$ | target block time | $600$ s |
+| $b_y$ | blocks per year | $\approx 52\,560$ |
+
+## 2. Output model and value conservation
+
+The state of the chain is the set of unspent outputs (UTXO). A transaction denotes its $m$ input values by $x\in\mathbb{N}^{m}$ and its $n$ output values by $y\in\mathbb{N}^{n}$. The state transition is
+
+$$U_{h+1} = \bigl(U_h \setminus I\bigr)\ \cup\ O,$$
+
+where $I$ are the spent and $O$ the produced outputs. A valid transaction in telif satisfies a **linear inequality**:
+
+$$\mathbf{1}^{\top}x \;=\; \mathbf{1}^{\top}y \;+\; \varphi,\qquad \varphi\ \ge\ 0,$$
+
+that is, the sum of the inputs equals or exceeds the sum of the outputs; the difference $\varphi$ is the **fee** and goes to the miner who finds the block. For a block $B$ the sum of fees is $\Phi_B=\sum_{t\in B}\varphi_t$.
+
+**Theorem 1 (supply conservation).** For the total telif $S(h)$ at height $h$,
+
+$$S(h)\;=\;F_0+\sum_{j=1}^{h}R(j).$$
+
+*Proof.* In every ordinary transaction $\mathbf{1}^\top y=\mathbf{1}^\top x-\varphi$, and the fee returns to the coinbase in the same block as $R(h)+\Phi_B$; fees merely change hands. The total grows only by the fresh $R(h)$ part of the coinbase. At genesis there is only $F_0$. The result follows by induction. ∎
+
+The linear-algebra form of this: if we write the transaction as the vector $z=(x;\,-y)\in\mathbb{Z}^{m+n}$, the condition becomes $\mathbf{1}^{\top}z=\varphi\ge 0$. Fee-free exchanges ($\varphi=0$) lie on the hyperplane $\mathbf{1}^{\top}z=0$; fee-paying transactions lie in the half-space on one side of it. Creating value ($\mathbf{1}^{\top}z<0$) is impossible in any ordinary transaction.
+
+## 3. Issuance: halving and the tail
+
+The block reward is a piecewise function:
+
+$$R(h)\;=\;\max\!\Bigl(\Bigl\lfloor \dfrac{S_0}{2^{\lfloor h/N\rfloor}}\Bigr\rfloor,\ T\Bigr).$$
+
+Since $S_0/2^{8}=185{,}5>T>S_0/2^{9}=92{,}8$, the floor is in force from the **9th halving period** on ($h\ge 9N\approx 36$ years).
+
+> *Figure: TELIF block reward. It halves every 210,000 blocks (≈ 4 years) and, once it reaches the floor (T), stays constant forever.*
+
+**Theorem 2 (cumulative issuance).** For $h\ge 9N$ the total issued as block rewards is
+
+$$E(h)\;=\;\underbrace{N S_0\sum_{k=0}^{8}2^{-k}}_{N S_0\,(2-2^{-8})\ \approx\ 19{,}91\ \text{milyar}}\ +\ (h-9N)\,T .$$
+
+*Proof.* The first nine periods form a finite geometric series: $\sum_{k=0}^{8}2^{-k}=2-2^{-8}$. Every later block mints exactly $T$. Integer truncation and the fact that the genesis block's reward is not minted only make $E$ smaller. ∎
+
+**Corollary 1 (unbounded supply).** $S(h)=F_0+E(h)\to\infty$ and $S(h)\sim T\,h$ is linear; but its growth is **slow**:
+
+$$\lim_{h\to\infty}\dfrac{S(h)}{T\,h}=1,\qquad \dfrac{dS}{dh}=T\ \ (h\ge 9N).$$
+
+> *Figure: total TELIF supply. About 19.9 billion are issued as block rewards in the first 36 years; afterwards supply grows linearly and very slowly, and there is no fixed cap.*
+
+### 3.1 Inflation
+
+The relative supply growth per block is $\iota(h)=R(h)/S(h)$; the annual rate is $\iota_y\approx b_y\,R/S$. In the tail period, with the continuous-time approximation $S(t)\approx S_{36}+T\,b_y\,(t-t_{36})$,
+
+$$\iota_y(t)\;=\;\dfrac{\dot S}{S}\;=\;\dfrac{T\,b_y}{S_{36}+T\,b_y\,(t-t_{36})}\ \xrightarrow[t\to\infty]{}\ 0,\qquad \iota_y(t)\sim\dfrac{1}{t}.$$
+
+In year 36, $\iota_y\approx 5{,}256\cdot10^{6}/2{,}096\cdot10^{10}\approx 0{,}025\,\%$; that is, even though supply is unbounded, inflation goes to zero hyperbolically.
+
+> *Figure: annual inflation of TELIF. It falls quickly with each halving; in the tail-reward period it starts at 0.03% per year and approaches zero.*
+
+### 3.2 The founder allocation as a share
+
+The founder allocation is a fixed **amount**, not a ratio. Its ratio is $\theta(h)=F_0/S(h)$:
+
+| Time | Total supply | Founder share $\theta$ |
+|---|---|---|
+| ≈ year 36 after genesis | 20.96 bn | 5.01 % |
+| year 100 | 21.30 bn | 4.93 % |
+| year 1000 | ≈ 26.0 bn | 4.03 % |
+
+Over time $\theta(t)\to 0$: the allocation stays fixed while supply grows. The lock is a step function: tranche $k\in\{1,2,3,4\}$ becomes spendable at height $h\ge 52\,500\,k$; the unlocked amount is
+
+$$V(h)\;=\;\dfrac{F_0}{4}\,\min\!\bigl(\lfloor h/52\,500\rfloor,\ 4\bigr).$$
+
+## 4. Miner economics (model)
+
+Let a miner's hash rate be $H_i$, the network's total $H=\sum_i H_i$, and the miner's share $\alpha=H_i/H$. Each block falls to this miner independently with probability $\alpha$; the expected daily income is
+
+$$G_i\;=\;\alpha\cdot\dfrac{86400}{\Delta}\cdot\bigl(R+\bar\Phi\bigr)\cdot P,$$
+
+where $P$ is the price of telif and $\bar\Phi$ the average fee in a block. If $c$ is the cost per hash per second, the daily cost is $C_i=H_i\,c\cdot 86400$. At zero profit (equilibrium under free entry)
+
+$$H^{\ast}\;=\;\dfrac{(R+\bar\Phi)\,P}{\Delta\,c}.$$
+
+The daily **security budget** is $B=144\,(R+\bar\Phi)\,P$. In the tail period, because the reward $T=100$ stays constant, $B\ge 14\,400\,P$ per day; so security is proportional to the price but **never falls to zero**. In Bitcoin, when the reward goes to zero security is left to fees alone; in telif the tail reward solves this problem structurally.
+
+## 5. Difficulty and liveness
+
+### 5.1 The Poisson process
+
+With target $\tau_{\text{hedef}}$ and total hash $H$, the success probability of one attempt is $p=\tau_{\text{hedef}}/2^{256}$; finding blocks is a Poisson process and the block interval is exponentially distributed:
+
+$$f(t)\;=\;\dfrac{1}{\Delta}\,e^{-t/\Delta},\qquad \mathbb{E}[t]=\Delta=600\ \text{sn},\quad \mathrm{Var}[t]=\Delta^{2}.$$
+
+The PoW is **Argon2id** ($t=1$, $m=16$ MiB, $p=1$): because it is memory-hard, the advantage of special hardware is limited.
+
+### 5.2 Adjustment every block with ASERT
+
+From block 2 onward, the target of the next block is computed against the absolute schedule:
+
+$$\tau(h)\;=\;\tau(A)\cdot 2^{\,[(t_p-t_{a}^{-})\;-\;\Delta\,(h_p-h_A+1)]\,/\,\tau_{1/2}},\qquad \tau_{1/2}=14\,400\ \text{sn (4 saat)}.$$
+
+Here $A$ is the anchor block, $t_p,h_p$ are the parent's time and height, and $t_a^{-}$ is the time of the anchor's parent. The computation is integer fixed-point; the fractional part of $2^x$ is found with a cubic polynomial, with relative error $<0{,}013\,\%$.
+
+**Theorem 3 (schedule invariance).** If all blocks are exactly on schedule ($t_p-t_a^{-}=\Delta\,(h_p-h_A+1)$) the target equals the anchor's; if the schedule has fallen $\tau_{1/2}$ behind, the target is twice as easy, and if ahead, half as easy. *Proof:* when the exponent is $0$ the factor is $1$, and when it is $\pm1$ the factor is $2^{\pm1}$. ∎
+
+**Theorem 4 (stability).** Let the lag behind the schedule be $L_n=t_n-\Delta n$. At constant hash power the mean block time is $\Delta\,2^{-(L_n-L^\ast)/\tau_{1/2}}$, so
+
+$$\mathbb{E}\bigl[L_{n+1}-L_n\mid L_n\bigr]\;=\;\Delta\bigl(2^{-(L_n-L^\ast)/\tau_{1/2}}-1\bigr)\ \approx\ -\dfrac{\Delta\ln 2}{\tau_{1/2}}\,(L_n-L^\ast).$$
+
+This is a first-order **difference equation**; the stable feedback coefficient is $\lambda=1-\Delta\ln2/\tau_{1/2}\approx 0{,}97$, and the time constant is $\approx 35$ blocks ($\approx 6$ hours). If hash power falls by a factor $k$, blocks slow down until the schedule has fallen back by $\tau_{1/2}\log_2 k$: for $k=10$ that is $\approx 13$ hours.
+
+> *Figure: when hash power suddenly falls to a quarter, ASERT eases the target exponentially with every block; the block time returns to the target in about a day.*
+
+The half-life is a compromise: if chosen long, the timestamp leverage and the noise shrink, but recovery of a small network from the loss of miners slows down.
+
+## 6. Security: double spending
+
+Let the honest network's probability of finding a block be $p$ and the attacker's $q$ ($p+q=1$). The probability that an attacker who is $z$ blocks behind catches up (gambler's ruin):
+
+$$P_{\text{yakala}}(z)\;=\;\Bigl(\dfrac{q}{p}\Bigr)^{z}\quad(q<p),\qquad =1\quad(q\ge p).$$
+
+If the attacker's progress while the honest network finds $z$ blocks is taken as a Poisson variable with mean $\lambda=z\,q/p$ (Nakamoto), the success probability is
+
+$$P(z,q)\;=\;1-\sum_{k=0}^{z}\dfrac{\lambda^{k}e^{-\lambda}}{k!}\Bigl(1-\bigl(\tfrac{q}{p}\bigr)^{z-k}\Bigr).$$
+
+> *Figure: Nakamoto's calculation (Theorem). As the attacker's share q of the hash power grows, the number of confirmations z needed for safety rises quickly.*
+
+For $q=0{,}1$ the probability at $z=6$ confirmations is $\approx 2{,}4\cdot10^{-4}$ (consistent with Nakamoto's table). For large amounts one must wait for more than 100 confirmations. As long as the network is small (few miners), this probability is an **optimistic** estimate: a single miner obtaining the majority is a realistic risk. For this reason the chain **anchors** its state into Bitcoin every 36 blocks (OpenTimestamps), and the reorganization depth is limited to 144 blocks by default.
+
+## 7. Fee, spam and hashcash
+
+So that filling the ledger with junk is not cheap, a transaction requires either **hashcash** (a $b=20$–$24$ bit prefix in SHA-256, expected $2^{b}$ hashes) or a **fee** ($\varphi\ge \mu\cdot\text{bayt}$, $\mu=1$ unit/byte). Above 64 KiB hashcash is not enough and a fee is mandatory. The lifetime recording cost of a full 12 MB idea is
+
+$$12\cdot10^{6}\ \text{tane}\;=\;0{,}12\ \text{TELIF}.$$
+
+The number of fee-free (hashcash-only) transactions per block is $\le 32$: without a quota an attacker could fill blocks with free transactions.
+
+## 8. Quantum computers
+
+On the PoW side: Grover's algorithm needs $\approx 2^{b/2}$ steps instead of $2^{b}$ for a hash search (a square-root speedup); it is expensive to apply to the sequential, memory-hard Argon2id and is closed by adjusting the difficulty. On the signature side: Ed25519 can be broken by **Shor's** algorithm; this is why every output has a **signature scheme** field (today only Ed25519 is valid), and a quantum-resistant scheme can later be introduced simply by adding a rule.
+
+## 9. Constants
+
+| Constant | Value |
+|---|---|
+| Network name | fikir (5 bytes) |
+| Block time | 600 s, ASERT half-life 4 hours |
+| Header / maximum block body | 92 bytes / 16 MiB |
+| PoW | Argon2id ($t=1$, 16 MiB, $p=1$) |
+| Reward | 47,500, halves every 210,000 blocks, constant at 100 |
+| Maturity | 100 blocks |
+| Fee-free transaction quota | 32/block |
+| Founder allocation | 1.05 billion, 4 tranches, unlocking at block 52,500·$k$ |
+| Bitcoin anchor | every 36 blocks (OpenTimestamps) |
+
+## 10. Honest limits
+
+- **Value is not guaranteed.** The market determines the value of telif; the protocol trusts no price (the dollar included) and makes no promise of value.
+- **Unlimited supply** weakens the promise of scarcity; in return the security budget never runs out and inflation goes to zero hyperbolically.
+- **It is not a legal copyright or patent registration.** The chain keeps a record of ownership and time.
+- **PoW is weak in a small network.** The probabilities in Section 6 rely on the assumption that the majority is honest.
+
+
+<!-- https://fikrimdir.com/en/whitepaper-patent.html -->
+
+# patent coin: whitepaper
+
+**Fuli** · fikrimdir.com · Version 1.0 · 21 December 2026
+
+**Abstract.** patent (symbol **PATENT**) is the second coin of the **idea** network: the unit for ideas of the **invention** class. Copyright arises automatically and is abundant and freely circulating; a patent is closer to a term-limited privilege that requires an application and is granted in exchange for disclosure. PATENT is therefore a **fee-and-term** unit: writing an invention-class idea **burns 1 PATENT** and the record carries a 20-year **term marker**. Its supply is **unlimited** like telif's (tail emission) but at one tenth of the scale. This document states the rules with equations, theorems and charts. PATENT and telif are only unit names; **the chain does not offer legal patent registration or copyright**, it keeps a record of registered ownership and time. For telif see the [telif coin whitepaper](whitepaper-telif.html), for the whole network the [protocol document](whitepaper.html).
+
+## 1. Telif and patent: why two coins
+
+| | **telif** (work) | **patent** (invention) |
+|---|---|---|
+| Legal counterpart | arises automatically with the work | requires examination and registration by an office |
+| Term | life + 70 years | $\approx 20$ years |
+| Subject | text, music, image, audio, code | technical solution, method, device |
+| Role on the chain | free money: fees and payments | **filing fee** and term marker |
+| Supply | unlimited, reward 47,500 → 100 | unlimited, reward 4,750 → 10 |
+| Conversion | **none** (no swap between them) | **none** |
+
+The chain itself is not an institution; it cannot examine "novelty" or "inventive step". The function of the patent coin is therefore not a legal registration but an **economic and temporal record**: the record date (priority), a fee and a term marker.
+
+## 2. Notation
+
+| Symbol | Meaning | Value |
+|---|---|---|
+| $N$ | halving interval | $210\,000$ blocks |
+| $S_P$ | initial patent reward | $4\,750$ PATENT |
+| $T_P$ | tail (floor) reward | $10$ PATENT |
+| $F_P$ | founder share (genesis) | $105\,000\,000$ PATENT |
+| $\beta$ | filing fee | $1$ PATENT / invention |
+| $L$ | term marker | $1\,051\,200$ blocks ($20$ years) |
+| $f(t)$ | invention writing rate | inventions / block |
+
+## 3. Per-asset conservation of value (linear algebra)
+
+Every output carries an **asset id**: $a=0$ telif, $a=1$ patent. If the input values of asset $a$ in a transaction are $x_a$ and the output values $y_a$:
+
+$$\mathbf{1}^{\top}x_0 = \mathbf{1}^{\top}y_0+\varphi,\qquad \mathbf{1}^{\top}x_1 = \mathbf{1}^{\top}y_1 + \beta\,n_{\text{buluş}} .$$
+
+Here $\varphi\ge 0$ is the telif fee and $n_{\text{buluş}}$ is the number of new **invention** ideas in the transaction. In matrix form, with $z=(x_0;-y_0;\,x_1;-y_1)$ and the asset selector matrix
+
+$$M=\begin{pmatrix}\mathbf{1}^{\top} & \mathbf{1}^{\top}&0&0\\ 0&0&\mathbf{1}^{\top}&\mathbf{1}^{\top}\end{pmatrix},\qquad M\,z=\begin{pmatrix}\varphi\\ \beta\,n_{\text{buluş}}\end{pmatrix}.$$
+
+The two rows of the equation are independent; that is, the **balance vectors of the two assets separate linearly**.
+
+**Theorem 1 (non-convertibility).** No valid transaction converts telif into patent (or the reverse); patent arises only from block rewards (and the genesis share) and disappears only through invention fees.
+
+*Proof.* Since the rows are independent, $\mathbf{1}^\top y_1=\mathbf{1}^\top x_1-\beta n_{\text{buluş}}\le\mathbf{1}^\top x_1$. A transaction can therefore only decrease the patent total (burn). The telif input $x_0$ cannot feed the patent output $y_1$, because $y_1$ can only come from $x_1$. ∎
+
+Consequently the price ratio of patent and telif forms freely; the chain imposes no fixed rate between the two, and conversion happens on an exchange.
+
+## 4. Emission
+
+The patent reward is exactly one tenth of the telif reward and follows the same halving:
+
+$$R_P(h)\;=\;\max\!\Bigl(\Bigl\lfloor \dfrac{S_P}{2^{\lfloor h/N\rfloor}}\Bigr\rfloor,\ T_P\Bigr),\qquad \dfrac{R_P(h)}{R_T(h)}=\dfrac{1}{10}.$$
+
+In every block the miner receives two rewards at once: a telif output and a patent output (the coinbase has two outputs).
+
+> *Figure: PATENT block reward. It halves every 210,000 blocks (≈ 4 years) and, once it reaches the floor (T), stays constant forever.*
+
+**Theorem 2 (cumulative issuance).** For $h\ge 9N$ the total issued as block rewards is
+
+$$E_P(h)\;=\;N S_P\,(2-2^{-8})\;+\;(h-9N)\,T_P\;\approx\;1{,}991\ \text{milyar}\;+\;(h-9N)\cdot 10 .$$
+
+*Proof.* The first nine periods form a geometric series, $\sum_{k=0}^{8}2^{-k}=2-2^{-8}$. After that, the steps are constant at $T_P$. ∎
+
+At genesis the founder share is $F_P=105$ million PATENT (one tenth of the telif share), locked in the same four tranches: tranche $k$ opens at height $h\ge 52\,500\,k$. The total supply is $S_P(h)=F_P+E_P(h)-\mathcal{B}(h)$, where $\mathcal{B}$ is the total burned fees.
+
+## 5. Net supply: issuance and burn
+
+If $f(h)$ is the number of inventions written per block, then in the continuous-time approximation the net change in supply is
+
+$$\dfrac{dS_P}{dh}\;=\;R_P(h)\;-\;\beta\,f(h).$$
+
+The **threshold** at which net supply shrinks:
+
+$$f^{\ast}(h)\;=\;\dfrac{R_P(h)}{\beta}\ \Longrightarrow\ f^{\ast}\big|_{h<N}=4750,\qquad f^{\ast}\big|_{h\ge 9N}=10\ \ \text{buluş/blok}\ (\approx 1440\ \text{buluş/gün}).$$
+
+> *Figure: the threshold at which net supply shrinks (deflationary). If a block contains more than f*(h) inventions, burning exceeds issuance in that block. In the tail period the threshold is only 10 inventions per block.*
+
+In the tail period the annual net change is $\Delta S_P/\text{year}=52\,560\,\bigl(T_P-\beta f\bigr)$. Taking the world patent filing rate ($\approx 9\,300$ inventions/day, about $64{,}6$ inventions/block), supply falls by $\approx 2{,}9$ million a year; that is $0{,}14\,\%$ of a supply of $\approx 2{,}1$ billion: **mild deflation**. In other words, under heavy use the patent supply shrinks, and under light use it grows slowly.
+
+> *Figure: net change in PATENT supply in the tail period. If more than 1,440 inventions are written per day, burning exceeds issuance and supply shrinks (at the world's patent filing rate, ≈ 2.9 million per year, about 0.14% of supply).*
+
+**Corollary 1.** The supply has no fixed upper limit: the block reward $T_P>0$ is minted forever. Under heavy use ($f>f^{\ast}$) the net supply shrinks but cannot fall below zero, because burning is only possible from PATENT already held (nobody without a balance to burn can pay the invention fee). Under light use ($f<f^{\ast}$) the supply grows slowly.
+
+## 6. Filing fee and priority
+
+An inventor's decision to record an idea can be written with a simple expectation model. Let $v$ be the expected value from the record's priority date (the proof "I recorded this first" in a dispute), $p_\beta$ the value of one PATENT, and $c$ the other cost of the record (telif fee, preparation). The record is made only if
+
+$$v\;>\;\beta\,p_\beta+c .$$
+
+Hence **as the patent price rises** only more valuable inventions are recorded; when the price falls, cheap records multiply. The fee is a natural spam filter that adjusts with the price (the patent counterpart of hashcash/fee logic in telif).
+
+**Theorem 3 (priority order).** Of two records carrying the same commitment ($C=\mathrm{SHA}\text{-}256(\text{salt}\,\Vert\,\text{metin})$), the one confirmed **first** on the chain is the one that is smaller in the lexicographic order $(h,\text{sıra})$; this order is strict (no ties).
+
+*Proof.* The position of each transaction in the block and the height of the block are unique; the pair $(h,i)$ is totally ordered on the chain. Two different records with the same commitment cannot share the same $(h,i)$. ∎
+
+The Bitcoin anchor (every 36 blocks) ties this order to Bitcoin's time; that is, priority remains provable even against an attacker who later rewrites the chain.
+
+## 7. Term marker
+
+If an invention-class idea was written at height $h_0$, its **term marker** height is $h_0+L$ ($L=20\cdot 52\,560=1\,051\,200$ blocks). The remaining term is
+
+$$\rho(h)\;=\;\max\bigl(0,\ h_0+L-h\bigr)\ \text{blok}.$$
+
+> *Figure: term marker of an invention record. After 20 years (1,051,200 blocks) the record shows as 'expired' in the explorer; this is only a marker, not a legal protection term.*
+
+This is a **marker**: consensus does not delete the record or prevent transfer; the explorer merely shows "term marker elapsed". **It is not a legal patent protection term.**
+
+## 8. Disclosure and novelty: an important warning
+
+For anyone considering a real patent application the critical point is this: writing your invention publicly (PUBLIC) may count as **public disclosure** and in many countries can destroy the "novelty" required for a patent. There are therefore two modes:
+
+- **PRIVATE (default):** the text is encrypted; only the commitment $C=\mathrm{SHA}\text{-}256(\text{salt}\Vert\text{metin})$ and a timestamp remain on the chain. The commitment is **hiding** (with the salt) and **binding**: a different text cannot later produce the same $C$ (SHA-256 collision resistance).
+- **PUBLIC:** the text is written so that everyone can read it; the priority proof is strongest but disclosure has been made.
+
+Conclusion: someone considering a patent writes the invention as **PRIVATE**, files the legal application, and only afterwards, if they wish, opens it with REVEAL. This warning appears in the wallet next to the invention option.
+
+## 9. Security and quantum computers
+
+PATENT is protected **on the same chain, in the same block and by the same PoW** as telif; the double-spend, difficulty and ASERT analysis is identical to Sections 5 and 6 of the [telif document](whitepaper-telif.html). Against quantum computers: on the PoW side Grover gives only a square-root speed-up; on the signature side Ed25519 can be broken by Shor, so every output has a **signature scheme** field and a quantum-resistant scheme can later be introduced simply by adding a rule. The output also has an **asset id** field; a third unit may be added in the future.
+
+## 10. Constants
+
+| Constant | Value |
+|---|---|
+| Asset id | 0 telif, 1 patent |
+| Initial reward | 4,750 PATENT/block, halves every 210,000 blocks |
+| Tail reward | 10 PATENT/block, forever |
+| Founder share | 105 million PATENT, 4 tranches, open at block 52,500·$k$ |
+| Filing fee | 1 PATENT (burned) per invention idea |
+| Term marker | 1,051,200 blocks (20 years), marker only |
+| Transaction fee | paid in telif (no fees in PATENT) |
+
+## 11. Honest limits
+
+- **It is not a legal patent registration.** The chain cannot examine novelty or inventive step; it only keeps a record of registered ownership and time. For a real patent you must apply separately to the relevant office.
+- **Writing PUBLIC is disclosure** and can destroy novelty; use PRIVATE for inventions.
+- **The term marker is not a legal protection term.**
+- **Value is not guaranteed.** The market determines the value of PATENT. Without use there is no burn, and patent remains a slowly growing unit.
+- **Two coins divide attention.** Telif is the main unit of the chain; patent gains meaning only if invention records are actually used.
+
+
+<!-- https://fikrimdir.com/en/kurucu-fikir.html -->
+
+FOUNDING IDEA
+
+An idea in a person's mind exists the moment it is expressed: a sentence, a sound, an image. Until now, most of these moments have been lost, or have sat on a company's server, in an institution's archive, in short somewhere that depends on someone else's permission.
+
+fikrimdir was founded so that an idea can stand on its own. An idea consists of a page of A4 text, about a minute of audio and about a minute of imagery (a photograph or a clip). When text, sound and image come together, they approach the way a person perceives and describes the world. A poem and its recitation, a melody and its lyrics, the description of an invention and its drawing, the portrait of a face and its story, the presentation of a business idea: all of these are ideas.
+
+Ideas can be linked to one another. A film, a series, a short film is made from many ideas coming together. An idea refers to ideas written before it; it does not carry them, it points to them.
+
+The moment an idea is written it enters the chain, takes its place in line, gains time. Its owner is the person who holds their own key. An idea can be written privately (encrypted) or publicly. Only the holder of the key reads a private idea; if they decide to open it, everyone sees it. An idea can be transferred, sold, gifted: ownership changes hands with a signature. No institution's approval and no server's permission is needed.
+
+The native coin of this chain is telif. Miners keep the network secure and earn telif in return. telif is the unit for writing ideas and buying ideas. Writing a small idea needs no telif, a small proof of work is enough; ideas with large audio and imagery pay a fee proportional to their size.
+
+We state our limit from the start. The chain shows when, and with whose key, a text, a sound or an image was first written. It does not say that the idea is original, that it was taken from no one, or that a law protects it. Saying that is not the chain's job; it is the job of people. The chain says only this: "These bits were written at this moment, with this key, and they are still here."
+
+This first record is the founding idea of that chain: that the ideas in people's minds live in the digital world without being lost, change hands, and that every kind of idea, on the basis of text, sound and image, becomes digital property.
+
+Ideas are immortal.
+
+Fuli · fikrimdir.com · 19 December 2026
+
+
+<!-- https://fikrimdir.com/en/indir.html -->
+
+# Mining and download
+
+This page provides the two programs you need to join the fikrimdir network: **fkmd** (node and miner) and **fkm** (wallet and command line). Both are in every archive. The network is permissionless: no permission or account is needed from anyone.
+
+## How to earn your first telif
+
+telif is **not distributed**; blocks are its only source. The way to get your first telif is to mine: a miner who finds a block receives the block reward (currently 47,500 TELIF) at their own address; the reward becomes spendable after 100 blocks. Argon2id needs 16 MiB of memory per attempt, so an ordinary processor is enough; graphics cards and special hardware give no advantage.
+
+A small idea (text and a small image, up to 64 KiB) needs no telif; only a small proof-of-work is solved. So you do not have to earn telif first before you start writing ideas.
+
+## Download
+
+| System | File | SHA-256 |
+|---|---|---|
+| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `c238af732795bdf06ff261ff6901afd8a22b39ce794696a27ed24e1ef66a0c44` |
+| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `f128d04b63898b600cd6342aa02b0c97f0994431141cdbb90b0cbcbf84c2ef28` |
+| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `dc0224b6875f0ece647f1da6693ba7544f3a9c49db9eb71bb895644d6f539182` |
+| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `71095a6c66e350a939c633c05355bc10eba394074b2d47f48469b6d4494307f6` |
+| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `1901c0a0161db859cfce5701814d47d6f62493c49a2115937519b937704ac768` |
+
+Release: first release, 2026-12-22. All digests in a single file: [SHA256SUMS](/indir/SHA256SUMS) (signature: [SHA256SUMS.sig](/indir/SHA256SUMS.sig)).
+
+## Verify: against fake software
+
+Download only from **fikrimdir.com**. Similar addresses (such as fikrimdir, fikirmdir, fikrimdir.net) in search results, ads, email or chat are not ours. We never ask for your 24-word recovery phrase, your password or your private key; anyone who does is a scammer.
+
+**1. Digest.** Verify that the file was not corrupted during download: `sha256sum -c SHA256SUMS` on Linux, `shasum -a 256 -c SHA256SUMS` on macOS, `certutil -hashfile fikrimdir-windows-amd64.zip SHA256` on Windows (the value printed must match the table above).
+
+**2. Signature.** The digest file [SHA256SUMS](/indir/SHA256SUMS) is signed with our key ([SHA256SUMS.sig](/indir/SHA256SUMS.sig)). Even if the server were compromised, an attacker cannot produce a valid signature, so this is the real protection. The `ssh-keygen` that ships with Linux, macOS and Windows 10+ is enough:
+
+```
+curl -O https://fikrimdir.com/indir/SHA256SUMS
+curl -O https://fikrimdir.com/indir/SHA256SUMS.sig
+curl -o allowed_signers https://fikrimdir.com/indir/allowed_signers
+ssh-keygen -Y verify -f allowed_signers -I fikrimdir -n fikrimdir-release -s SHA256SUMS.sig < SHA256SUMS
+```
+
+The output must begin with `Good "fikrimdir-release" signature`. The fingerprint of the signing key (ed25519):
+
+```
+SHA256:tF3I8bUZy5tyhdm11w0SdGnmAUJJStR2UEJ5hPXrBuU
+```
+
+The single line of the `allowed_signers` file is the following; compare it with this page or with another channel (for example by having it confirmed via [iletisim@fikrimdir.com](mailto:iletisim@fikrimdir.com)):
+
+```
+fikrimdir namespaces="fikrimdir-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDb7AOQZrcpFqXRxYZKY4dE9a7hARAsJBVJbBdL702TL
+```
+
+The programs are not yet signed by the operating system (no Apple/Microsoft code signature): macOS may warn on first launch (`xattr -d com.apple.quarantine fkm fkmd`), and Windows SmartScreen may say "unknown publisher". That is why the two verifications above matter.
+
+## Source code and building it yourself
+
+All source code is public (MIT license): <https://github.com/tucibeyin/fikrimdir>. The binaries of this release were built from commit `66759a0`. You can read the code and build it yourself if you like (Go 1.24):
+
+```
+git clone https://github.com/tucibeyin/fikrimdir
+cd fikrimdir/chain
+go test ./...
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkmd ./cmd/fkmd
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkm  ./cmd/fkm
+```
+
+A binary you built yourself joins the same network under the same rules as the one you downloaded. The consensus rules are written in the [protocol whitepaper](/whitepaper.html).
+
+## Create a wallet
+
+```
+./fkm new
+```
+
+It asks for a password and prints a **24-word recovery phrase**. Write it on paper and share it with no one: if you lose it, nobody can access your telif and your ideas, and we cannot recover it. The last line of the output is your address (`fkm1…`); it can also be shown later with `./fkm addr`. The wallet file is kept encrypted with your password at `~/.fkm/wallet.json`.
+
+## Run the node and the miner
+
+```
+./fkmd -net mainnet -data ./fikrimdir-data \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717 \
+  -mine -miner fkm1...youraddress
+```
+
+- `-miner` is the address the reward is written to.
+- The node downloads the chain from its peers and verifies it; the first synchronization can take a while. To see the status, run `./fkm status` in another window (height, number of peers).
+- To let others connect to you, add `-listen 0.0.0.0:7717` and open port 7717/tcp; this is not needed behind a modem, mining still works.
+- To apply checkpoints tied to the Bitcoin anchor, you can add `-checkpoints ./checkpoints.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints`.
+- Stop the node with Ctrl+C before shutting it down; it continues where it left off as long as the data directory is not deleted.
+
+To see your balance run `./fkm balance`. If you only want to use the wallet without running your own node, add `-rpc https://fikrimdir.com/api/rpc` to the `fkm` commands.
+
+## Write an idea
+
+```
+./fkm mint -public -text "My idea is here."
+```
+
+If you do not pass `-public`, the idea is written encrypted (PRIVATE) by default. Use `-image` and `-audio` for image and audio, and `-ref` to reference other ideas. Run `./fkm` for all commands. A written idea is permanent on the chain and cannot be deleted.
+
+## Honest limits
+
+- The network is new and has few miners; in the first days the block time may be longer than the target (10 minutes). For valuable transactions wait for several block confirmations.
+- This is the first release and the software has not yet been widely tested. Use it at your own risk.
+- telif and patent are only unit names; they grant no legal copyright or patent registration and are not investment advice.
+- To report a problem: [iletisim@fikrimdir.com](mailto:iletisim@fikrimdir.com).

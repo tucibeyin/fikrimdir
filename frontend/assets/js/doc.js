@@ -4,7 +4,10 @@
     'use strict';
 
     // Bu adresler aynı şablonu ve CSS'i paylaşır; ana sayfa, gezgin ve cüzdan kendi tasarımıyla tam yüklenir.
-    var DOC_PATHS = ['/whitepaper.html', '/whitepaper-telif.html', '/whitepaper-patent.html', '/kurucu-fikir.html', '/indir.html', '/zincir'];
+    var DOC_RE = /^(?:\/(?:en|de|ru|ar))?\/(?:whitepaper|whitepaper-telif|whitepaper-patent|kurucu-fikir|indir)\.html$|^(?:\/(?:en|de|ru|ar))?\/zincir$/;
+    function langOf(p) { var m = /^\/(en|de|ru|ar)(?:\/|$)/.exec(p); return m ? m[1] : 'tr'; }
+    var T = {};
+    try { T = JSON.parse(document.getElementById('i18n').textContent); } catch (e) { /* sözlük yoksa varsayılan */ }
 
     document.addEventListener('click', function (ev) {
         var btn = ev.target.closest && ev.target.closest('[data-copy-md]');
@@ -13,14 +16,16 @@
         fetch(btn.getAttribute('data-copy-md'), { credentials: 'omit' })
             .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); })
             .then(function (t) { return navigator.clipboard.writeText(t); })
-            .then(function () { btn.textContent = 'Kopyalandı'; })
-            .catch(function () { btn.textContent = 'Kopyalanamadı'; })
+            .then(function () { btn.textContent = T.copied || 'Copied'; })
+            .catch(function () { btn.textContent = T.copyfail || 'Copy failed'; })
             .then(function () { setTimeout(function () { btn.textContent = label; }, 2000); });
     });
 
     if (!window.fetch || !window.DOMParser || !window.history || !history.pushState) { return; }
 
-    function isDoc(u) { return u.origin === location.origin && DOC_PATHS.indexOf(u.pathname) !== -1; }
+    // Yalnız aynı dildeki belge sayfaları arasında yumuşak geçiş (dil/yön değişimi tam yükleme ister).
+    function isDoc(u) { return u.origin === location.origin && DOC_RE.test(u.pathname); }
+    function sameLang(u) { return langOf(u.pathname) === langOf(location.pathname); }
 
     function swap(html) {
         var next = new DOMParser().parseFromString(html, 'text/html');
@@ -38,6 +43,12 @@
         });
         var fa = document.querySelector('.sc-footer a[rel="alternate"]'), fb = next.querySelector('.sc-footer a[rel="alternate"]');
         if (fa && fb) { fa.setAttribute('href', fb.getAttribute('href')); }
+        ['.sc-lang', '.sc-langs'].forEach(function (sel) {  // dil bağlantıları yeni sayfanın karşılıklarına işaret etsin
+            var x = document.querySelector(sel), y = next.querySelector(sel);
+            if (x && y) { x.innerHTML = y.innerHTML; }
+        });
+        document.querySelectorAll('link[rel="alternate"][hreflang]').forEach(function (n) { n.remove(); });
+        next.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(function (n) { document.head.appendChild(n.cloneNode(true)); });
         return true;
     }
 
@@ -58,7 +69,7 @@
         var a = ev.target.closest && ev.target.closest('a[href]');
         if (!a || a.target || a.hasAttribute('download')) { return; }
         var u = new URL(a.href, location.href);
-        if (!isDoc(u) || (u.pathname === location.pathname && u.hash)) { return; }
+        if (!isDoc(u) || !sameLang(u) || (u.pathname === location.pathname && u.hash)) { return; }
         if (!isDoc(new URL(location.href))) { return; }
         ev.preventDefault();
         go(u.pathname + u.search + u.hash, true);

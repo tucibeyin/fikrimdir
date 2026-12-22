@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{wal.title}}</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="robots" content="noindex">
+{{hreflang}}
+<link rel="stylesheet" href="/assets/wallet/wallet.css">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css">
+</head>
+<body>
+<!--sc:header--><!--/sc:header-->
+<main>
+  <h1>{{wal.h1}}</h1>
+  <div class="mut warn notice">{{wal.scam}}</div>
+  <div class="mut">{{wal.intro}}
+    · <a href="{{u.home}}">{{c.home}}</a> · <a href="{{u.explorer}}">{{wal.explorer}}</a></div>
+
+  <section id="start">
+    <div id="new-box" class="hide">
+      <h2>{{wal.new.h}}</h2>
+      <label class="mut">{{wal.new.pass}}</label>
+      <input id="pass-new" type="password" autocomplete="new-password">
+      <button id="btn-new">{{wal.new.btn}}</button>
+      <div class="mut">{{wal.new.note}}</div>
+      <div class="mut mt12">{{wal.restore.lbl}}</div>
+      <textarea id="mn-in" spellcheck="false" autocomplete="off" dir="ltr"></textarea>
+      <button id="btn-restore" class="alt">{{wal.restore.btn}}</button>
+      <div id="mn-box" class="hide warn mnbox">
+        <b>{{wal.mn.t}}</b>
+        <div id="mn-show" class="mono my8"></div>
+        <div class="mut">{{wal.mn.d}}</div>
+        <button id="btn-continue">{{wal.mn.go}}</button>
+      </div>
+    </div>
+    <div id="unlock-box" class="hide">
+      <h2>{{wal.unlock.h}}</h2>
+      <input id="pass-unlock" type="password" autocomplete="current-password" placeholder="{{wal.unlock.ph}}">
+      <button id="btn-unlock">{{wal.unlock.btn}}</button>
+      <button id="btn-forget" class="alt">{{wal.unlock.forget}}</button>
+    </div>
+    <div id="start-msg"></div>
+  </section>
+
+  <div id="main" class="hide">
+    <section>
+      <h2>{{wal.bal.h}}</h2>
+      <div id="balance" class="fs22">…</div>
+      <div class="mut">{{wal.bal.addr}} <span class="mono" id="addr"></span></div>
+      <div class="mut mt6">{{wal.bal.note}}</div>
+      <details><summary class="mut">{{wal.bal.more}}</summary><pre class="mono" id="addr-list"></pre></details>
+      <table><thead><tr><th>{{wal.th.value}}</th><th>{{wal.th.mode}}</th><th>{{wal.th.id}}</th><th title="{{wal.th.counter_tip}}">{{wal.th.counter}}</th><th></th></tr></thead><tbody id="coins"></tbody></table>
+      <button id="btn-refresh" class="alt">{{wal.refresh}}</button><button id="btn-lock" class="alt">{{wal.lock}}</button>
+      <div id="main-msg"></div>
+    </section>
+
+    <section>
+      <h2>{{wal.mint.h}}</h2>
+      <label class="mut">{{wal.mint.note}}</label>
+      <input id="m-note" maxlength="512">
+      <label class="mut">{{wal.mint.text}}</label>
+      <textarea id="m-text"></textarea>
+      <label class="mut">{{wal.mint.image}}</label>
+      <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/webm">
+      <label class="mut">{{wal.mint.audio}}</label>
+      <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
+      <label class="mut">{{wal.mint.refs}}</label>
+      <input id="m-refs" class="mono" spellcheck="false" dir="ltr">
+      <label><input id="m-private" type="checkbox" checked> {{wal.mint.private}}</label><br>
+      <label><input id="m-bulus" type="checkbox"> {{wal.mint.invention}}</label><br>
+      <label class="mut">{{wal.mint.fee}}</label>
+      <input id="m-fee" placeholder="0.0001" dir="ltr">
+      <button id="btn-mint">{{wal.mint.btn}}</button>
+      <div id="mint-msg"></div>
+    </section>
+
+    <section>
+      <h2>{{wal.ops.h}}</h2>
+      <label class="mut">{{wal.ops.id}}</label>
+      <input id="i-id" class="mono" spellcheck="false" dir="ltr">
+      <button id="btn-show">{{wal.ops.show}}</button>
+      <button id="btn-reveal" class="alt">{{wal.ops.reveal}}</button>
+      <input id="i-to" placeholder="{{wal.ops.to}}" dir="ltr">
+      <input id="i-fee" placeholder="{{wal.ops.fee}}" dir="ltr">
+      <button id="btn-transfer" class="alt">{{wal.ops.transfer}}</button>
+      <div id="fikir-msg"></div>
+      <div id="show-refs" class="mono mut"></div>
+      <pre id="show-out" class="mono prewrap"></pre>
+      <img id="show-img" class="preview hide" alt="">
+      <video id="show-video" class="preview hide" controls preload="none" playsinline></video>
+      <audio id="show-audio" class="hide" controls preload="none"></audio>
+    </section>
+
+    <section>
+      <h2>{{wal.proof.h}}</h2>
+      <div class="mut">{{wal.proof.d}}</div>
+      <input id="pr-height" placeholder="{{wal.proof.height}}" dir="ltr">
+      <button id="btn-proof">{{wal.proof.btn}}</button>
+      <textarea id="pr-json" placeholder="{{wal.proof.json}}" dir="ltr"></textarea>
+      <button id="btn-verify" class="alt">{{wal.proof.verify}}</button>
+      <pre id="pr-out" class="mono prewrap"></pre>
+      <div id="pr-msg"></div>
+    </section>
+
+    <section>
+      <h2>{{wal.pay.h}}</h2>
+      <select id="p-asset"><option value="telif">TELIF</option><option value="patent">PATENT</option></select>
+      <input id="p-to" placeholder="{{wal.pay.to}}" dir="ltr">
+      <input id="p-amount" placeholder="{{wal.pay.amount}}" dir="ltr">
+      <input id="p-fee" placeholder="{{wal.ops.fee}}" dir="ltr">
+      <button id="btn-pay">{{wal.pay.btn}}</button>
+      <div id="pay-msg"></div>
+    </section>
+
+    <section>
+      <h2>{{wal.swap.h}}</h2>
+      <div class="mut">{{wal.swap.d}}</div>
+      <input id="s-id" class="mono" placeholder="{{wal.swap.id}}" dir="ltr">
+      <input id="s-price" placeholder="{{wal.swap.price}}" dir="ltr">
+      <button id="btn-bid">{{wal.swap.bid}}</button>
+      <textarea id="s-in" placeholder="{{wal.swap.in}}" dir="ltr"></textarea>
+      <textarea id="s-bid" placeholder="{{wal.swap.mybid}}" dir="ltr"></textarea>
+      <button id="btn-accept" class="alt">{{wal.swap.accept}}</button>
+      <button id="btn-finish" class="alt">{{wal.swap.finish}}</button>
+      <textarea id="s-out" placeholder="{{wal.swap.out}}" dir="ltr"></textarea>
+      <div id="swap-msg"></div>
+    </section>
+  </div>
+
+  <div class="mut">WASM SHA-256: <span class="mono" id="wasm-hash"></span><br>
+    {{wal.source}}: <span class="mono">chain/cmd/fkmwasm</span> · {{wal.build}}: <span class="mono">scripts/build_wasm.sh</span></div>
+</main>
+{{i18n_json}}
+<script src="/assets/wallet/wallet.js"></script>
+<script src="/assets/js/lang.js"></script>
+<!--sc:footer--><!--/sc:footer-->
+</body>
+</html>

@@ -2,6 +2,10 @@
 (function () {
     'use strict';
 
+    var T = {};
+    try { T = JSON.parse(document.getElementById('i18n').textContent); } catch (e) { /* sözlük yoksa varsayılan */ }
+    var LOC = T.locale || 'tr-TR';
+
     // --- Mobil menü ---
     var menuBtn = document.getElementById('menuBtn');
     var mobileMenu = document.getElementById('mobileMenu');
@@ -89,10 +93,10 @@
             fetch('/api/v1/chain/status', { headers: { Accept: 'application/json' } })
                 .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
                 .then(function (s) {
-                    set('live-height', s.height.toLocaleString('tr-TR'));
-                    set('live-fikirler', s.fikirler.toLocaleString('tr-TR'));
+                    set('live-height', s.height.toLocaleString(LOC));
+                    set('live-fikirler', s.fikirler.toLocaleString(LOC));
                     set('live-peers', String(s.peers));
-                    set('live-subsidy', (s.subsidy / 1e8).toLocaleString('tr-TR'));
+                    set('live-subsidy', (s.subsidy / 1e8).toLocaleString(LOC));
                 })
                 .catch(function () { /* sayaçlar "—" kalır */ });
         };

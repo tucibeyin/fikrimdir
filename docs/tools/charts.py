@@ -6,6 +6,19 @@ from __future__ import annotations
 
 import math
 
+from charts_i18n import PERCENT, STR, UNITS
+
+LANG = "tr"
+
+
+def set_lang(lang: str) -> None:
+    global LANG
+    LANG = lang
+
+
+def _t(key: str, **kw) -> str:
+    return STR[key].get(LANG, STR[key]["en"]).format(**kw)
+
 W, H = 680, 340
 ML, MR, MT, MB = 64, 18, 18, 48
 BLOCKS_PER_YEAR = 52_560
@@ -26,12 +39,13 @@ def patent_reward(h: int) -> float:
 
 def _fmt(v: float) -> str:
     a = abs(v)
+    b, m, k = UNITS.get(LANG, UNITS["en"])
     if a >= 1e9:
-        s = f"{v / 1e9:g} mlr"
+        s = f"{v / 1e9:g} {b}"
     elif a >= 1e6:
-        s = f"{v / 1e6:g} mn"
+        s = f"{v / 1e6:g} {m}"
     elif a >= 1e3:
-        s = f"{v / 1e3:g} bin"
+        s = f"{v / 1e3:g} {k}"
     else:
         s = f"{v:g}"
     return s
@@ -174,63 +188,63 @@ def reward_schedule(which: str) -> tuple[str, str]:
     name = "TELIF" if which == "telif" else "PATENT"
     hi = 47_500 if which == "telif" else 4_750
     lo = 100 if which == "telif" else 10
-    c = Chart(f"{name} blok ödülü R(h)", "yıl", f"blok ödülü ({name}, log)", (0, 60), (lo / 2, hi * 2), ylog=True)
+    c = Chart(_t("rs.title", name=name), _t("year"), _t("rs.y", name=name), (0, 60), (lo / 2, hi * 2), ylog=True)
     pts = [(h / BLOCKS_PER_YEAR, r(h)) for h in range(0, 60 * BLOCKS_PER_YEAR, 5000)]
     c.line(pts, "c1", f"R(h) = max(⌊S₀/2^⌊h/N⌋⌋, T)", step=True)
-    c.hmark(lo, f"kuyruk T = {lo}")
-    c.vmark(9 * HALVING / BLOCKS_PER_YEAR, "9. yarılanma ≈ 36 yıl")
-    return c.svg(), f"Şekil: {name} blok ödülü. Her 210.000 blokta (≈ 4 yıl) yarılanır, tabana (T) inince sonsuza kadar sabit kalır."
+    c.hmark(lo, _t("rs.tail", lo=lo))
+    c.vmark(9 * HALVING / BLOCKS_PER_YEAR, _t("rs.h9"))
+    return c.svg(), _t("rs.cap", name=name)
 
 
 def supply_telif() -> tuple[str, str]:
-    c = Chart("TELIF toplam arz S(t)", "yıl", "toplam arz (milyar TELIF)", (0, 100), (0, 22), yfmt=lambda v: f"{v:g}")
+    c = Chart(_t("ts.title"), _t("year"), _t("ts.y"), (0, 100), (0, 22), yfmt=lambda v: f"{v:g}")
     pts = [(y, s / 1e9) for y, s in _supply_fast(telif_reward, FOUNDER_T, 100)]
     c.line(pts, "c1", "S(t) = F₀ + E(t)")
-    c.hmark(FOUNDER_T / 1e9, "kurucu payı F₀")
-    c.vmark(36, "kuyruk başlar")
-    return c.svg(), "Şekil: TELIF toplam arzı. İlk 36 yılda ≈ 19,9 milyar blok ödülüyle çıkar; sonra arz doğrusal ve çok yavaş büyür, sabit bir tavan yoktur."
+    c.hmark(FOUNDER_T / 1e9, _t("ts.founder"))
+    c.vmark(36, _t("ts.tail"))
+    return c.svg(), _t("ts.cap")
 
 
 def inflation_telif() -> tuple[str, str]:
-    c = Chart("TELIF yıllık enflasyon ι(t)", "yıl", "yıllık arz artışı (% , log)", (0, 100), (0.01, 100), ylog=True,
-              yfmt=lambda v: f"%{v:g}")
+    c = Chart(_t("inf.title"), _t("year"), _t("inf.y"), (0, 100), (0.01, 100), ylog=True,
+              yfmt=lambda v: PERCENT.get(LANG, PERCENT["en"]).format(v=f"{v:g}"))
     s = _supply_fast(telif_reward, FOUNDER_T, 100)
     pts = [(s[i][0] + 0.5, (s[i + 1][1] - s[i][1]) / s[i][1] * 100) for i in range(1, 100)]
     c.line(pts, "c1", "ι(t) = ΔS / S")
-    return c.svg(), "Şekil: TELIF'in yıllık enflasyonu. Yarılanmalarla hızla düşer; kuyruk ödülü döneminde her yıl %0,03'ten başlayıp sıfıra yaklaşır."
+    return c.svg(), _t("inf.cap")
 
 
 def patent_net_tail() -> tuple[str, str]:
     """Kuyruk döneminde (ödül 10/blok) yıllık net PATENT arz değişimi, günlük buluş sayısına göre."""
-    c = Chart("Kuyruk döneminde yıllık net PATENT değişimi", "günlük buluş sayısı (her biri 1 PATENT yakar)", "yıllık net arz değişimi (milyon PATENT)",
+    c = Chart(_t("pn.title"), _t("pn.x"), _t("pn.y"),
               (0, 12000), (-4, 1), yfmt=lambda v: f"{v:g}")
     pts = [(f, BLOCKS_PER_YEAR * (10 - f / 144.0) / 1e6) for f in range(0, 12001, 200)]
     c.legend_pos = "bl"
-    c.line(pts, "c1", "ΔS/yıl = 52.560·(R_P − f/144)")
-    c.hmark(0, "net değişim 0")
-    c.vmark(1440, "denge: 1.440/gün")
-    c.vmark(9300, "dünya ölçeği ≈ 9.300/gün")
-    return c.svg(), "Şekil: PATENT'in kuyruk dönemindeki net arz değişimi. Günde 1.440'tan fazla buluş yazılırsa yakım ihracı aşar ve arz küçülür (dünya patent başvuru hızında yılda ≈ 2,9 milyon, arzın ≈ %0,14'ü)."
+    c.line(pts, "c1", _t("pn.leg"))
+    c.hmark(0, _t("pn.zero"))
+    c.vmark(1440, _t("pn.eq"))
+    c.vmark(9300, _t("pn.world"))
+    return c.svg(), _t("pn.cap")
 
 
 def patent_vs_telif_ratio() -> tuple[str, str]:
-    c = Chart("Blok başına çıkan PATENT / TELIF oranı", "yıl", "oran", (0, 60), (0, 0.2), yfmt=lambda v: f"{v:g}")
+    c = Chart(_t("pr.title"), _t("year"), _t("ratio"), (0, 60), (0, 0.2), yfmt=lambda v: f"{v:g}")
     pts = [(h / BLOCKS_PER_YEAR, patent_reward(h) / telif_reward(h)) for h in range(0, 60 * BLOCKS_PER_YEAR, 5000)]
     c.line(pts, "c1", "R_P(h) / R_T(h)", step=True)
-    return c.svg(), "Şekil: patent ödülü hep telifin onda biridir (4.750/47.500 ve 10/100); oran yarılanmalarda ve kuyrukta sabit kalır."
+    return c.svg(), _t("pr.cap")
 
 
 def breakeven_patent() -> tuple[str, str]:
-    c = Chart("Yakımın ihracı geçtiği başvuru hızı", "yıl", "blok başına buluş (log)", (0, 60), (5, 6000), ylog=True,
+    c = Chart(_t("be.title"), _t("year"), _t("be.y"), (0, 60), (5, 6000), ylog=True,
               yfmt=lambda v: f"{v:g}")
     pts = [(h / BLOCKS_PER_YEAR, patent_reward(h)) for h in range(0, 60 * BLOCKS_PER_YEAR, 5000)]
     c.legend_pos = "bl"
-    c.line(pts, "c1", "f*(h) = R_P(h) / ücret", step=True)
-    return c.svg(), "Şekil: net arzı küçülten (deflasyonist) eşik. Bir blokta f*(h)'den çok buluş yazılırsa o blokta yakım ihracı aşar. Kuyruk döneminde eşik yalnızca 10 buluş/blok'tur."
+    c.line(pts, "c1", _t("be.leg"), step=True)
+    return c.svg(), _t("be.cap")
 
 
 def nakamoto() -> tuple[str, str]:
-    c = Chart("Çifte harcama başarı olasılığı P(z, q)", "onay sayısı z", "başarı olasılığı (log)", (0, 30), (1e-8, 1), ylog=True,
+    c = Chart(_t("nk.title"), _t("nk.x"), _t("nk.y"), (0, 30), (1e-8, 1), ylog=True,
               yfmt=lambda v: f"{v:g}")
     classes = ["c1", "c2", "c3", "c4"]
     for cls, q in zip(classes, (0.10, 0.20, 0.30, 0.40)):
@@ -244,13 +258,13 @@ def nakamoto() -> tuple[str, str]:
                 s += pois * (1 - (q / p) ** (z - k))
             pts.append((z, max(1 - s, 1e-8)))
         c.line(pts, cls, f"q = {q:g}", dash=(cls != "c1"))
-    return c.svg(), "Şekil: Nakamoto'nun hesabı (Teorem). Hash gücünün oranı q arttıkça güvenli olmak için gereken onay sayısı z hızla artar."
+    return c.svg(), _t("nk.cap")
 
 
 def asert_step() -> tuple[str, str]:
     """Hesaplama gücü bir anda 4 kat düşer; ASERT ile blok aralığı (saniye) nasıl toparlanır (akışkan yaklaşım)."""
     tau, ideal = 14400.0, 600.0
-    c = Chart("ASERT adım tepkisi: hash gücü 4 kat düşerse", "blok (düşüşten sonra)", "ortalama blok süresi (dk)", (0, 160), (0, 45),
+    c = Chart(_t("as.title"), _t("as.x"), _t("as.y"), (0, 160), (0, 45),
               yfmt=lambda v: f"{v:g}")
     pts = []
     L = 0.0  # programın gerisi (sn)
@@ -262,16 +276,16 @@ def asert_step() -> tuple[str, str]:
         pts.append((n, bt / 60))
         L += bt - ideal
     c.line(pts, "c1", "Δt(n)")
-    c.hmark(10, "hedef 10 dk")
-    return c.svg(), "Şekil: ASERT hash gücü bir anda dörtte birine düşünce hedefi her blokta üstel olarak kolaylaştırır; blok süresi yaklaşık bir günde hedefe döner."
+    c.hmark(10, _t("as.target"))
+    return c.svg(), _t("as.cap")
 
 
 def term_clock() -> tuple[str, str]:
-    c = Chart("Buluş kaydının süre işareti", "yıl", "kalan süre (yıl)", (0, 24), (0, 21), yfmt=lambda v: f"{v:g}")
+    c = Chart(_t("tc.title"), _t("year"), _t("tc.y"), (0, 24), (0, 21), yfmt=lambda v: f"{v:g}")
     pts = [(x / 4, max(20 - x / 4, 0)) for x in range(0, 24 * 4 + 1)]
-    c.line(pts, "c1", "kalan = max(20 − yaş, 0)")
-    c.vmark(20, "süre işareti")
-    return c.svg(), "Şekil: buluş kaydının süre işareti. 20 yıl (1.051.200 blok) dolunca kayıt gezginde 'süresi doldu' görünür; bu yasal koruma süresi değil, yalnız bir işarettir."
+    c.line(pts, "c1", _t("tc.leg"))
+    c.vmark(20, _t("tc.mark"))
+    return c.svg(), _t("tc.cap")
 
 
 REGISTRY = {

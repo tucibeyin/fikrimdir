@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fikrimdir — سلسلة للأفكار | عملة telif، سجلّ بلا إذن</title>
+    <meta name="description" content="fikrimdir: سلسلة بلا إذن تُكتب فيها الأفكار (نص وصورة وصوت وفيديو قصير) علناً أو مشفّرة، وتبقى في مفتاح صاحبها، ويمكن نقل ملكيتها.">
+    <meta name="keywords" content="فكرة، بلوكشين، عملة telif، ختم زمني، سلسلة بلا إذن، إثبات العمل، تداول الأفكار">
+    <meta name="author" content="Fuli">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <link rel="canonical" href="https://fikrimdir.com/ar/">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/">
+    <link rel="alternate" type="text/markdown" href="https://fikrimdir.com/ar/index.md" title="هذه الصفحة (Markdown)">
+    <link rel="alternate" type="text/plain" href="https://fikrimdir.com/ar/llms.txt" title="ملخص لنماذج اللغة">
+    <meta name="theme-color" content="#0f2a43">
+
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com/ar/", "inLanguage": "ar", "description": "سجلّ إثبات عمل بلا إذن تُكتب فيه الأفكار (نص وصورة وصوت وفيديو قصير) في السلسلة علناً أو مشفّرة. العملة: telif.", "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com/", "logo": "https://fikrimdir.com/favicon.svg", "email": "iletisim@fikrimdir.com", "founder": {"@type": "Person", "name": "Fuli"}, "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "iletisim@fikrimdir.com", "availableLanguage": ["tr", "en", "de", "ru", "ar"]}}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يستطيع الجميع رؤية فكرتي؟", "acceptedAnswer": {"@type": "Answer", "text": "الافتراضي هو PRIVATE: لا يوجد في السلسلة سوى الشكل المشفّر، ولفكّه يلزم المفتاح الذي بحوزتك. وإذا اخترت PUBLIC قرأها الجميع. ويمكنك فتح فكرة PRIVATE في أي وقت بالأمر REVEAL، لكن لا يمكنك إغلاقها من جديد."}}, {"@type": "Question", "name": "هل الكتابة في السلسلة بمقابل؟", "acceptedAnswer": {"@type": "Answer", "text": "لا تحتاج الفكرة الصغيرة (نص وصورة صغيرة حتى 64 كيلوبايت ثنائي) إلى telif؛ بل يُحلّ إثبات عمل صغير. أما الوسائط الكبيرة كالصوت والفيديو فتتطلب رسم telif بحسب البايت (مثلاً 12 ميغابايت ≈ 0.12 TELIF)، لأن كل عقدة تحتفظ بها إلى الأبد."}}, {"@type": "Question", "name": "من أين أحصل على محفظة؟", "acceptedAnswer": {"@type": "Answer", "text": "في المتصفح من صفحة المحفظة (لا تغادر المفاتيح متصفحك)، أو على حاسوبك عبر محفظة سطر الأوامر (fkm new). ويمكنك متابعة السلسلة والعناوين من المستكشف."}}, {"@type": "Question", "name": "ماذا يحدث إن أُغلق fikrimdir.com؟", "acceptedAnswer": {"@type": "Answer", "text": "لا يضيع شيء: السلسلة منسوخة على جهاز كل من يشغّل عقدة. والموقع ليس سوى نافذة على الشبكة."}}, {"@type": "Question", "name": "هل أستطيع التعدين؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، فالشبكة بلا إذن: لا حاجة إلى موافقة أحد. ولأن Argon2id كثيف الذاكرة يكفي معالج عادي. احصل على البرنامج من صفحة التنزيل. إنشاء المحفظة وتشغيل المعدِّن بضعة أوامر."}}]}</script>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="fikrimdir">
+    <meta property="og:title" content="fikrimdir — سلسلة للأفكار">
+    <meta property="og:description" content="اكتب فكرتك في السلسلة، واحتفظ بها في مفتاحك، وانقل ملكيتها إن شئت. سجلّ أفكار بلا إذن قائم على إثبات العمل.">
+    <meta property="og:url" content="https://fikrimdir.com/ar/">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:locale:alternate" content="tr_TR">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:image" content="https://fikrimdir.com/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="fikrimdir — سلسلة للأفكار">
+    <meta name="twitter:description" content="سلسلة للأفكار بلا إذن، قائمة على إثبات العمل.">
+    <meta name="twitter:image" content="https://fikrimdir.com/og.png">
+
+    <!-- Tailwind: derlenmiş CSS (docs/tools: npm run css) -->
+    <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=9c8d7b3ca7">
+    <link rel="stylesheet" href="/assets/site.css?v=5577f01441">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <!-- Google Fonts: Source Serif 4 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+
+</head>
+
+<body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/ar/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="التنقل الرئيسي"><a href="/ar/">الرئيسية</a><a href="/whitepaper.html">البروتوكول</a><a href="/ar/whitepaper-telif.html">telif</a><a href="/ar/whitepaper-patent.html">patent</a><a href="/ar/kurucu-fikir.html">الفكرة المؤسِّسة</a><a href="/ar/indir.html">التنزيل</a><a href="/ar/wallet.html">المحفظة</a><span class="sc-lang" role="group" aria-label="اللغة"><a href="/" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/" hreflang="en" lang="en" title="English">EN</a><a href="/de/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/" hreflang="ar" lang="ar" title="العربية" aria-current="true">AR</a></span><a class="sc-cta" href="/ar/explorer.html">استكشف السلسلة</a></nav></div></header><!--/sc:header-->
+
+    <main>
+    <!-- ================= HERO ================= -->
+    <section id="top" class="relative pt-16 pb-20 lg:pt-24 lg:pb-28 bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 overflow-hidden">
+        <div class="absolute inset-0 pointer-events-none">
+            <div class="absolute top-0 -left-20 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-0 -right-20 w-96 h-96 bg-violet-500/20 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-4 py-1.5 text-xs font-semibold text-brand-200 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span>
+                    الشبكة الرئيسية تعمل · بلا إذن، إثبات العمل
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
+                    سلسلة للأفكار.<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">دائمة، وقابلة للنقل.</span>
+                </h1>
+
+                <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed font-serif">
+                    صفحة نصية بحجم A4، ودقيقة صوت، ودقيقة فيديو تُكتب في السلسلة بمعاملة واحدة. علناً أو مشفّرة. يبقى المفتاح معك، وتنتقل الفكرة إلى غيرك إن شئت. لا حاجة إلى إذن أي جهة.
+                </p>
+
+                <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <a href="/ar/explorer.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
+                        <i class="fa-solid fa-cubes"></i> استكشف السلسلة
+                    </a>
+                </div>
+
+                <!-- Canlı zincir sayaçları (assets/js/main.js, /api/v1/chain/status) -->
+                <div id="live" class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl" aria-live="polite">
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-height" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">ارتفاع الكتلة</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-fikirler" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">فكرة في السلسلة</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-peers" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">عُقد متصلة</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-subsidy" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">مكافأة الكتلة (TELIF)</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= NASIL ÇALIŞIR ================= -->
+    <section id="nasil" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl mx-auto text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">اكتب في السلسلة بثلاث خطوات</h2>
+                <p class="mt-4 text-slate-600 text-lg">كل شيء يتم في محفظتك. خادمنا لا يوقّع نيابةً عنك ولا يرى مفتاحك.</p>
+            </div>
+            <div class="mt-14 grid md:grid-cols-3 gap-8">
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">1. أنشئ محفظتك</h3>
+                    <p class="mt-3 text-slate-600">تولّد عبارة الاسترداد المكوّنة من 24 كلمة مفتاحك. لا حساب ولا بريد إلكتروني؛ هويتك هي مفتاحك. تحتفظ محفظة المتصفح بالمفتاح في هذا المتصفح فقط؛ <a class="text-brand-600 underline" href="/ar/wallet.html">افتح المحفظة</a>.</p>
+                </div>
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-lines"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">2. اكتب فكرتك</h3>
+                    <p class="mt-3 text-slate-600">حتى 10 كيلوبايت ثنائي (KiB) من النص (نحو صفحة A4)، وحتى 1 ميبيبايت (MiB) من الصوت (≈ دقيقة)، وحتى 12 ميبيبايت من الصور أو ≈ دقيقة فيديو (AV1/WebM). مشفّرة افتراضياً (PRIVATE)، وعلنية إن شئت (PUBLIC).</p>
+                </div>
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-cube"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">3. خذ مكانك في كتلة</h3>
+                    <p class="mt-3 text-slate-600">تنتشر معاملتك في الشبكة ويضعها معدِّن في كتلة. صار الختم الزمني والمالك في السلسلة، ولا يمكن محوهما.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= ÖZELLİKLER ================= -->
+    <section id="ozellikler" class="py-24 bg-navy-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl mx-auto text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">سجلّ مصمَّم للأفكار</h2>
+            </div>
+            <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-lock text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">PRIVATE وPUBLIC</h3><p class="mt-2 text-slate-300 text-sm">تُكتب الفكرة PRIVATE في السلسلة مشفّرة، والمفتاح مرتبط بصاحبها وحده. يمكنك في أي وقت فتحها للجميع بالأمر REVEAL.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-stamp text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">تُكتب مرة واحدة وتبقى</h3><p class="mt-2 text-slate-300 text-sm">الفكرة المكتوبة لا تتغير. وإن أردت تصحيحها أو توسيعها تكتب فكرة جديدة تشير إلى القديمة؛ ويُحفظ زمن كليهما.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-right-left text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">انقل وبِع</h3><p class="mt-2 text-slate-300 text-sm">الفكرة مخرَج (output)؛ وتُبادَل بعملة telif بمبادلة ذرّية. ينتقل المال والفكرة في المعاملة نفسها.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-image text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">النص والصورة معاً</h3><p class="mt-2 text-slate-300 text-sm">الصورة أيضاً في السلسلة. فلا تعتمد على مخزن منفصل ولا على خادم شركة.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-network-wired text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">شبكة بلا إذن</h3><p class="mt-2 text-slate-300 text-sm">يمكن لأي شخص تشغيل عقدة، ولأي شخص التعدين. fikrimdir.com ليس مالك الشبكة، بل أول عقدة فيها.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-brands fa-bitcoin text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">مرساة بيتكوين</h3><p class="mt-2 text-slate-300 text-sm">كل 36 كتلة (نحو كل ست ساعات) تُختم حالة السلسلة زمنياً في بيتكوين عبر OpenTimestamps؛ فيُؤمَّن التاريخ بذلك على نحو مستقل.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= AĞ VE COİN ================= -->
+    <section class="py-16 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">شبكة الأفكار وعملة telif</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">ما يتخيله الإنسان ويفكر فيه ويعبّر عنه (كتابة وصورة وصوت) يُكتب في شبكة <strong>الأفكار</strong> كملكية مسجَّلة؛ ويبقى في مفتاح صاحبه وينتقل بعملة <strong>telif</strong>. ورمزها في البورصات <strong>TELIF</strong>. تحفظ السلسلة سجلاً رقمياً للملكية والزمن؛ وهي لا تحلّ محل حقوق المؤلف القانونية، لكنها تقدّم دليلاً دائماً يمكن لأي أحد التحقق منه على «من سجّل هذا أولاً ومتى». وفي الشبكة عملة ثانية: <strong>patent</strong> (الرمز <strong>PATENT</strong>). كتابة فكرة من نوع اختراع تحرق رسم إيداع قدره 1 PATENT؛ ويحمل سجل الاختراع علامة مدة مقدارها 20 سنة. إذا كنت تفكر في تقديم طلب براءة اختراع حقيقي فلا تكتب اختراعك علناً: فالإفصاح العلني قد يُبطل شرط الجِدّة. وعلامة المدة ليست مدة حماية قانونية.</p>
+        </div>
+    </section>
+
+    <!-- ================= TELIF COIN ================= -->
+    <section id="fikir" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">عملة telif</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">telif هي مكافأة المعدِّنين الذين يحفظون أمان السلسلة، وهي وحدة نقل الأفكار وشرائها. تتنصّف مكافأة المعدِّن، وتستقر عند 100 telif وتستمر إلى الأبد؛ ويقترب التضخم من الصفر مع الزمن. نحو 5٪ من المعروض مخصص للمؤسس ومقفل لمدة 4 سنوات، والباقي يُصدر بالتعدين وحده. السوق هو الذي يحدد قيمتها لا نحن.</p>
+            <dl class="mt-10 grid sm:grid-cols-2 gap-4">
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">إجمالي المعروض</dt><dd class="text-2xl font-bold text-navy-800">غير محدود، مع مكافأة ذيلية</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">مكافأة الكتلة الأولية</dt><dd class="text-2xl font-bold text-navy-800">47٬500 TELIF</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">التنصيف</dt><dd class="text-2xl font-bold text-navy-800">كل 210٬000 كتلة</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">حصة المؤسس</dt><dd class="text-2xl font-bold text-navy-800">مقدار ثابت، يُفتح على 4 سنوات</dd></div>
+            </dl>
+            <p class="mt-6 text-sm text-slate-500">الزمن المستهدف للكتلة 10 دقائق، وإثبات العمل Argon2id (كثيف الذاكرة). ولأن الشبكة جديدة قد يكون زمن الكتلة في الأيام الأولى أطول من المستهدف.</p>
+        </div>
+    </section>
+
+    <!-- ================= GÜVENLİK ================= -->
+    <section id="guvenlik" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">الأمان والحدود بصدق</h2>
+            <ul class="mt-8 space-y-4 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>تُوقَّع كل معاملة بـ Ed25519. ولا يصل مفتاحك الخاص ولا عبارة الاسترداد إلى خوادمنا أبداً.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>يُكتب المحتوى PRIVATE في السلسلة مشفّراً فقط؛ ولا يوجد نص واضح على الخادم ولا في السجلات.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>الكتل والمعاملات تُضاف ولا تُعدَّل ولا تُحذف. ما تكتبه دائم؛ فكّر قبل أن تكتب.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>إن فقدت عبارة الاسترداد فلن يستطيع أحد الوصول إلى أفكارك وعملتك telif، ولن نستطيع استعادتها نحن أيضاً.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>الشبكة جديدة وعدد معدِّنيها قليل. ننصح بانتظار عدة تأكيدات للكتل في المعاملات ذات القيمة.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>ينتج النظام <strong>سجلاً مسجَّلاً للملكية والزمن</strong>؛ ولا يحلّ محل براءة اختراع قانونية أو حق مؤلف أو نقل ملكية.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>العنوان الرسمي الوحيد هو fikrimdir.com. لن نطلب منك أبداً عبارة الاسترداد المكوّنة من 24 كلمة ولا كلمة المرور؛ ومن يطلبها فهو محتال. احصل على البرنامج من <a class="text-brand-600 underline" href="/ar/indir.html">صفحة التنزيل</a> فقط وتحقق من توقيعه.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= MADENCİLİK ================= -->
+    <section id="madencilik" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">التعدين وأول telif</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">الكتل هي المصدر الوحيد لعملة telif. يحصل المعدِّن الذي يجد كتلة على مكافأة الكتلة (حالياً 47٬500 TELIF) في عنوانه. وتصبح المكافأة قابلة للإنفاق بعد 100 كتلة.</p>
+            <ul class="mt-6 space-y-3 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>يحتاج Argon2id إلى 16 ميبيبايت من الذاكرة في كل محاولة؛ فلا ميزة لبطاقات الرسوميات ولا للعتاد الخاص.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>الفكرة الصغيرة (نص وصورة صغيرة) لا تحتاج إلى telif. أما الصوت والمقاطع فتحتاج إلى رسم صغير.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>برنامج المعدِّن والعقدة (<code>fkmd</code>) والمحفظة (<code>fkm</code>) في <a class="text-brand-600 underline" href="/ar/indir.html">صفحة التنزيل</a>، لأنظمة Linux وmacOS وWindows. تُكسب أول telif بالتعدين فقط؛ ولا توجد توزيعات.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= BELGELER ================= -->
+    <section id="belgeler" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">الوثائق</h2>
+            <div class="mt-8 grid sm:grid-cols-2 gap-6">
+                <a href="/whitepaper.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">الورقة البيضاء للبروتوكول</h3><p class="mt-1 text-sm text-slate-600">البروتوكول، إثبات العمل، الخصوصية، النقل، مرساة بيتكوين والحدود. كل القواعد هنا.</p></a>
+                <a href="/ar/whitepaper-telif.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">الورقة البيضاء لعملة telif</h3><p class="mt-1 text-sm text-slate-600">الإصدار، المكافأة الذيلية، التضخم، ASERT، الأمان: بالصيغ والرسوم البيانية.</p></a>
+                <a href="/ar/whitepaper-patent.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">الورقة البيضاء لعملة patent</h3><p class="mt-1 text-sm text-slate-600">الحفظ لكل أصل، رسم الإيداع والحرق، علامة المدة، الأولوية: بالصيغ والرسوم البيانية.</p></a>
+                <a href="/ar/kurucu-fikir.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-lightbulb text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">الفكرة المؤسِّسة</h3><p class="mt-1 text-sm text-slate-600">لماذا أُسِّس fikrimdir، مع الفكرة الأولى.</p></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SSS ================= -->
+    <section id="sss" class="py-24 bg-white">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight text-center">الأسئلة الشائعة</h2>
+            <div class="mt-10 space-y-4">
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">هل يستطيع الجميع رؤية فكرتي؟</summary><p class="mt-3 text-slate-600">الافتراضي هو PRIVATE: لا يوجد في السلسلة سوى الشكل المشفّر، ولفكّه يلزم المفتاح الذي بحوزتك. وإذا اخترت PUBLIC قرأها الجميع. ويمكنك فتح فكرة PRIVATE في أي وقت بالأمر REVEAL، لكن لا يمكنك إغلاقها من جديد.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">هل الكتابة في السلسلة بمقابل؟</summary><p class="mt-3 text-slate-600">لا تحتاج الفكرة الصغيرة (نص وصورة صغيرة حتى 64 كيلوبايت ثنائي) إلى telif؛ بل يُحلّ إثبات عمل صغير. أما الوسائط الكبيرة كالصوت والفيديو فتتطلب رسم telif بحسب البايت (مثلاً 12 ميغابايت ≈ 0.12 TELIF)، لأن كل عقدة تحتفظ بها إلى الأبد.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">من أين أحصل على محفظة؟</summary><p class="mt-3 text-slate-600">في المتصفح من <a class="text-brand-600 underline" href="/ar/wallet.html">صفحة المحفظة</a> (لا تغادر المفاتيح متصفحك)، أو على حاسوبك عبر <a class="text-brand-600 underline" href="/ar/indir.html">محفظة سطر الأوامر</a> (<code>fkm new</code>). ويمكنك متابعة السلسلة والعناوين من <a class="text-brand-600 underline" href="/ar/explorer.html">المستكشف</a>.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">ماذا يحدث إن أُغلق fikrimdir.com؟</summary><p class="mt-3 text-slate-600">لا يضيع شيء: السلسلة منسوخة على جهاز كل من يشغّل عقدة. والموقع ليس سوى نافذة على الشبكة.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">هل أستطيع التعدين؟</summary><p class="mt-3 text-slate-600">نعم، فالشبكة بلا إذن: لا حاجة إلى موافقة أحد. ولأن Argon2id كثيف الذاكرة يكفي معالج عادي. احصل على البرنامج من <a class="text-brand-600 underline" href="/ar/indir.html">صفحة التنزيل</a>. إنشاء المحفظة وتشغيل المعدِّن بضعة أوامر.</p></details>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="py-20 bg-gradient-to-r from-brand-600 to-violet-600">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">الأفكار تدوم</h2>
+            <p class="mt-4 text-brand-50 text-lg">السلسلة تعمل. كُتبت الكتل الأولى، والفكرة المؤسِّسة في السلسلة.</p>
+            <a href="/ar/explorer.html" class="inline-flex items-center gap-2 mt-8 bg-white text-brand-700 font-semibold px-8 py-4 rounded-xl shadow-xl transition-all hover:scale-105">
+                <i class="fa-solid fa-cubes"></i> استكشف السلسلة
+            </a>
+        </div>
+    </section>
+
+    </main>
+
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/ar/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="التنقل السفلي"><a href="/ar/explorer.html">المستكشف</a><a href="/whitepaper.html">البروتوكول</a><a href="/ar/whitepaper-telif.html">telif</a><a href="/ar/whitepaper-patent.html">patent</a><a href="/ar/kurucu-fikir.html">الفكرة المؤسِّسة</a><a href="/ar/indir.html">التنزيل</a><a href="/ar/wallet.html">المحفظة</a><a href="/ar/index.md" rel="alternate" type="text/markdown">Markdown</a><a href="/ar/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">الشيفرة المصدرية</a><a href="mailto:iletisim@fikrimdir.com">التواصل</a></nav>
+<nav class="sc-langs" aria-label="اختيار اللغة"><a href="/" hreflang="tr" lang="tr">Türkçe</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; سجلّ للملكية والزمن؛ وليس تسجيلاً قانونياً لحقوق المؤلف أو لبراءة اختراع، وليس نصيحة استثمارية.</p></div></footer><!--/sc:footer-->
+
+    <script type="application/json" id="i18n">{"locale": "ar-u-nu-latn", "copied": "تم النسخ", "copyfail": "تعذّر النسخ", "exp.reqfail": "فشل الطلب ({0})", "exp.waiting": "قيد الانتظار", "exp.enough": "كافٍ (للمبالغ الصغيرة)", "exp.high": "ضمان مرتفع", "exp.anchored": "مثبّت في بيتكوين", "exp.confs": "{0} تأكيد", "exp.c.height": "الارتفاع", "exp.c.ideas": "الأفكار", "exp.c.mempool": "معاملات معلّقة", "exp.c.peers": "العُقد", "exp.c.reward": "مكافأة الكتلة التالية", "exp.c.balance": "الرصيد", "exp.c.pbalance": "رصيد patent", "exp.th.output": "المخرَج", "exp.th.value": "القيمة", "exp.th.idea": "الفكرة", "exp.th.counter": "العدّاد", "exp.badid": "يجب أن يكون معرّف الفكرة سداسي عشرياً من 64 خانة", "exp.counter": "عدّاد السلسلة", "exp.mode": "الوضع", "exp.revealed": "(مكشوفة)", "exp.kind": "النوع", "exp.kind.inv": "اختراع", "exp.kind.work": "مصنَّف", "exp.kind.term": "النوع (علامة المدة: الكتلة {0})", "exp.cblock": "كتلة المحتوى", "exp.assurance": "الضمان", "exp.owner": "المالك الحالي (المفتاح العام)", "exp.meta": "الصوت: {0} · الصورة: {1} · الإحالات: {2}", "exp.yes": "موجود", "exp.no": "غير موجود", "exp.audio": "استمع إلى الصوت", "exp.image": "افتح الصورة", "exp.priv_rev": "كُشفت هذه الفكرة PRIVATE؛ ويمكن قراءة نصها بالمحفظة (fkm show).", "exp.priv": "فكرة PRIVATE: لا يُقرأ محتواها إلا بمفتاح صاحبها.", "wal.running": "جارٍ التنفيذ…", "wal.img_big": "الصورة/المقطع أكبر من 12 ميبيبايت", "wal.audio_big": "الصوت أكبر من 1 ميبيبايت (يجب أن يكون أصغر قليلاً مع شكله المشفّر)", "wal.opened": "(مكشوفة)", "wal.passshort": "يجب ألا تقل كلمة المرور عن 8 أحرف", "wal.created": "أُنشئت المحفظة: اكتب الكلمات على ورقة الآن", "wal.confirm_forget": "هل تحذف المحفظة المشفّرة في هذا المتصفح؟ بدون عبارة الاسترداد لن تستطيع الوصول إلى أفكارك.", "wal.minted": "أُرسلت · معرّف الفكرة: {0} · المعاملة: {1}", "wal.sent": "أُرسلت: {0}", "wal.refs": "الإحالات: {0}", "wal.note": "[ملاحظة]", "wal.revealed": "مكشوفة", "wal.confirm_reveal": "لا يمكن التراجع عن الكشف: ستصبح الفكرة مقروءة للجميع. هل تتابع؟", "wal.bid_ready": "العرض جاهز: أرسله إلى البائع", "wal.tx_ready": "المعاملة جاهزة: أعدها إلى المشتري", "wal.badid": "أدخل أولاً معرّف فكرة صالحاً", "wal.nopack": "تعذّر جلب الحزمة", "wal.pack_ok": "نُزّلت الحزمة وتم التحقق منها في هذه الصفحة", "wal.verified": "تم التحقق", "wal.reward": "مكافأة"}</script>
+    <script src="/assets/js/main.js?v=9f15b971fe"></script>
+    <script src="/assets/js/lang.js?v=0868190361"></script>
+</body>
+
+</html>

@@ -160,3 +160,20 @@ async def test_chain_summary_chain_down_is_503(gateway, make_client, tmp_path):
     async with make_client(anchor_dir=str(tmp_path / "a")) as c:
         r = await c.get("/zincir")
     assert r.status_code == 503
+
+
+async def test_chain_summary_localized_routes(make_client, tmp_path):
+    async with make_client(anchor_dir=str(tmp_path / "a"), site_shell_path=str(tmp_path / "yok.html")) as c:
+        en = await c.get("/en/zincir")
+        md = await c.get("/ru/zincir", headers={"Accept": "text/markdown"})
+        bad = await c.get("/fr/zincir")
+    assert en.status_code == 200 and "Chain height: <strong>5</strong>" in en.text and "50.00 TELIF" in en.text
+    assert md.status_code == 200 and "Высота цепочки" in md.text and "50,00 TELIF" in md.text
+    assert bad.status_code in (404, 422)
+
+
+def test_summary_i18n_keys_match():
+    from app.api.summary_i18n import LANGS, STR
+
+    for lang in LANGS:
+        assert set(STR[lang]) == set(STR["tr"]), lang

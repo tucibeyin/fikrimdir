@@ -95,7 +95,7 @@ async def fikir_image(fikir_id: str = Path(max_length=64), svc: ChainService = D
     p = await svc.fikir_payload(fikir_id)
     if not p.image_bytes:
         raise NotFoundError("fikirde görsel yok")
-    if p.mode == "private" and not p.revealed:
+    if p.mode != "public":  # PRIVATE (açıklanmış olsa da) medya zincirde şifreli bayttır; cüzdanla çözülür
         raise InvalidInputError("görsel şifreli; cüzdanla çözülür")
     data = await svc.media(fikir_id, "image")
     mime = _image_type(data)
@@ -114,7 +114,7 @@ async def fikir_audio(fikir_id: str = Path(max_length=64), svc: ChainService = D
     p = await svc.fikir_payload(fikir_id)
     if not p.audio_bytes:
         raise NotFoundError("fikirde ses yok")
-    if p.mode == "private" and not p.revealed:
+    if p.mode != "public":
         raise InvalidInputError("ses şifreli; cüzdanla çözülür")
     data = await svc.media(fikir_id, "audio")
     mime = _audio_type(data)

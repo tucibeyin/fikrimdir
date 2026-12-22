@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fikrimdir — Цепочка для идей | монета telif, реестр без разрешений</title>
+    <meta name="description" content="fikrimdir: цепочка без разрешений, в которую идеи (текст, изображение, аудио и короткое видео) записываются открыто или в зашифрованном виде, остаются под ключом владельца и могут передаваться.">
+    <meta name="keywords" content="идея, блокчейн, монета telif, метка времени, цепочка без разрешений, proof of work, торговля идеями">
+    <meta name="author" content="Fuli">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <link rel="canonical" href="https://fikrimdir.com/ru/">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/">
+    <link rel="alternate" type="text/markdown" href="https://fikrimdir.com/ru/index.md" title="Эта страница (Markdown)">
+    <link rel="alternate" type="text/plain" href="https://fikrimdir.com/ru/llms.txt" title="Сводка для LLM">
+    <meta name="theme-color" content="#0f2a43">
+
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com/ru/", "inLanguage": "ru", "description": "Реестр proof-of-work без разрешений, в который идеи (текст, изображение, аудио и короткое видео) записываются в цепочку открыто или в зашифрованном виде. Монета: telif.", "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com/", "logo": "https://fikrimdir.com/favicon.svg", "email": "iletisim@fikrimdir.com", "founder": {"@type": "Person", "name": "Fuli"}, "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "iletisim@fikrimdir.com", "availableLanguage": ["tr", "en", "de", "ru", "ar"]}}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Может ли каждый увидеть мою идею?", "acceptedAnswer": {"@type": "Answer", "text": "По умолчанию PRIVATE: в цепочке лежит только зашифрованная форма, для расшифровки нужен твой ключ. Если выберешь PUBLIC, её прочтёт каждый. PRIVATE-идею можно в любой момент открыть командой REVEAL, но закрыть обратно нельзя."}}, {"@type": "Question", "name": "Платная ли запись в цепочку?", "acceptedAnswer": {"@type": "Answer", "text": "Для небольшой идеи (текст и маленькое изображение, до 64 КиБ) telif не нужен; решается небольшая задача proof-of-work. Крупные носители — аудио и видео — требуют платы в telif за байт (например, 12 МБ ≈ 0,12 TELIF), потому что каждый узел хранит их вечно."}}, {"@type": "Question", "name": "Где взять кошелёк?", "acceptedAnswer": {"@type": "Answer", "text": "В браузере — на странице кошелька (ключи не покидают браузер) или на компьютере — через кошелёк командной строки (fkm new). Цепочку и адреса можно смотреть в обозревателе."}}, {"@type": "Question", "name": "Что будет, если fikrimdir.com закроется?", "acceptedAnswer": {"@type": "Answer", "text": "Ничего не пропадёт: цепочка хранится копией на машине каждого, кто запускает узел. Сайт — лишь окно в сеть."}}, {"@type": "Question", "name": "Могу ли я майнить?", "acceptedAnswer": {"@type": "Answer", "text": "Да, сеть не требует разрешений: ничьё согласие не нужно. Поскольку используется требовательный к памяти Argon2id, достаточно обычного процессора. Программы можно получить на странице загрузок. Создать кошелёк и запустить майнер — несколько команд."}}]}</script>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="fikrimdir">
+    <meta property="og:title" content="fikrimdir — Цепочка для идей">
+    <meta property="og:description" content="Запиши идею в цепочку, храни её под своим ключом, передай, если захочешь. Реестр идей на основе proof-of-work, не требующий разрешений.">
+    <meta property="og:url" content="https://fikrimdir.com/ru/">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:locale:alternate" content="tr_TR">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="ar_AR">
+    <meta property="og:image" content="https://fikrimdir.com/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="fikrimdir — Цепочка для идей">
+    <meta name="twitter:description" content="Цепочка для идей на основе PoW, не требующая разрешений.">
+    <meta name="twitter:image" content="https://fikrimdir.com/og.png">
+
+    <!-- Tailwind: derlenmiş CSS (docs/tools: npm run css) -->
+    <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=9c8d7b3ca7">
+    <link rel="stylesheet" href="/assets/site.css?v=5577f01441">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <!-- Google Fonts: Source Serif 4 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+
+</head>
+
+<body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/ru/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Основная навигация"><a href="/ru/">Главная</a><a href="/whitepaper.html">Протокол</a><a href="/ru/whitepaper-telif.html">telif</a><a href="/ru/whitepaper-patent.html">patent</a><a href="/ru/kurucu-fikir.html">Основополагающая идея</a><a href="/ru/indir.html">Загрузки</a><a href="/ru/wallet.html">Кошелёк</a><span class="sc-lang" role="group" aria-label="Язык"><a href="/" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/" hreflang="en" lang="en" title="English">EN</a><a href="/de/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/" hreflang="ru" lang="ru" title="Русский" aria-current="true">RU</a><a href="/ar/" hreflang="ar" lang="ar" title="العربية">AR</a></span><a class="sc-cta" href="/ru/explorer.html">Исследовать цепочку</a></nav></div></header><!--/sc:header-->
+
+    <main>
+    <!-- ================= HERO ================= -->
+    <section id="top" class="relative pt-16 pb-20 lg:pt-24 lg:pb-28 bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 overflow-hidden">
+        <div class="absolute inset-0 pointer-events-none">
+            <div class="absolute top-0 -left-20 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-0 -right-20 w-96 h-96 bg-violet-500/20 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-4 py-1.5 text-xs font-semibold text-brand-200 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span>
+                    Mainnet запущен · без разрешений, proof-of-work
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
+                    Цепочка для идей.<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">Долговечная, передаваемая.</span>
+                </h1>
+
+                <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed font-serif">
+                    Страница текста формата A4, минута аудио и минута видео записываются в цепочку одной транзакцией. Открыто или в зашифрованном виде. Ключ остаётся у тебя, а идея при желании переходит к другому владельцу. Разрешение какой-либо организации не требуется.
+                </p>
+
+                <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <a href="/ru/explorer.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
+                        <i class="fa-solid fa-cubes"></i> Исследовать цепочку
+                    </a>
+                </div>
+
+                <!-- Canlı zincir sayaçları (assets/js/main.js, /api/v1/chain/status) -->
+                <div id="live" class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl" aria-live="polite">
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-height" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">высота блока</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-fikirler" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">идей в цепочке</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-peers" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">подключённых узлов</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-subsidy" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">награда за блок (TELIF)</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= NASIL ÇALIŞIR ================= -->
+    <section id="nasil" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl mx-auto text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Запиши в цепочку за три шага</h2>
+                <p class="mt-4 text-slate-600 text-lg">Всё происходит в твоём кошельке. Наш сервер никогда не подписывает за тебя и не видит твой ключ.</p>
+            </div>
+            <div class="mt-14 grid md:grid-cols-3 gap-8">
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">1. Создай кошелёк</h3>
+                    <p class="mt-3 text-slate-600">Фраза восстановления из 24 слов порождает твой ключ. Ни аккаунта, ни почты: твоя личность — твой ключ. Браузерный кошелёк хранит ключ только в этом браузере; <a class="text-brand-600 underline" href="/ru/wallet.html">открыть кошелёк</a>.</p>
+                </div>
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-lines"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">2. Запиши идею</h3>
+                    <p class="mt-3 text-slate-600">До 10 КиБ текста (около страницы A4), до 1 МиБ аудио (≈1 мин) и до 12 МиБ изображения или ≈1 мин видео (AV1/WebM). По умолчанию зашифровано (PRIVATE), по желанию открыто (PUBLIC).</p>
+                </div>
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-cube"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">3. Займи место в блоке</h3>
+                    <p class="mt-3 text-slate-600">Твоя транзакция распространяется по сети, и майнер помещает её в блок. Метка времени и владелец теперь в цепочке и не могут быть стёрты.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= ÖZELLİKLER ================= -->
+    <section id="ozellikler" class="py-24 bg-navy-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl mx-auto text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Реестр, созданный для идей</h2>
+            </div>
+            <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-lock text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">PRIVATE и PUBLIC</h3><p class="mt-2 text-slate-300 text-sm">PRIVATE-идея записывается в цепочку в зашифрованном виде, ключ привязан только к владельцу. Ты можешь в любой момент открыть её для всех командой REVEAL.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-stamp text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Записывается один раз и остаётся</h3><p class="mt-2 text-slate-300 text-sm">Записанная идея не меняется. Чтобы исправить или расширить её, ты записываешь новую идею со ссылкой на прежнюю; время обеих сохраняется.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-right-left text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Передавай и продавай</h3><p class="mt-2 text-slate-300 text-sm">Идея — это выход (output); её обменивают на telif атомарным свопом. Деньги и идея переходят из рук в руки в одной транзакции.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-image text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Текст и изображение вместе</h3><p class="mt-2 text-slate-300 text-sm">Изображение тоже находится в цепочке. Ты не зависишь ни от отдельного хранилища, ни от сервера какой-либо компании.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-network-wired text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Сеть без разрешений</h3><p class="mt-2 text-slate-300 text-sm">Любой может запустить узел и любой может майнить. fikrimdir.com — не владелец сети, а её первый узел.</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-brands fa-bitcoin text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Якорь в Bitcoin</h3><p class="mt-2 text-slate-300 text-sm">Каждые 36 блоков (примерно раз в шесть часов) состояние цепочки заверяется меткой времени в Bitcoin через OpenTimestamps; так история получает дополнительную защиту.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= AĞ VE COİN ================= -->
+    <section class="py-16 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Сеть идей и монета telif</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">То, что человек воображает, думает и выражает (текст, изображение, звук), записывается в сеть <strong>идей</strong> как зарегистрированное право владения; оно остаётся под ключом владельца и переходит из рук в руки за монету <strong>telif</strong>. На биржах её тикер — <strong>TELIF</strong>. Цепочка ведёт цифровой реестр прав владения и времени; она не заменяет юридическое авторское право, но даёт долговечное и публично проверяемое доказательство того, «кто и когда зарегистрировал это первым». В сети есть и вторая монета: <strong>patent</strong> (тикер <strong>PATENT</strong>). Запись идеи типа «изобретение» сжигает заявочный сбор в 1 PATENT; запись об изобретении несёт 20-летнюю метку срока. Если вы планируете настоящую патентную заявку, не записывайте изобретение публично: публичное раскрытие может лишить его новизны. Метка срока — не срок правовой охраны.</p>
+        </div>
+    </section>
+
+    <!-- ================= TELIF COIN ================= -->
+    <section id="fikir" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">монета telif</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">telif — награда майнеров, обеспечивающих безопасность цепочки. Это единица для передачи и покупки идей. Награда майнера уменьшается вдвое, закрепляется на уровне 100 telif и продолжается вечно; инфляция со временем стремится к нулю. Около 5 % предложения выделено основателю и заблокировано на 4 года, остальное выпускается только майнингом. Стоимость определяет рынок, а не мы.</p>
+            <dl class="mt-10 grid sm:grid-cols-2 gap-4">
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Общее предложение</dt><dd class="text-2xl font-bold text-navy-800">Не ограничено, с хвостовой наградой</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Начальная награда за блок</dt><dd class="text-2xl font-bold text-navy-800">47 500 TELIF</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Халвинг</dt><dd class="text-2xl font-bold text-navy-800">каждые 210 000 блоков</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">Доля основателя</dt><dd class="text-2xl font-bold text-navy-800">Фиксированная сумма, разблокируется за 4 года</dd></div>
+            </dl>
+            <p class="mt-6 text-sm text-slate-500">Целевое время блока — 10 минут, proof-of-work Argon2id (требовательный к памяти). Поскольку сеть новая, в первые дни время блока может превышать целевое.</p>
+        </div>
+    </section>
+
+    <!-- ================= GÜVENLİK ================= -->
+    <section id="guvenlik" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Безопасность и честные ограничения</h2>
+            <ul class="mt-8 space-y-4 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Каждая транзакция подписывается Ed25519. Твой закрытый ключ и фраза восстановления никогда не попадают на наши серверы.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>PRIVATE-содержимое записывается в цепочку только в зашифрованном виде; открытого текста нет ни на сервере, ни в журналах.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Блоки и транзакции только добавляются, не изменяются и не удаляются. Записанное остаётся навсегда; подумай, прежде чем записывать.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>Если ты потеряешь фразу восстановления, к твоим идеям и telif не сможет получить доступ никто, и мы тоже не сможем их восстановить.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>Сеть новая, майнеров в ней мало. Для ценных транзакций советуем дождаться нескольких подтверждений блоков.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>Система создаёт <strong>зарегистрированную запись о праве владения и времени</strong>; она не заменяет юридический патент, авторское право или передачу собственности.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Единственный официальный адрес — fikrimdir.com. Мы никогда не спрашиваем фразу восстановления из 24 слов или пароль; тот, кто спрашивает, — мошенник. Получай программы только на <a class="text-brand-600 underline" href="/ru/indir.html">странице загрузок</a> и проверяй подпись.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= MADENCİLİK ================= -->
+    <section id="madencilik" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Майнинг и первый telif</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">Единственный источник telif — блоки. Майнер, нашедший блок, получает награду за блок (сейчас 47 500 TELIF) на свой адрес. Награду можно потратить через 100 блоков.</p>
+            <ul class="mt-6 space-y-3 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Argon2id требует 16 МиБ памяти на каждую попытку; видеокарты и специальное оборудование преимущества не дают.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Небольшая идея (текст и маленькое изображение) не требует telif. Для аудио и клипов нужна небольшая плата.</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Программа майнера и узла (<code>fkmd</code>) и кошелёк (<code>fkm</code>) — на <a class="text-brand-600 underline" href="/ru/indir.html">странице загрузок</a>, для Linux, macOS и Windows. Первый telif зарабатывается только майнингом; раздачи нет.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= BELGELER ================= -->
+    <section id="belgeler" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">Документы</h2>
+            <div class="mt-8 grid sm:grid-cols-2 gap-6">
+                <a href="/whitepaper.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Whitepaper протокола</h3><p class="mt-1 text-sm text-slate-600">Протокол, доказательство работы, приватность, передача, якорь в Bitcoin и ограничения. Здесь все правила.</p></a>
+                <a href="/ru/whitepaper-telif.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Whitepaper монеты telif</h3><p class="mt-1 text-sm text-slate-600">Эмиссия, хвостовая награда, инфляция, ASERT, безопасность: с формулами и графиками.</p></a>
+                <a href="/ru/whitepaper-patent.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Whitepaper монеты patent</h3><p class="mt-1 text-sm text-slate-600">Сохранение по активам, заявочный сбор и сжигание, метка срока, приоритет: с формулами и графиками.</p></a>
+                <a href="/ru/kurucu-fikir.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-lightbulb text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">Основополагающая идея</h3><p class="mt-1 text-sm text-slate-600">Почему был создан fikrimdir, вместе с первой идеей.</p></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SSS ================= -->
+    <section id="sss" class="py-24 bg-white">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight text-center">Частые вопросы</h2>
+            <div class="mt-10 space-y-4">
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Может ли каждый увидеть мою идею?</summary><p class="mt-3 text-slate-600">По умолчанию PRIVATE: в цепочке лежит только зашифрованная форма, для расшифровки нужен твой ключ. Если выберешь PUBLIC, её прочтёт каждый. PRIVATE-идею можно в любой момент открыть командой REVEAL, но закрыть обратно нельзя.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Платная ли запись в цепочку?</summary><p class="mt-3 text-slate-600">Для небольшой идеи (текст и маленькое изображение, до 64 КиБ) telif не нужен; решается небольшая задача proof-of-work. Крупные носители — аудио и видео — требуют платы в telif за байт (например, 12 МБ ≈ 0,12 TELIF), потому что каждый узел хранит их вечно.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Где взять кошелёк?</summary><p class="mt-3 text-slate-600">В браузере — на <a class="text-brand-600 underline" href="/ru/wallet.html">странице кошелька</a> (ключи не покидают браузер) или на компьютере — через <a class="text-brand-600 underline" href="/ru/indir.html">кошелёк командной строки</a> (<code>fkm new</code>). Цепочку и адреса можно смотреть в <a class="text-brand-600 underline" href="/ru/explorer.html">обозревателе</a>.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Что будет, если fikrimdir.com закроется?</summary><p class="mt-3 text-slate-600">Ничего не пропадёт: цепочка хранится копией на машине каждого, кто запускает узел. Сайт — лишь окно в сеть.</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">Могу ли я майнить?</summary><p class="mt-3 text-slate-600">Да, сеть не требует разрешений: ничьё согласие не нужно. Поскольку используется требовательный к памяти Argon2id, достаточно обычного процессора. Программы можно получить на <a class="text-brand-600 underline" href="/ru/indir.html">странице загрузок</a>. Создать кошелёк и запустить майнер — несколько команд.</p></details>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="py-20 bg-gradient-to-r from-brand-600 to-violet-600">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Идеи долговечны</h2>
+            <p class="mt-4 text-brand-50 text-lg">Цепочка работает. Первые блоки записаны, основополагающая идея в цепочке.</p>
+            <a href="/ru/explorer.html" class="inline-flex items-center gap-2 mt-8 bg-white text-brand-700 font-semibold px-8 py-4 rounded-xl shadow-xl transition-all hover:scale-105">
+                <i class="fa-solid fa-cubes"></i> Исследовать цепочку
+            </a>
+        </div>
+    </section>
+
+    </main>
+
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/ru/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="Нижняя навигация"><a href="/ru/explorer.html">Обозреватель</a><a href="/whitepaper.html">Протокол</a><a href="/ru/whitepaper-telif.html">telif</a><a href="/ru/whitepaper-patent.html">patent</a><a href="/ru/kurucu-fikir.html">Основополагающая идея</a><a href="/ru/indir.html">Загрузки</a><a href="/ru/wallet.html">Кошелёк</a><a href="/ru/index.md" rel="alternate" type="text/markdown">Markdown</a><a href="/ru/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">Исходный код</a><a href="mailto:iletisim@fikrimdir.com">Контакты</a></nav>
+<nav class="sc-langs" aria-label="Выбор языка"><a href="/" hreflang="tr" lang="tr">Türkçe</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; Реестр прав владения и времени; это не регистрация авторского права или патента и не инвестиционный совет.</p></div></footer><!--/sc:footer-->
+
+    <script type="application/json" id="i18n">{"locale": "ru-RU", "copied": "Скопировано", "copyfail": "Не удалось скопировать", "exp.reqfail": "запрос не выполнен ({0})", "exp.waiting": "ожидание", "exp.enough": "достаточно (небольшие суммы)", "exp.high": "высокая надёжность", "exp.anchored": "закреплено в Bitcoin", "exp.confs": "подтверждений: {0}", "exp.c.height": "высота", "exp.c.ideas": "идей", "exp.c.mempool": "ожидающих транзакций", "exp.c.peers": "узлов", "exp.c.reward": "награда за следующий блок", "exp.c.balance": "баланс", "exp.c.pbalance": "баланс patent", "exp.th.output": "Выход", "exp.th.value": "Значение", "exp.th.idea": "Идея", "exp.th.counter": "Счётчик", "exp.badid": "ID идеи должен состоять из 64 шестнадцатеричных символов", "exp.counter": "счётчик цепочки", "exp.mode": "режим", "exp.revealed": "(раскрыто)", "exp.kind": "тип", "exp.kind.inv": "изобретение", "exp.kind.work": "произведение", "exp.kind.term": "тип (метка срока: блок {0})", "exp.cblock": "блок содержимого", "exp.assurance": "надёжность", "exp.owner": "текущий владелец (открытый ключ)", "exp.meta": "аудио: {0} · изображение: {1} · ссылки: {2}", "exp.yes": "есть", "exp.no": "нет", "exp.audio": "прослушать аудио", "exp.image": "открыть изображение", "exp.priv_rev": "Эта PRIVATE-идея раскрыта; её текст можно прочитать кошельком (fkm show).", "exp.priv": "PRIVATE-идея: содержимое читается только ключом владельца.", "wal.running": "выполняется…", "wal.img_big": "изображение/клип больше 12 МиБ", "wal.audio_big": "аудио больше 1 МиБ (вместе с зашифрованной формой оно должно быть немного меньше)", "wal.opened": "(раскрыто)", "wal.passshort": "пароль должен содержать не менее 8 символов", "wal.created": "кошелёк создан: запишите слова на бумаге СЕЙЧАС", "wal.confirm_forget": "Удалить зашифрованный кошелёк из этого браузера? Без фразы восстановления вы не получите доступ к своим идеям.", "wal.minted": "отправлено · ID идеи: {0} · транзакция: {1}", "wal.sent": "отправлено: {0}", "wal.refs": "ссылки: {0}", "wal.note": "[заметка]", "wal.revealed": "раскрыто", "wal.confirm_reveal": "Раскрытие нельзя отменить: идея станет доступна всем. Продолжить?", "wal.bid_ready": "предложение готово: отправьте продавцу", "wal.tx_ready": "транзакция готова: верните покупателю", "wal.badid": "сначала введите действительный ID идеи", "wal.nopack": "не удалось получить пакет", "wal.pack_ok": "пакет скачан и проверен на этой странице", "wal.verified": "проверено", "wal.reward": "награда"}</script>
+    <script src="/assets/js/main.js?v=9f15b971fe"></script>
+    <script src="/assets/js/lang.js?v=0868190361"></script>
+</body>
+
+</html>
