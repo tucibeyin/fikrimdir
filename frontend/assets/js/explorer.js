@@ -18,7 +18,7 @@ let tip = 0, lastAnchor = 0;
 function confText(h) {
   const n = tip - h + 1; if (n < 1) return "—";
   const level = n < 6 ? msg("exp.waiting") : n < 100 ? msg("exp.enough") : msg("exp.high");
-  return msg("exp.confs", n) + " · " + (h <= lastAnchor ? msg("exp.anchored") : level);
+  return (h <= lastAnchor ? msg("exp.anchored") : level) + " · " + msg("exp.confs", n);
 }
 function card(value, label) { const c = el("div", undefined, "card"); c.append(el("b", value), el("span", label)); return c; }
 
