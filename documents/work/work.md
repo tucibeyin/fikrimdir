@@ -13,7 +13,7 @@ Son güncelleme: 2026-12-22. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 - **Kurucu cüzdan:** 24 kelime çevrimdışı yedekli; `secrets.env` içindeki `FKM_WALLET_*` silinmez (kullanıcı kararı).
 
 ## Yapılacaklar (öncelik sırasıyla)
-1. **Blok 300 çatalı (≈ 2026-12-23/24):** yükseklik ≥301'de dört düğümün aynı uçta olduğunu ve blokların ilerlediğini doğrula; ajanın `free_bits_extra` metriğini izle. Doğrulamadan sonra düğümlerde varsa `.prev` ikililerini sil.
+1. **Blok 300 çatalı (≈ 2026-12-23/24):** yükseklik ≥301'de dört düğümün aynı uçta olduğunu ve blokların ilerlediğini doğrula; ajanın `free_bits_extra` metriğini izle. Yük altında düğüm günlüğünde "ek hashcash yetersiz" satırları görülürse (basamak geçişi) eş yasağı OLMADIĞINI (`ErrAdaptiveWork` ceza yazdırmaz) doğrula. Madenciler (nodeD, nodeM) 300'de yeni ikiliyle (`eaef9156…`) çalışmalı; harici katılımcı çıkarsa çatal önceden duyurulur. Doğrulamadan sonra düğümlerde varsa `.prev` ikililerini sil.
 2. **Bitcoin çıpası onayı:** blok 108 çıpası Bitcoin'de onaylanınca `fkm verify-proof` çıktısını (howto'da şimdi "çıpa: YOK") 5 howto dosyasında gerçek çıpalı haliyle güncelle (yeni `fkm` ile al). Blok 36 çıpası onaylı; kontrol noktası dosyasını `GET /api/v1/anchors/checkpoints` ile doğrula. Çıpalar 12 saati aşarsa `fikrimdir-anchor` günlüğüne bak.
 3. **Tier-2 yedek metriği:** nodeDE tier-2 betiği ilk başarılı koşusunda (03:20 UTC) `backup-ok` dosyasına dokunur; ertesi gün `fikrimdir_backup_age_seconds` metriğinin göründüğünü doğrula.
 4. **Mail sertifikası:** yenileme ~2027-02-19'da beklenir (ajan 14 günün altında uyarır); yenilendiğini bir kez `journalctl -u stalwart-mail` ile gözle doğrula.
