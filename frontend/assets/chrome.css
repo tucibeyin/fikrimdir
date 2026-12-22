@@ -18,6 +18,8 @@
 .sc-nav a:hover{color:#0d9488}
 .sc-cta{color:#fff!important;background:#0d9488;padding:10px 20px!important;border-radius:12px;font-weight:600;box-shadow:0 10px 15px -3px rgba(20,184,166,.3)}
 .sc-cta:hover{background:#0f766e;color:#fff!important}
+@media(min-width:701px){.sc-header .sc-nav{flex-wrap:nowrap;gap:4px 18px;font-size:15px;min-width:0}.sc-header .sc-nav a{white-space:nowrap}}
+@media(min-width:1280px){.sc-header .sc-nav{gap:4px 20px;font-size:16px}}
 @media(min-width:640px){.sc-in{padding:0 24px}}
 @media(min-width:1024px){.sc-in{padding:0 32px}}
 @media(max-width:700px){.sc-in{padding-top:10px;padding-bottom:10px}.sc-nav{gap:2px 16px;font-size:13px}
