@@ -79,7 +79,7 @@
 <h2 id="пример-текст-аудио-и-клип-в-одной-идее">Пример: текст, аудио и клип в одной идее</h2>
 <p>Пример на этой странице — <code>walk_away</code>: одна идея с <strong>текстом</strong> (латинский текст-заполнитель «lorem ipsum»), <strong>аудио</strong> (композиция на 110 секунд) и <strong>изображением</strong> (клип на 11,7 секунды). Исходные файлы — <code>walk_away.mp3</code> и <code>walk_away.mp4</code>. Цепочка принимает только аудио Ogg/Opus или WAV и клипы WebM, поэтому сначала их преобразуют:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
-ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
 <p>Аудио занимает 730 КБ, клип — 785 КБ (пределы: 1 МиБ и 12 МиБ). Транзакция такого размера превышает 64 КиБ, поэтому платит <strong>комиссию</strong>: не менее 1 единицы за байт, то есть около 0,016 TELIF. Текст лежит в файле <code>lorem.txt</code>:</p>
 <pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
@@ -141,7 +141,7 @@ curl https://fikrimdir.com/api/v1/fikirler/&lt;идентификатор-иде
 </code></pre>
 <p><code>/content</code> отдаёт текст в hex и сообщает, есть ли в идее аудио, изображение и ссылки. Ответ выглядит так (длинные поля сокращены; значения условные):</p>
 <pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 784691,
+  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>Чтобы превратить hex в текст:</p>

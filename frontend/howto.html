@@ -79,9 +79,9 @@
 <h2 id="ornek-yaz-ses-ve-klip-tek-fikirde">Örnek: yazı, ses ve klip tek fikirde</h2>
 <p>Bu sayfadaki örnek <code>walk_away</code>: tek bir fikirde <strong>yazı</strong> (Latince "lorem ipsum" yer tutucu metin), <strong>ses</strong> (110 saniyelik bir parça) ve <strong>görüntü</strong> (11,7 saniyelik bir klip). Kaynak dosyalar <code>walk_away.mp3</code> ve <code>walk_away.mp4</code>. Zincir yalnızca Ogg/Opus ya da WAV ses ve WebM klip kabul ettiği için önce dönüştürülür:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
-ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
-<p>Ses 730 KB, klip 785 KB olur (sınırlar 1 MiB ve 12 MiB). Bu boyutta işlem 64 KiB'ı aştığı için <strong>ücret</strong> öder: işlem baytı başına en az 1 birim, yani yaklaşık 0,016 TELIF. Yazı <code>lorem.txt</code> dosyasındadır:</p>
+<p>Ses 730 KB, klip 779 KB olur (sınırlar 1 MiB ve 12 MiB). Bu boyutta işlem 64 KiB'ı aştığı için <strong>ücret</strong> öder: işlem baytı başına en az 1 birim, yani yaklaşık 0,016 TELIF. Yazı <code>lorem.txt</code> dosyasındadır:</p>
 <pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
 </code></pre>
 <pre><code>fkm mint -public -fee 0.02 -note &quot;Örnek: yazı + ses + klip&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
@@ -141,7 +141,7 @@ curl https://fikrimdir.com/api/v1/fikirler/&lt;fikir-kimliği&gt;/text
 </code></pre>
 <p><code>/content</code> metni hex olarak verir ve fikirde ses, görsel, başvuru olup olmadığını söyler. Yanıtın yapısı şöyledir (uzun alanlar kısaltıldı; değerler örnektir):</p>
 <pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 784691,
+  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>Hex'i metne çevirmek için:</p>

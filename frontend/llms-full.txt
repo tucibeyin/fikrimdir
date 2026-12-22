@@ -1141,10 +1141,10 @@ Bu sayfadaki örnek `walk_away`: tek bir fikirde **yazı** (Latince "lorem ipsum
 
 ```
 ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
-ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 ```
 
-Ses 730 KB, klip 785 KB olur (sınırlar 1 MiB ve 12 MiB). Bu boyutta işlem 64 KiB'ı aştığı için **ücret** öder: işlem baytı başına en az 1 birim, yani yaklaşık 0,016 TELIF. Yazı `lorem.txt` dosyasındadır:
+Ses 730 KB, klip 779 KB olur (sınırlar 1 MiB ve 12 MiB). Bu boyutta işlem 64 KiB'ı aştığı için **ücret** öder: işlem baytı başına en az 1 birim, yani yaklaşık 0,016 TELIF. Yazı `lorem.txt` dosyasındadır:
 
 ```
 Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
@@ -1183,7 +1183,7 @@ curl https://fikrimdir.com/api/v1/fikirler/<fikir-kimliği>/text
 
 ```
 { "mode": "public", "revealed": false, "content_hash": "…", "note": "…",
-  "content": "<hex>", "has_image": true, "image_bytes": 784691,
+  "content": "<hex>", "has_image": true, "image_bytes": 779163,
   "has_audio": true, "audio_bytes": 730381, "refs": [] }
 ```
 

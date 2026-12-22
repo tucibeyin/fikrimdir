@@ -79,9 +79,9 @@
 <h2 id="example-text-audio-and-clip-in-one-idea">Example: text, audio and clip in one idea</h2>
 <p>The example on this page is <code>walk_away</code>: one idea holding <strong>text</strong> (Latin "lorem ipsum" placeholder text), <strong>audio</strong> (a 110-second track) and <strong>image</strong> (an 11.7-second clip). The source files are <code>walk_away.mp3</code> and <code>walk_away.mp4</code>. The chain accepts only Ogg/Opus or WAV audio and WebM clips, so they are converted first:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
-ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
-<p>The audio comes to 730 KB and the clip to 785 KB (limits: 1 MiB and 12 MiB). A transaction of this size is over 64 KiB, so it pays a <strong>fee</strong>: at least 1 unit per byte, about 0.016 TELIF. The text is in <code>lorem.txt</code>:</p>
+<p>The audio comes to 730 KB and the clip to 779 KB (limits: 1 MiB and 12 MiB). A transaction of this size is over 64 KiB, so it pays a <strong>fee</strong>: at least 1 unit per byte, about 0.016 TELIF. The text is in <code>lorem.txt</code>:</p>
 <pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
 </code></pre>
 <pre><code>fkm mint -public -fee 0.02 -note &quot;Example: text + audio + clip&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
@@ -141,7 +141,7 @@ curl https://fikrimdir.com/api/v1/fikirler/&lt;idea-id&gt;/text
 </code></pre>
 <p><code>/content</code> returns the text as hex and says whether the idea has audio, an image or references. The response has this shape (long fields shortened; the values are illustrative):</p>
 <pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 784691,
+  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>To turn the hex into text:</p>

@@ -79,7 +79,7 @@
 <h2 id="مثال-نص-وصوت-ومقطع-في-فكرة-واحدة">مثال: نص وصوت ومقطع في فكرة واحدة</h2>
 <p>المثال في هذه الصفحة هو <code>walk_away</code>: فكرة واحدة تضم <strong>نصًا</strong> (نص «lorem ipsum» اللاتيني النائب) و<strong>صوتًا</strong> (مقطوعة مدتها 110 ثوانٍ) و<strong>صورة</strong> (مقطع مدته 11.7 ثانية). الملفان المصدران هما <code>walk_away.mp3</code> و<code>walk_away.mp4</code>. لا تقبل السلسلة إلا صوت Ogg/Opus أو WAV ومقاطع WebM، لذا يُحوَّلان أولًا:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
-ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
 <p>يصبح حجم الصوت 730 كيلوبايت والمقطع 785 كيلوبايت (الحدّان: 1 ميبيبايت و12 ميبيبايت). تتجاوز معاملة بهذا الحجم 64 كيبيبايت، فتدفع <strong>رسومًا</strong>: وحدة واحدة على الأقل لكل بايت، أي نحو 0.016 TELIF. النص في الملف <code>lorem.txt</code>:</p>
 <pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
@@ -141,7 +141,7 @@ curl https://fikrimdir.com/api/v1/fikirler/&lt;معرّف-الفكرة&gt;/text
 </code></pre>
 <p>يعيد <code>/content</code> النص بصيغة hex ويبيّن هل للفكرة صوت أو صورة أو إحالات. شكل الاستجابة (مع اختصار الحقول الطويلة؛ القيم توضيحية):</p>
 <pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 784691,
+  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>لتحويل hex إلى نص:</p>

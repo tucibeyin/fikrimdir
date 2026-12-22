@@ -22,7 +22,7 @@
 
 ```
 ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
-ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 ```
 
 Аудио занимает 730 КБ, клип — 785 КБ (пределы: 1 МиБ и 12 МиБ). Транзакция такого размера превышает 64 КиБ, поэтому платит **комиссию**: не менее 1 единицы за байт, то есть около 0,016 TELIF. Текст лежит в файле `lorem.txt`:
@@ -64,7 +64,7 @@ curl https://fikrimdir.com/api/v1/fikirler/<идентификатор-идеи>
 
 ```
 { "mode": "public", "revealed": false, "content_hash": "…", "note": "…",
-  "content": "<hex>", "has_image": true, "image_bytes": 784691,
+  "content": "<hex>", "has_image": true, "image_bytes": 779163,
   "has_audio": true, "audio_bytes": 730381, "refs": [] }
 ```
 

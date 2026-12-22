@@ -79,9 +79,9 @@
 <h2 id="beispiel-text-audio-und-clip-in-einer-idee">Beispiel: Text, Audio und Clip in einer Idee</h2>
 <p>Das Beispiel auf dieser Seite ist <code>walk_away</code>: eine Idee mit <strong>Text</strong> (lateinischer „Lorem ipsum“-Platzhaltertext), <strong>Audio</strong> (ein Stück von 110 Sekunden) und <strong>Bild</strong> (ein Clip von 11,7 Sekunden). Die Quelldateien sind <code>walk_away.mp3</code> und <code>walk_away.mp4</code>. Die Kette akzeptiert nur Ogg/Opus- oder WAV-Audio und WebM-Clips, deshalb wird zuerst konvertiert:</p>
 <pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
-ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 </code></pre>
-<p>Das Audio hat danach 730 KB, der Clip 785 KB (Grenzen: 1 MiB und 12 MiB). Eine Transaktion dieser Größe liegt über 64 KiB und zahlt daher eine <strong>Gebühr</strong>: mindestens 1 Einheit pro Byte, etwa 0,016 TELIF. Der Text steht in <code>lorem.txt</code>:</p>
+<p>Das Audio hat danach 730 KB, der Clip 779 KB (Grenzen: 1 MiB und 12 MiB). Eine Transaktion dieser Größe liegt über 64 KiB und zahlt daher eine <strong>Gebühr</strong>: mindestens 1 Einheit pro Byte, etwa 0,016 TELIF. Der Text steht in <code>lorem.txt</code>:</p>
 <pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
 </code></pre>
 <pre><code>fkm mint -public -fee 0.02 -note &quot;Beispiel: Text + Audio + Clip&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
@@ -141,7 +141,7 @@ curl https://fikrimdir.com/api/v1/fikirler/&lt;ideen-kennung&gt;/text
 </code></pre>
 <p><code>/content</code> liefert den Text als Hex und sagt, ob die Idee Audio, Bild oder Verweise hat. Die Antwort hat diese Form (lange Felder gekürzt; die Werte sind beispielhaft):</p>
 <pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
-  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 784691,
+  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
   &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>Hex in Text umwandeln:</p>

@@ -22,10 +22,10 @@ Das Beispiel auf dieser Seite ist `walk_away`: eine Idee mit **Text** (lateinisc
 
 ```
 ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
-ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
 ```
 
-Das Audio hat danach 730 KB, der Clip 785 KB (Grenzen: 1 MiB und 12 MiB). Eine Transaktion dieser Größe liegt über 64 KiB und zahlt daher eine **Gebühr**: mindestens 1 Einheit pro Byte, etwa 0,016 TELIF. Der Text steht in `lorem.txt`:
+Das Audio hat danach 730 KB, der Clip 779 KB (Grenzen: 1 MiB und 12 MiB). Eine Transaktion dieser Größe liegt über 64 KiB und zahlt daher eine **Gebühr**: mindestens 1 Einheit pro Byte, etwa 0,016 TELIF. Der Text steht in `lorem.txt`:
 
 ```
 Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
@@ -64,7 +64,7 @@ curl https://fikrimdir.com/api/v1/fikirler/<ideen-kennung>/text
 
 ```
 { "mode": "public", "revealed": false, "content_hash": "…", "note": "…",
-  "content": "<hex>", "has_image": true, "image_bytes": 784691,
+  "content": "<hex>", "has_image": true, "image_bytes": 779163,
   "has_audio": true, "audio_bytes": 730381, "refs": [] }
 ```
 
