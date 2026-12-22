@@ -57,6 +57,8 @@ fkm mint -public -fee 0.02 -note "مثال: نص + صوت + مقطع" -audio wal
 
 يطبع الأمر **معرّف الفكرة**. كُتبت هذه الفكرة ودخلت الكتلة 102؛ ومعرّفها `667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac`. تُقرأ وتُشغَّل أدناه مباشرة من السلسلة:
 
+> Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
 <audio controls preload="none" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio"></audio>
 
 <video controls preload="none" width="480" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image"></video>
