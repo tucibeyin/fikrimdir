@@ -19,6 +19,7 @@ Key facts:
 - [patent coin whitepaper]({{site}}{{u.whitepaper-patent}}): the mathematical model of patent (per-asset conservation, fee and burn, term marker, priority)
 - [Source code (GitHub, MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go), backend/, frontend/, docs/
 - [Mining and download]({{site}}{{u.indir}}): the fkmd (node/miner) and fkm (wallet) binaries, sha256 digests, quick start
+- [Guide]({{site}}{{u.kullanim}}): examples built on the first idea on the network: reading, listening, querying the API, verifying proofs, writing a poem, song, film or post, transfers and swaps
 - [Founding idea]({{site}}{{u.kurucu-fikir}}): why the project was founded
 
 ## Tools

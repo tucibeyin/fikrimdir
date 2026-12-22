@@ -19,6 +19,7 @@ Temel olgular:
 - [patent coin whitepaper](https://fikrimdir.com/whitepaper-patent.html): patentin matematiksel modeli (varlık başına korunum, harç ve yakım, süre işareti, öncelik). Ham metin: [whitepaper-patent.md](https://fikrimdir.com/whitepaper-patent.md)
 - [Kaynak kod (GitHub, MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go), backend/, frontend/, docs/
 - [Madencilik ve indirme](https://fikrimdir.com/indir.html): fkmd (düğüm/madenci) ve fkm (cüzdan) ikilileri, sha256 özetleri, hızlı başlangıç. Ham metin: [indir.md](https://fikrimdir.com/indir.md)
+- [Kullanım](https://fikrimdir.com/kullanim.html): ağdaki ilk fikir üzerinden örnekler: fikri okuma, dinleme, API ile sorgulama, kanıt doğrulama, şiir/şarkı/film/paylaşım yazma, devir ve takas. Ham metin: [kullanim.md](https://fikrimdir.com/kullanim.md)
 - [Kurucu fikir](https://fikrimdir.com/kurucu-fikir.html): projenin neden kurulduğu. Ham metin: [kurucu-fikir.md](https://fikrimdir.com/kurucu-fikir.md)
 
 ## Araçlar

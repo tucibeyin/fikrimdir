@@ -19,6 +19,7 @@
 - [الورقة البيضاء لعملة patent](https://fikrimdir.com/ar/whitepaper-patent.html): النموذج الرياضي لـ patent (الحفظ لكل أصل، الرسم والحرق، علامة المدة، الأولوية)
 - [الشيفرة المصدرية (GitHub، MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go) وbackend/ وfrontend/ وdocs/
 - [التعدين والتنزيل](https://fikrimdir.com/ar/indir.html): الملفات التنفيذية fkmd (العقدة/المعدِّن) وfkm (المحفظة)، وبصمات sha256، وبدء سريع
+- [الدليل](https://fikrimdir.com/ar/kullanim.html): أمثلة على أول فكرة في الشبكة: القراءة والاستماع والاستعلام عبر API والتحقق من الإثباتات وكتابة قصيدة أو أغنية أو فيلم أو منشور والنقل والمبادلة
 - [الفكرة المؤسِّسة](https://fikrimdir.com/ar/kurucu-fikir.html): لماذا أُسِّس المشروع
 
 ## الأدوات

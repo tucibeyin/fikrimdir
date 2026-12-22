@@ -19,6 +19,7 @@
 - [Whitepaper монеты patent](https://fikrimdir.com/ru/whitepaper-patent.html): математическая модель patent (сохранение по активам, сбор и сжигание, метка срока, приоритет)
 - [Исходный код (GitHub, MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go), backend/, frontend/, docs/
 - [Майнинг и загрузки](https://fikrimdir.com/ru/indir.html): бинарные файлы fkmd (узел/майнер) и fkm (кошелёк), контрольные суммы sha256, быстрый старт
+- [Руководство](https://fikrimdir.com/ru/kullanim.html): примеры на первой идее сети: чтение, прослушивание, запросы к API, проверка доказательств, запись стихотворения, песни, фильма или публикации, передача и обмен
 - [Основополагающая идея](https://fikrimdir.com/ru/kurucu-fikir.html): почему был основан проект
 
 ## Инструменты
