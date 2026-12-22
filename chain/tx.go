@@ -337,14 +337,20 @@ func UnmarshalTx(b []byte) (*Tx, error) {
 func (t *Tx) WorkHash() Hash { id := t.ID(); return H(TagPow, id[:], be64(nil, t.Nonce)) }
 
 // HasWork, boyuta göre gereken hashcash'i sağlar mı.
-func (t *Tx) HasWork() bool {
-	return t.Size() <= HashcashMaxSize && leadingZeroBits(t.WorkHash()) >= TxBits(t.Size())
+func (t *Tx) HasWork() bool { return t.HasWorkExtra(0) }
+
+// HasWorkExtra, HasWork'ün uyarlanabilir (AdaptiveHeight sonrası) halidir: gereken bit TxBits + extra.
+func (t *Tx) HasWorkExtra(extra int) bool {
+	return t.Size() <= HashcashMaxSize && leadingZeroBits(t.WorkHash()) >= TxBits(t.Size())+extra
 }
 
 // Mine, geçerli hashcash nonce'unu bulur (gövde tamamlandıktan sonra, imzadan ÖNCE).
-func (t *Tx) Mine() {
+func (t *Tx) Mine() { t.MineExtra(0) }
+
+// MineExtra, TxBits + extra bitlik hashcash nonce'unu bulur.
+func (t *Tx) MineExtra(extra int) {
 	id := t.ID()
-	bits := TxBits(len(t.Body()) + 8 + 64*t.wantSigs())
+	bits := TxBits(len(t.Body())+8+64*t.wantSigs()) + extra
 	for n := uint64(0); ; n++ {
 		if leadingZeroBits(H(TagPow, id[:], be64(nil, n))) >= bits {
 			t.Nonce = n

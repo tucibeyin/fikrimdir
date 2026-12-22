@@ -160,6 +160,9 @@ type State struct {
 	NoUpdateFrom uint32
 	// HardenFrom, sertleştirme kurallarının (sahip anahtarı denetimi) başladığı ilk yüksekliktir (0: hiç).
 	HardenFrom uint32
+	// WorkExtra, bu blokta hashcash ile giren işlemlerden istenen ek bittir (uyarlanabilir kural; çağıran her blok/işlem
+	// öncesi ayarlar, 0: ek yok).
+	WorkExtra int
 	// Magic, imza alan ayrımına giren ağ kimliğidir (zincir parametrelerinden gelir; NewState varsayılanı testnet).
 	Magic [5]byte
 }
@@ -316,7 +319,7 @@ func (s *State) ApplyTx(tx *Tx) (uint64, Undo, error) {
 		}
 	}
 	fee := inSum[AssetTelif] - outSum[AssetTelif]
-	if !tx.HasWork() && fee < MinFee(tx.Size()) {
+	if !tx.HasWorkExtra(s.WorkExtra) && fee < MinFee(tx.Size()) {
 		return 0, nil, errors.New("yetersiz hashcash ve ücret")
 	}
 

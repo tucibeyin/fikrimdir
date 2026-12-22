@@ -225,7 +225,7 @@ func (w *Wallet) build(ins []Coin, outs []chain.Output, changeKey int, burn uint
 			return nil, fmt.Errorf("işlem %d KiB: %d KiB üstü işlemde ücretsiz (hashcash) yazılamaz, -fee ile en az %s TELIF ücret verin",
 				sz/1024, chain.HashcashMaxSize/1024, FormatTelif(chain.MinFee(sz)))
 		}
-		tx.Mine()
+		tx.MineExtra(w.freeExtra())
 	}
 	for i, c := range ins {
 		tx.SignInput(i, w.privs[c.Key], w.Magic)
@@ -318,7 +318,7 @@ func (w *Wallet) Mint(key int, private bool, note, text string, image, audio []b
 		}
 		tx := &chain.Tx{Kind: chain.KindNormal, Outputs: []chain.Output{out}}
 		tx.Sigs = make([][64]byte, 1)
-		tx.Mine()
+		tx.MineExtra(w.freeExtra())
 		tx.SignInput(0, w.privs[key], w.Magic)
 		return tx, nil
 	}
@@ -529,4 +529,16 @@ func ParseTelif(s string) (uint64, error) {
 		return 0, errors.New("geçersiz tutar")
 	}
 	return wv*chain.CoinUnit + f, nil
+}
+
+// freeExtra, düğümden ücretsiz işlem için istenen ek hashcash bitini okur (okunamazsa 0: eski kural).
+func (w *Wallet) freeExtra() int {
+	if w.C == nil {
+		return 0
+	}
+	st, err := w.C.Status()
+	if err != nil {
+		return 0
+	}
+	return st.FreeBitsExtra
 }

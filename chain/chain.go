@@ -31,6 +31,7 @@ type cnode struct {
 	base     uint32 // durma kolaylaştırması UYGULANMAMIŞ taban hedef (v1 bloklarda = h.Bits)
 	forkP    *cnode // en iyi zincirle ayrıldığı düğüm (yan dal derinliğini ucuza ölçer; reorg sonrası bayatsa yukarı yürünerek yenilenir)
 	anchor   *cnode // ASERT çıpası (yükseklik HardenHeight−1); çıpadan önceki bloklarda nil
+	freeTxs  int    // bloktaki ücretsiz işlem sayısı (applyBlock doldurur; uyarlanabilir hashcash penceresi)
 
 	undo []Undo // yalnızca en iyi zincirin son MaxReorgDepth+1 bloğunda
 }
@@ -203,6 +204,26 @@ func IsFreeTx(t *Tx, fee uint64) bool {
 	return true
 }
 
+// workExtraLocked, height yüksekliğindeki bloğun (ebeveyni p) ücretsiz işlemlerinden istenen ek hashcash bitidir:
+// ebeveynden geriye AdaptiveWindow bloktaki ücretsiz işlem toplamına bağlıdır. mu tutulurken çağrılır.
+func (c *Chain) workExtraLocked(p *cnode, height uint32) int {
+	if !c.P.adaptive(height) {
+		return 0
+	}
+	sum := 0
+	for i, n := 0, p; i < AdaptiveWindow && n != nil; i, n = i+1, n.parent {
+		sum += n.freeTxs
+	}
+	return WorkExtra(sum)
+}
+
+// NextWorkExtra, bir sonraki bloğun ücretsiz işlemlerinden istenen ek hashcash bitidir (cüzdan ve mempool için).
+func (c *Chain) NextWorkExtra() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.workExtraLocked(c.tip, c.tip.height+1)
+}
+
 // CheckTx, işlemin uç durumuna uygulanabilirliğini denetler (uygular ve geri alır; mempool kabulü).
 func (c *Chain) CheckTx(t *Tx) (uint64, error) {
 	if t.Kind == KindCoinbase {
@@ -212,6 +233,7 @@ func (c *Chain) CheckTx(t *Tx) (uint64, error) {
 	defer c.mu.Unlock()
 	c.state.Content = newOverlay(c.Content) // kuru çalıştırma: kalıcı depoya yazılmaz
 	c.state.Height = c.tip.height + 1
+	c.state.WorkExtra = c.workExtraLocked(c.tip, c.state.Height)
 	fee, u, err := c.state.ApplyTx(t)
 	if err == nil {
 		u()
@@ -559,6 +581,7 @@ func (c *Chain) applyBlock(n *cnode) error {
 	ov := newOverlay(c.Content) // blok içeriği tek işlemde kalıcılaşır (işlem başına fsync yok)
 	c.state.Content = ov
 	c.state.Height = n.height
+	c.state.WorkExtra = c.workExtraLocked(n.parent, n.height)
 	n.undo = nil
 	var fees uint64
 	free := 0
@@ -578,6 +601,7 @@ func (c *Chain) applyBlock(n *cnode) error {
 			free++
 		}
 	}
+	n.freeTxs = free
 	if c.P.hardened(n.height) && free > MaxFreeTxsPerBlock {
 		c.revertBlock(n)
 		return fmt.Errorf("%w: blokta %d ücretsiz işlem var, en çok %d olabilir", ErrInvalidBody, free, MaxFreeTxsPerBlock)
@@ -714,6 +738,7 @@ func (c *Chain) NewCandidate(txs []*Tx, now time.Time, miner [32]byte, msg []byt
 	height := p.height + 1
 	c.state.Content = newOverlay(c.Content) // aday kurulumu kuru çalıştırmadır
 	c.state.Height = height
+	c.state.WorkExtra = c.workExtraLocked(p, height)
 	cb := &Tx{Kind: KindCoinbase, Height: height, Msg: append([]byte(nil), msg...),
 		Outputs: []Output{{Value: 1, Asset: AssetTelif, Owner: miner}, {Value: PatentSubsidy(height), Asset: AssetPatent, Owner: miner}}}
 	size := cb.Size() + 8

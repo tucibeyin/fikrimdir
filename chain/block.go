@@ -213,11 +213,17 @@ type Params struct {
 	StallFixHeight   uint32   // durma kuralı v2'nin başladığı yükseklik (genesis özetine girmez; 0: baştan v2)
 	UpdateOffHeight  uint32   // UPDATE kaydının kapandığı ilk yükseklik (genesis özetine girmez; 0: UPDATE hiç kapanmaz)
 	HardenHeight     uint32   // sertleştirme çatalının ilk yüksekliği (genesis özetine girmez; 0: hiç; ≥2 olmalı)
+	AdaptiveHeight   uint32   // uyarlanabilir ücretsiz işlem hashcash'inin ilk yüksekliği (genesis özetine girmez; 0: hiç)
 }
 
 // hardened, bu yükseklikteki blokta sertleştirme kurallarının (ASERT, ücretsiz işlem kotası, sahip anahtarı denetimi)
 // geçerli olup olmadığını söyler.
 func (p *Params) hardened(height uint32) bool { return p.HardenHeight != 0 && height >= p.HardenHeight }
+
+// adaptive, bu yükseklikteki blokta uyarlanabilir hashcash kuralının geçerli olup olmadığını söyler.
+func (p *Params) adaptive(height uint32) bool {
+	return p.AdaptiveHeight != 0 && height >= p.AdaptiveHeight
+}
 
 // stallFixed, bu yükseklikteki blokta durma kuralının düzeltilmiş (v2) halinin geçerli olup olmadığını söyler.
 // v1: kolaylaştırılmış hedef sonraki bloklara taşınırdı ve aralık MaxFutureSeconds'a eşitti (madenci zaman damgasıyla
@@ -343,7 +349,7 @@ func MainnetParams() (*Params, bool) {
 	t := new(big.Int).Div(two256, big.NewInt(mainnetHashesPerBlock))
 	p := &Params{Magic: [5]byte{'f', 'i', 'k', 'i', 'r'}, GenesisBits: BigToCompact(t), GenesisTime: mainnetGenesisTime,
 		GenesisMessage: mainnetGenesisMessage, GenesisBTCHeight: mainnetBTCHeight, StallFixHeight: MainnetStallFixHeight,
-		UpdateOffHeight: MainnetUpdateOffHeight, HardenHeight: MainnetHardenHeight}
+		UpdateOffHeight: MainnetUpdateOffHeight, HardenHeight: MainnetHardenHeight, AdaptiveHeight: MainnetAdaptiveHeight}
 	if mainnetBTCHash != "" {
 		b, err := hex.DecodeString(mainnetBTCHash)
 		if err != nil || len(b) != 32 {

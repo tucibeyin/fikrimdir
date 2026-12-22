@@ -102,6 +102,11 @@ const MainnetUpdateOffHeight = 1
 // anahtarı olmalıdır.
 const MainnetHardenHeight = 2
 
+// MainnetAdaptiveHeight, uyarlanabilir ücretsiz işlem hashcash'inin mainnet'te başladığı ilk yüksekliktir (dördüncü sert çatal).
+// Bu yükseklikten itibaren hashcash ile (ücretsiz) giren işlemler, son AdaptiveWindow bloktaki ücretsiz işlem yoğunluğuna göre
+// 0..AdaptiveMaxExtra bit ek iş ister (bkz. WorkExtra). Ücret ödeyen işlemler etkilenmez.
+const MainnetAdaptiveHeight = 300
+
 // Ağ parametreleri (spec §6.1).
 const (
 	BlockTargetSeconds = 600
@@ -115,6 +120,13 @@ const (
 	MaxFreeTxsPerBlock = 32          // HardenHeight sonrası: blokta ücret ödemeyen (yalnız hashcash'li) en çok bu kadar işlem
 	MaxReorgDepth      = 144         // node politikası: bundan derin reorg reddedilir (çıpa aralığı)
 	AnchorInterval     = 144
+
+	// Uyarlanabilir hashcash (AdaptiveHeight sonrası): pencere içindeki toplam ücretsiz işlem sayısı S için ek bit
+	// = 0 (S ≤ AdaptiveFloor·pencere), aksi halde ceil((S − taban) / AdaptiveStep), en çok AdaptiveMaxExtra.
+	AdaptiveWindow   = 144                // son bu kadar blok
+	AdaptiveFloor    = 8 * AdaptiveWindow // blok başına ortalama 8 ücretsiz işleme kadar ek iş yok
+	AdaptiveStep     = 288                // toplam bu kadar artış başına +1 bit (kota dolu: 32·144 = 4608 → +12)
+	AdaptiveMaxExtra = 12
 
 	// Argon2id blok PoW parametreleri.
 	PowTime    = 1
@@ -158,3 +170,15 @@ func TxBits(size int) int {
 
 // MinFee, bir işlemin hashcash'siz kabulü için gereken asgari ücrettir.
 func MinFee(size int) uint64 { return uint64(size) * MinFeeRate }
+
+// WorkExtra, ücretsiz işlem yoğunluğuna (pencere toplamı) göre ek hashcash bitidir.
+func WorkExtra(freeInWindow int) int {
+	if freeInWindow <= AdaptiveFloor {
+		return 0
+	}
+	e := (freeInWindow - AdaptiveFloor + AdaptiveStep - 1) / AdaptiveStep
+	if e > AdaptiveMaxExtra {
+		e = AdaptiveMaxExtra
+	}
+	return e
+}

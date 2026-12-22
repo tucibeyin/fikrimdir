@@ -42,6 +42,8 @@ type Status struct {
 	Mempool  int    `json:"mempool"`
 	Peers    int    `json:"peers"`
 	Subsidy  uint64 `json:"subsidy"`
+	// FreeBitsExtra, ücretsiz (hashcash) işlemlerden bir sonraki blokta istenen ek bit (uyarlanabilir kural).
+	FreeBitsExtra int `json:"free_bits_extra"`
 }
 
 func (c *Client) Status() (s Status, err error) { err = c.get("/status", &s); return }
