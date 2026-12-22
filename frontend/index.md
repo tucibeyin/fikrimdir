@@ -25,7 +25,7 @@ Temel olgular:
 - [Ana sayfa](https://fikrimdir.com/): özet, SSS, madencilik
 - [Zincir özeti](https://fikrimdir.com/zincir): canlı yükseklik, son bloklar, fikir sayısı, Bitcoin çıpaları; betiksiz HTML, `Accept: text/markdown` ile Markdown
 - [Zincir gezgini](https://fikrimdir.com/explorer.html): bloklar, adresler, fikir sorgulama (salt okunur, betik gerektirir)
-- Cüzdan ve fikir paylaşım alanı (üyelik) hazırlanıyor; henüz herkese açık değil.
+- [Tarayıcı cüzdanı](https://fikrimdir.com/wallet.html): hesapsız, 24 kelimelik kurtarma ifadesi, anahtarlar tarayıcıdan çıkmaz (WebAssembly). Komut satırı cüzdanı: indirme sayfasında (`fkm new`). Fikir paylaşım alanı (üyelik) henüz yok.
 
 ## İletişim
 - E-posta: iletisim@fikrimdir.com
