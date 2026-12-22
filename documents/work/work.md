@@ -66,9 +66,8 @@ Son güncelleme: 2026-12-22. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 
 ## Kullanıcının kararları (bozulmaz)
 - Coin adı HAYAL; küçük harfli "fikir" önerildi, HAYAL kalsın dendi.
-- Arz 21 milyar; kurucu payı %5, genesis'te 4 dilimde kilitli; %51 reddedildi; premine dışında pay yok.
+- Kurucu payı %5, genesis'te 4 dilimde kilitli; bunun dışında önceden dağıtım yok.
 - Sayaç tek ve otomatik (devir/güncelleme/açma ile +1); görüntüleme/dinleme zincire yazılmaz.
-- Yönetişim/devir niyeti ve pay tartışması **hiçbir dokümana yazılmaz**.
 - Ses/görüntü varsa yalnızca ses kullanılır (fully.mp3'te kapak resmi vardı, atıldı).
 - Commit/push Türkçe, `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; deploy akışı CLAUDE.md'de.
 
