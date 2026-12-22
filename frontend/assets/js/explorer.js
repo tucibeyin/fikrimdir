@@ -67,7 +67,7 @@ $("fikir-form").addEventListener("submit", async (e) => {
     out.append(el("div", undefined, "grid"));
     out.firstChild.append(card(String(i.counter), "zincir sayacı"), card(i.mode === "private" ? (c.revealed ? "PRIVATE (açıklandı)" : "PRIVATE") : "PUBLIC", "mod"),
       card(i.fikir_class === 1 ? "buluş" : "eser", i.fikir_class === 1 ? "tür (süre işareti: blok " + i.expires + ")" : "tür"), card(String(i.content_height), "içerik bloğu"), card(confText(i.content_height), "güvence"), card(f.owner.slice(0, 16) + "…", "güncel sahip (açık anahtar)"));
-    const meta = el("div", undefined, "mut"); meta.style.marginTop = "8px";
+    const meta = el("div", undefined, "mut mt12");
     meta.textContent = "ses: " + (c.has_audio ? "var" : "yok") + " · görsel: " + (c.has_image ? "var" : "yok") + " · başvuru: " + c.refs.length;
     out.append(meta);
     if (i.mode === "public") {
