@@ -21,6 +21,7 @@ Son güncelleme: 2026-12-22. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 6. **RU/AR hukuki uyarı metinleri:** anadil gözden geçirmesi (kullanıcı); Türkçe metin esastır.
 7. **Kullanıcıyla ilgili bekleyenler:** Bing'de "Request indexing"; gerçek telefonda mobil kontrol; Cloudflare Web Analytics kapatma ve ücretsiz Bot Fight Mode ayarı; MTA-STS + TLS-RPT (isteğe bağlı); benzer alan adlarını satın alma (isteğe bağlı); teqlif ACME hesap anahtarı yenileme (kullanıcının kararı, dokunulmaz); boş nodeM/user1 cüzdanlarını `secrets.env`'den silme (yalnız kullanıcı isterse).
 8. **Gezgin:** zincir sayacı gösterimi ve sitede zincir dışı (canlı) görüntüleme sayacı; **kullanıcı: şimdilik yapma, sonra karar**. Görüntüleme zincire yazılmaz (zincir görüntülemeyi göremez; olursa Redis/PG'de sitede sayılır, günlük toplam isteğe bağlı çıpalanır). Gezgin tam metin arama (dizin gerekir), whitepaper başlık/slogan (yalnız yayına çıkarken).
+8b. **WASM cüzdan UX:** `free_bits_extra` yüksekken (≥6) tarayıcıda ücretsiz yazım dakikalar sürer; `wallet.js`'de "yoğunluk yüksek, küçük bir ücretle anında yazın" uyarısı ve iptal düğmesi eklenebilir.
 9. **Disk ve budama stratejisi (ileride):** zincir içerik taşıdığı için Bitcoin'den hızlı büyür; zayıf halka nodeM (20 GB), tam arşiv node102 (984 GB). Disk alarmı %85'te Telegram'a gelir. Düğüm sayısı artınca **budama (pruning)**, arşiv düğümü rolleri ve hafif istemci için tasarım yazılır; ilk gerçek kullanıcılar gelince başlatılır.
 10. **nodeM RAM:** ~300 MB boş, swap kullanımı izlenir; `HighMemory` gelirse RAM artırımı ya da madenci payı gözden geçirilir. Yeni VPS **yalnız gerçekten acilse** (kullanıcı kararı).
 11. **Üyelik / fikir paylaşım alanı:** kapsam belirsiz, dış katılımcılar gelince netleşecek.
@@ -28,7 +29,7 @@ Son güncelleme: 2026-12-22. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 
 ## Ertelenen kararlar ve tetikleri
 - **PoW stratejisi:** Argon2id + Bitcoin çıpası + kontrol noktaları ile devam (herkes CPU ile katılır). Şu tetiklerden biri olunca yeniden değerlendirilir: borsa listelemesi ya da anlamlı ekonomik değer, dış madencilerin toplam hash'inin bizimkini aşması, blok ödülünün gerçek saldırı maliyetini aşması. Seçenekler: AuxPoW (merge-mining), ASERT yarı ömrü, ek onay önerisi.
-- **Kalıcı UTXO snapshot'ı:** zincir 20.000 bloğu geçince ya da fkmd açılışı 5 sn'yi aşınca.
+- **Kalıcı UTXO snapshot'ı:** zincir 20.000 bloğu geçince ya da fkmd açılışı 5 sn'yi aşınca. Yapılırsa son 144 bloğun ücretsiz işlem sayıları (`cnode.freeTxs`, uyarlanabilir hashcash penceresi) de snapshot'a girmelidir.
 - **Kontrol noktası imzası:** yalnız anahtar çevrimdışı (M-of-N) tutulacaksa anlamlı; bekliyor.
 - **Uyarlanabilir blok sınırı** (medyan×2, taban 16 MiB, tavan 128 MiB): önerildi, onaylanmadı, hard fork; talep doğunca.
 - **PG/Redis** nodeDE'de kurulu ama kullanılmıyor; gerçek bir kullanım (arama dizini, görüntüleme sayacı) çıkana kadar açılmaz (YAGNI).
