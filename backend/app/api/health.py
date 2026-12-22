@@ -1,5 +1,9 @@
-from fastapi import APIRouter, Request, Response
+import os
+import time
 
+from fastapi import APIRouter, Depends, Request, Response
+
+from app.config import Settings, get_settings
 from app.domain.errors import ChainUnavailableError
 
 router = APIRouter(prefix="/api", tags=["health"])
@@ -20,3 +24,12 @@ async def ready(request: Request, response: Response) -> dict[str, str]:
         response.status_code = 503
         return {"status": "chain-unavailable"}
     return {"status": "ready"}
+
+
+@router.get("/backup")
+async def backup(settings: Settings = Depends(get_settings)) -> dict[str, int | None]:
+    """Tier-2 yedeğinin yaşı (sn); henüz hiç başarılı yedek yoksa null. İzleme ajanı bunu okur."""
+    try:
+        return {"tier2_age_seconds": max(0, int(time.time() - os.stat(settings.backup_ok_file).st_mtime))}
+    except OSError:
+        return {"tier2_age_seconds": None}

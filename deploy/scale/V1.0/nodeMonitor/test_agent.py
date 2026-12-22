@@ -220,6 +220,42 @@ class HealthTest(unittest.TestCase):
         text = agent.M.render()
         self.assertIn("fikrimdir_site_up 0", text)
 
+    def test_cert_expiry(self):
+        st = {"last_change": 0}
+        ex = {"anchor_age": 0, "site_ok": True, "site_cert_days": 40, "mail_cert_days": 5}
+        agent.health(st, self.status(), 100, ex)
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("posta", self.sent[0])
+        agent.health(st, self.status(), 100, ex)  # tekrar bildirme
+        self.assertEqual(len(self.sent), 1)
+        ex["mail_cert_days"] = 80
+        agent.health(st, self.status(), 100, ex)
+        self.assertIn("yenilendi", self.sent[-1])
+        self.assertIn("fikrimdir_mail_cert_days 80", agent.M.render())
+
+    def test_backup_stale(self):
+        st = {"last_change": 0}
+        ex = {"anchor_age": 0, "site_ok": True, "backup_age": agent.BACKUP_WAIT + 1}
+        agent.health(st, self.status(), 100, ex)
+        self.assertIn("yedek", self.sent[0])
+        ex["backup_age"] = 3600
+        agent.health(st, self.status(), 100, ex)
+        self.assertIn("yeniden", self.sent[-1])
+        ex["backup_age"] = None  # henüz işaret yok: alarm yok
+        agent.health(st, self.status(), 100, ex)
+        self.assertEqual(len(self.sent), 2)
+
+    def test_free_busy(self):
+        st = {"last_change": 0}
+        s = self.status()
+        s["free_bits_extra"] = 3
+        agent.health(st, s, 100)
+        self.assertIn("+3 bit", self.sent[0])
+        s["free_bits_extra"] = 0
+        agent.health(st, s, 100)
+        self.assertIn("normale", self.sent[-1])
+        self.assertIn("fikrimdir_free_bits_extra 0", agent.M.render())
+
     def test_oldest_pending_anchor(self):
         a = [{"status": "confirmed", "created_at": 1}, {"status": "pending", "created_at": 900}, {"status": "pending", "created_at": 950}]
         self.assertEqual(agent.oldest_pending_anchor(a, 1000), 100)

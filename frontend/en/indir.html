@@ -59,31 +59,31 @@
 <tr>
 <td>Linux (x86-64)</td>
 <td><a href="/indir/fikrimdir-linux-amd64.tar.gz">fikrimdir-linux-amd64.tar.gz</a></td>
-<td><code>c238af732795bdf06ff261ff6901afd8a22b39ce794696a27ed24e1ef66a0c44</code></td>
+<td><code>8d96654357f5b5d25cb96a48beed049e2c2529c0f374c2e562e8526b37c12141</code></td>
 </tr>
 <tr>
 <td>Linux (ARM64)</td>
 <td><a href="/indir/fikrimdir-linux-arm64.tar.gz">fikrimdir-linux-arm64.tar.gz</a></td>
-<td><code>f128d04b63898b600cd6342aa02b0c97f0994431141cdbb90b0cbcbf84c2ef28</code></td>
+<td><code>e4f214d72b85e35c5035ed385e74e5a5daa26f2e23176be917e0af6a31605481</code></td>
 </tr>
 <tr>
 <td>macOS (Apple Silicon)</td>
 <td><a href="/indir/fikrimdir-darwin-arm64.tar.gz">fikrimdir-darwin-arm64.tar.gz</a></td>
-<td><code>dc0224b6875f0ece647f1da6693ba7544f3a9c49db9eb71bb895644d6f539182</code></td>
+<td><code>9e45217f1a9631ecd3fb165565ba2dc82982b6317739b06364623e58ffb88320</code></td>
 </tr>
 <tr>
 <td>macOS (Intel)</td>
 <td><a href="/indir/fikrimdir-darwin-amd64.tar.gz">fikrimdir-darwin-amd64.tar.gz</a></td>
-<td><code>71095a6c66e350a939c633c05355bc10eba394074b2d47f48469b6d4494307f6</code></td>
+<td><code>aa8292d81c96917019c69fa656e8e9b0ce36f17201526756d0cbdb58a93d974b</code></td>
 </tr>
 <tr>
 <td>Windows (x86-64)</td>
 <td><a href="/indir/fikrimdir-windows-amd64.zip">fikrimdir-windows-amd64.zip</a></td>
-<td><code>1901c0a0161db859cfce5701814d47d6f62493c49a2115937519b937704ac768</code></td>
+<td><code>fc1cca0c1dd6e2dd00575677bdd35deafd3778be17c2ac76307a81fa466bc286</code></td>
 </tr>
 </tbody>
 </table>
-<p>Release: first release, 2026-12-22. All digests in a single file: <a href="/indir/SHA256SUMS">SHA256SUMS</a> (signature: <a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>).</p>
+<p>Release: 2026-12-22 (adaptive hashcash fork at block 300; older versions work until block 300, after that the new release is needed). All digests in a single file: <a href="/indir/SHA256SUMS">SHA256SUMS</a> (signature: <a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>).</p>
 <h2 id="verify-against-fake-software">Verify: against fake software</h2>
 <p>Download only from <strong>fikrimdir.com</strong>. Similar addresses (such as fikrimdir, fikirmdir, fikrimdir.net) in search results, ads, email or chat are not ours. We never ask for your 24-word recovery phrase, your password or your private key; anyone who does is a scammer.</p>
 <p><strong>1. Digest.</strong> Verify that the file was not corrupted during download: <code>sha256sum -c SHA256SUMS</code> on Linux, <code>shasum -a 256 -c SHA256SUMS</code> on macOS, <code>certutil -hashfile fikrimdir-windows-amd64.zip SHA256</code> on Windows (the value printed must match the table above).</p>

@@ -177,3 +177,12 @@ def test_summary_i18n_keys_match():
 
     for lang in LANGS:
         assert set(STR[lang]) == set(STR["tr"]), lang
+
+
+async def test_backup_age(make_client, tmp_path):
+    f = tmp_path / "backup-ok"
+    c = make_client(backup_ok_file=str(f))
+    assert (await c.get("/api/backup")).json() == {"tier2_age_seconds": None}
+    f.write_text("")
+    age = (await c.get("/api/backup")).json()["tier2_age_seconds"]
+    assert 0 <= age < 5

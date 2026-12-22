@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     rate_write_per_s: float = Field(default=0.5, gt=0)
     rate_write_burst: int = Field(default=5, ge=1)
     # Bitcoin çıpası (OpenTimestamps): her `anchor_interval` blokta bir, tip en az `anchor_depth` blok ilerideyken
+    # Tier-2 yedek betiği başarıyla bitince bu dosyaya dokunur; yaşı /api/backup ile izlenir (içerik yok, yalnız zaman)
+    backup_ok_file: str = "/var/lib/fikrimdir/backup-ok"
     anchor_dir: str = "/var/lib/fikrimdir/anchors"
     anchor_interval: int = Field(default=36, ge=1)
     anchor_depth: int = Field(default=6, ge=0)

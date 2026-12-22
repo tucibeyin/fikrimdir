@@ -25,6 +25,7 @@ class ChainStatus(_Frozen):
     mining: bool
     subsidy: int  # sonraki bloğun ödülü, tane (10^-8 TELIF)
     patent_subsidy: int = 0  # sonraki bloğun patent ödülü, tane (10^-8 PATENT)
+    free_bits_extra: int = 0  # ücretsiz işlemden istenen ek hashcash biti (uyarlanabilir kural)
 
 
 class FikirInfo(_Frozen):

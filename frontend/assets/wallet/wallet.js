@@ -6,7 +6,7 @@ const msg = (k, ...a) => String(T[k] === undefined ? k : T[k]).replace(/\{(\d+)\
 // Kurtarma ifadesi sunucuya gitmez; parolayla şifrelenmiş hali yalnız bu tarayıcının localStorage'ındadır.
 const $ = (id) => document.getElementById(id);
 const KS = "fkm.keystore.v1";
-const worker = new Worker("/assets/wallet/worker.js?v=af553a735e");
+const worker = new Worker("/assets/wallet/worker.js?v=0b5760febc");
 const pending = new Map();
 let seq = 0;
 worker.onmessage = (ev) => {

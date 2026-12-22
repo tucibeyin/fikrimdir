@@ -1019,11 +1019,11 @@ Eine kleine Idee (Text und kleines Bild, bis 64 KiB) braucht kein telif; es wird
 
 | System | Datei | SHA-256 |
 |---|---|---|
-| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `c238af732795bdf06ff261ff6901afd8a22b39ce794696a27ed24e1ef66a0c44` |
-| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `f128d04b63898b600cd6342aa02b0c97f0994431141cdbb90b0cbcbf84c2ef28` |
-| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `dc0224b6875f0ece647f1da6693ba7544f3a9c49db9eb71bb895644d6f539182` |
-| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `71095a6c66e350a939c633c05355bc10eba394074b2d47f48469b6d4494307f6` |
-| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `1901c0a0161db859cfce5701814d47d6f62493c49a2115937519b937704ac768` |
+| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `8d96654357f5b5d25cb96a48beed049e2c2529c0f374c2e562e8526b37c12141` |
+| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `e4f214d72b85e35c5035ed385e74e5a5daa26f2e23176be917e0af6a31605481` |
+| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `9e45217f1a9631ecd3fb165565ba2dc82982b6317739b06364623e58ffb88320` |
+| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `aa8292d81c96917019c69fa656e8e9b0ce36f17201526756d0cbdb58a93d974b` |
+| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `fc1cca0c1dd6e2dd00575677bdd35deafd3778be17c2ac76307a81fa466bc286` |
 
 Version: erste Veröffentlichung, 22.12.2026. Alle Prüfsummen in einer Datei: [SHA256SUMS](/indir/SHA256SUMS) (Signatur: [SHA256SUMS.sig](/indir/SHA256SUMS.sig)).
 
@@ -1247,7 +1247,7 @@ GEÇERLİ zincir kanıtı
   işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
   blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
   bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 144 blokta bir alınır, daha sonra yeniden indirin)
+  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)
 ```
 
 Der Befehl braucht keinen Knoten, keine Wallet und kein Internet. Er beweist: Diese Bits wurden mit diesem Schlüssel in dem Block geschrieben, in den sie einging, und die Kette mit diesem Block wurde später in Bitcoin zeitgestempelt. Er beweist nicht, dass die Idee originell ist oder ein Recht begründet; die Kette zeigt nur **eingetragenes Eigentum und Zeit**. Die Browser-Wallet hat dasselbe Feld: „Paket herunterladen und prüfen“ auf der [Wallet](/de/wallet.html)-Seite.

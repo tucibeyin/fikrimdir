@@ -32,6 +32,9 @@ STALL_WARN = int(os.environ.get("FKM_STALL_WARN_S", "3600"))      # erken uyarı
 MEMPOOL_WAIT = int(os.environ.get("FKM_MEMPOOL_WAIT_S", "2700"))  # işlem 45 dk mempool'da bekledi
 ANCHOR_WAIT = int(os.environ.get("FKM_ANCHOR_WAIT_S", "86400"))   # Bitcoin çıpası 24 saattir onaylanmadı
 SITE = os.environ.get("FKM_SITE", "https://fikrimdir.com/").rstrip("/") + "/"
+BACKUP_WAIT = int(os.environ.get("FKM_BACKUP_WAIT_S", "129600"))  # tier-2 yedek günlük (03:20 UTC); 36 saat geçerse uyar
+CERT_WARN_DAYS = int(os.environ.get("FKM_CERT_WARN_DAYS", "14"))  # Let's Encrypt 30 günde yeniler; 14 günün altı yenileme başarısızdır
+FREE_EXTRA_WARN = int(os.environ.get("FKM_FREE_EXTRA_WARN", "1"))  # ücretsiz işlem hashcash'i bu kadar bit yükselince uyar
 SLOW_EVERY = int(os.environ.get("FKM_SLOW_S", "300"))             # çıpa ve site denetimi sıklığı
 STATE = os.environ.get("FKM_STATE", "/var/lib/fikrimdir-agent/state.json")
 COIN = 10**8
@@ -62,6 +65,29 @@ def site_ok():
             return r.status == 200
     except Exception:
         return False
+
+
+def cert_days(host, port, now):
+    """host:port TLS sertifikasının bitişine kalan gün (doğrulamalı bağlantı; hata: None)."""
+    import socket, ssl
+    try:
+        ctx = ssl.create_default_context()
+        with socket.create_connection((host, port), timeout=15) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as t:
+                return int((ssl.cert_time_to_seconds(t.getpeercert()["notAfter"]) - now) // 86400)
+    except Exception:
+        return None
+
+
+def backup_age():
+    """nodeDE tier-2 yedeğinin yaşı (sn); henüz hiç yedek işareti yoksa ya da erişilemezse None."""
+    try:
+        req = urllib.request.Request(API.rsplit("/v1", 1)[0] + "/backup", headers={"User-Agent": "fikrimdir-agent"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            v = json.load(r).get("tier2_age_seconds")
+        return v if isinstance(v, int) else None
+    except Exception:
+        return None
 
 
 def oldest_pending_anchor(anchors, now):
@@ -97,12 +123,25 @@ def health(st, s, now, extra=None):
     waited = now - st["mempool_since"] if "mempool_since" in st else 0
     alarm(st, "mempool_stuck", waited > MEMPOOL_WAIT, f"🟠 {s.get('mempool', 0)} işlem {waited // 60} dakikadır mempool'da, bloğa girmiyor.", "🟢 Bekleyen işlemler bloğa girdi.")
     M.set("fikrimdir_mempool_oldest_seconds", waited)
+    fx = s.get("free_bits_extra", 0)
+    M.set("fikrimdir_free_bits_extra", fx)
+    alarm(st, "free_busy", fx >= FREE_EXTRA_WARN,
+          f"🟡 Ücretsiz işlem yoğunluğu yüksek: hashcash +{fx} bit istiyor (olası spam ya da yoğun kullanım). Blok 300 sonrası uyarlanabilir kural.",
+          "🟢 Ücretsiz işlem yoğunluğu normale döndü.")
     if extra:
         age = extra["anchor_age"]
         M.set("fikrimdir_anchor_pending_age_seconds", age)
         alarm(st, "anchor_stuck", age > ANCHOR_WAIT, f"🟠 Bitcoin çıpası {age // 3600} saattir onay bekliyor.", "🟢 Bekleyen Bitcoin çıpası onaylandı.")
         st["site_fails"] = 0 if extra["site_ok"] else st.get("site_fails", 0) + 1
         M.set("fikrimdir_site_up", 1 if extra["site_ok"] else 0)
+        ba = extra.get("backup_age")
+        if ba is not None:
+            M.set("fikrimdir_backup_age_seconds", ba)
+        alarm(st, "backup_stale", ba is not None and ba > BACKUP_WAIT, f"🟠 Tier-2 yedek {(ba or 0) // 3600} saattir alınmadı (nodeDE → node2, günlük beklenir).", "🟢 Tier-2 yedek yeniden alındı.")
+        for key, name, g in (("site_cert", "ön yüz (fikrimdir.com)", extra.get("site_cert_days")), ("mail_cert", "posta (mail.fikrimdir.com)", extra.get("mail_cert_days"))):
+            if g is not None:
+                M.set("fikrimdir_site_cert_days" if key == "site_cert" else "fikrimdir_mail_cert_days", g)
+            alarm(st, key, g is not None and g < CERT_WARN_DAYS, f"🟠 {name} sertifikası {g} gün sonra bitiyor, otomatik yenileme çalışmamış olabilir.", f"🟢 {name} sertifikası yenilendi.")
         alarm(st, "site_down", st["site_fails"] >= 2, f"🔴 {SITE} açılmıyor (ön yüz ya da Cloudflare).", f"🟢 {SITE} tekrar açılıyor.")
 
 
@@ -185,6 +224,10 @@ def describe_metrics():
         ("fikrimdir_known_addresses", "gauge", "Görülen farklı adres sayısı"),
         ("fikrimdir_mempool_oldest_seconds", "gauge", "Mempool'da en uzun bekleyen işlemin süresi (sn)"),
         ("fikrimdir_anchor_pending_age_seconds", "gauge", "Onay bekleyen en eski Bitcoin çıpasının yaşı (sn)"),
+        ("fikrimdir_backup_age_seconds", "gauge", "Son başarılı tier-2 yedeğin yaşı (sn)"),
+        ("fikrimdir_free_bits_extra", "gauge", "Ücretsiz işlemlerden istenen ek hashcash biti (uyarlanabilir kural)"),
+        ("fikrimdir_site_cert_days", "gauge", "Ön yüz TLS sertifikasının bitişine kalan gün"),
+        ("fikrimdir_mail_cert_days", "gauge", "Posta (mail.fikrimdir.com) TLS sertifikasının bitişine kalan gün"),
         ("fikrimdir_site_up", "gauge", "Ön yüz (ana sayfa) açılıyor mu (1/0)"),
         ("fikrimdir_reorgs_total", "counter", "Ajan başladığından beri görülen zincir yeniden düzenlemeleri (reorg)"),
         ("fikrimdir_reorg_last_depth", "gauge", "Son görülen reorg'un derinliği (blok sayısı)"),
@@ -322,7 +365,8 @@ def step(st):
     if now - st.get("slow_at", 0) >= SLOW_EVERY:
         st["slow_at"] = now
         try:
-            extra = {"anchor_age": oldest_pending_anchor(get("/anchors"), now), "site_ok": site_ok()}
+            extra = {"anchor_age": oldest_pending_anchor(get("/anchors"), now), "site_ok": site_ok(),
+                     "backup_age": backup_age(), "site_cert_days": cert_days("fikrimdir.com", 443, now), "mail_cert_days": cert_days("mail.fikrimdir.com", 993, now)}
         except Exception as e:
             log(f"yavaş denetim atlandı: {type(e).__name__}")
     health(st, s, now, extra)

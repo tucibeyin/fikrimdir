@@ -26,4 +26,5 @@ echo "[tier2] config"
 restic backup --skip-if-unchanged --tag config --host nodeDE /etc/fikrimdir \
   --exclude /etc/fikrimdir/offsite-rest.pass --exclude /etc/fikrimdir/offsite-restic.pass \
   --exclude /etc/fikrimdir/nginx-fikrimdir.com.bak
+touch /var/lib/fikrimdir/backup-ok  # izleme: /api/backup yaşını okur (içerik yok)
 echo "[tier2] OK $(date -Iseconds)"
