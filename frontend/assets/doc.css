@@ -36,4 +36,4 @@ html[dir=rtl] .doc .thm{border-left:0;border-right:4px solid #0d9488;border-radi
 html[dir=rtl] .doc pre,html[dir=rtl] .doc code,html[dir=rtl] .doc .math,html[dir=rtl] .doc figure.chart svg{direction:ltr;unicode-bidi:isolate}
 html[dir=rtl] .doc pre{text-align:left}
 @media(prefers-color-scheme:dark){.doc .doc-notice{background:#0f2a43;border-color:#1e4268;color:#cbd5e1}html[dir=rtl] .doc .thm{border-right-color:#2dd4bf}}
-audio, video { display:block; width:100%; max-width:520px; margin:12px 0; border-radius:8px; }
+audio, video { display:block; width:100%; max-width:520px; margin:12px auto; border-radius:8px; }
