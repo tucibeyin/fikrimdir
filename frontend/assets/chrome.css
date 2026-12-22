@@ -8,7 +8,7 @@
 .sc-header a,.sc-footer a{text-decoration:none}
 .sc-header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #f1f5f9}
 .sc-in{max-width:80rem;margin:0 auto;padding:0 16px;min-height:80px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 24px}
-.sc-logo{display:flex;align-items:center;gap:12px}
+.sc-logo{display:flex;align-items:center;gap:12px;direction:ltr;unicode-bidi:isolate}
 .sc-mark{width:40px;height:40px;border-radius:12px;background:#0f2a43;color:#22d3ee;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 10px 15px -3px rgba(15,42,67,.2)}
 .sc-mark svg{width:20px;height:20px}
 .sc-name{font-size:20px;font-weight:700;letter-spacing:-.025em;color:#0f2a43}
