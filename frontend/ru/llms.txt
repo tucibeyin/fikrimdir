@@ -14,7 +14,7 @@
 
 ## Документы
 - [Все документы одним файлом (llms-full.txt)](https://fikrimdir.com/ru/llms-full.txt): исходные тексты доступных документов подряд
-- [Whitepaper (HTML)](https://fikrimdir.com/en/whitepaper.html): полное описание протокола
+- [Whitepaper (HTML)](https://fikrimdir.com/ru/whitepaper.html): полное описание протокола
 - [Whitepaper монеты telif](https://fikrimdir.com/ru/whitepaper-telif.html): математическая модель telif (эмиссия, хвостовая награда, инфляция, ASERT, безопасность; формулы и графики)
 - [Whitepaper монеты patent](https://fikrimdir.com/ru/whitepaper-patent.html): математическая модель patent (сохранение по активам, сбор и сжигание, метка срока, приоритет)
 - [Исходный код (GitHub, MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go), backend/, frontend/, docs/
