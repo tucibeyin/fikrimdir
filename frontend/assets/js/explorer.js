@@ -22,6 +22,7 @@ function confText(h) {
 }
 function card(value, label) { const c = el("div", undefined, "card"); c.append(el("b", value), el("span", label)); return c; }
 
+function monoCard(value, label) { const c = card(value, label); c.firstChild.classList.add("hexval"); c.title = value; return c; }
 function rewardCard(a, b, label) {
   const c = el("div", undefined, "card");
   const v = el("b", undefined, "reward");
@@ -77,7 +78,7 @@ $("fikir-form").addEventListener("submit", async (e) => {
     const i = f.output.fikir;
     out.append(el("div", undefined, "grid"));
     out.firstChild.append(card(String(i.counter), msg("exp.counter")), card(i.mode === "private" ? (c.revealed ? "PRIVATE " + msg("exp.revealed") : "PRIVATE") : "PUBLIC", msg("exp.mode")),
-      card(i.fikir_class === 1 ? msg("exp.kind.inv") : msg("exp.kind.work"), i.fikir_class === 1 ? msg("exp.kind.term", i.expires) : msg("exp.kind")), card(String(i.content_height), msg("exp.cblock")), card(confText(i.content_height), msg("exp.assurance")), card(f.owner.slice(0, 16) + "…", msg("exp.owner")));
+      card(i.fikir_class === 1 ? msg("exp.kind.inv") : msg("exp.kind.work"), i.fikir_class === 1 ? msg("exp.kind.term", i.expires) : msg("exp.kind")), card(String(i.content_height), msg("exp.cblock")), card(confText(i.content_height), msg("exp.assurance")), monoCard(f.owner, msg("exp.owner")));
     const meta = el("div", undefined, "mut mt12");
     meta.textContent = msg("exp.meta", c.has_audio ? msg("exp.yes") : msg("exp.no"), c.has_image ? msg("exp.yes") : msg("exp.no"), c.refs.length);
     out.append(meta);
