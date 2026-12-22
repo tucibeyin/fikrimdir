@@ -89,6 +89,15 @@ ssh-keygen -Y verify -f allowed_signers -I fikrimdir -n fikrimdir-release -s SHA
 <pre><code>fikrimdir namespaces=&quot;fikrimdir-release&quot; ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDb7AOQZrcpFqXRxYZKY4dE9a7hARAsJBVJbBdL702TL
 </code></pre>
 <p>Programlar henüz işletim sistemi tarafından imzalı değildir (Apple/Microsoft kodu imzası yok): macOS ilk açılışta uyarı verebilir (<code>xattr -d com.apple.quarantine fkm fkmd</code>), Windows SmartScreen "bilinmeyen yayıncı" diyebilir. Yukarıdaki iki doğrulama bu yüzden önemlidir.</p>
+<h2 id="kaynak-kod-ve-kendiniz-derleme">Kaynak kod ve kendiniz derleme</h2>
+<p>Tüm kaynak herkese açıktır (MIT lisansı): <a href="https://github.com/tucibeyin/fikrimdir">https://github.com/tucibeyin/fikrimdir</a>. Bu sürümün ikilileri <code>66759a0</code> işlemesinden derlenmiştir. İsterseniz kodu inceleyip kendiniz derleyebilirsiniz (Go 1.24):</p>
+<pre><code>git clone https://github.com/tucibeyin/fikrimdir
+cd fikrimdir/chain
+go test ./...
+CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkmd ./cmd/fkmd
+CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
+</code></pre>
+<p>Kendi derlediğiniz ikili, indirdiğinizle aynı ağa aynı kurallarla katılır. Konsensüs kuralları <a href="/whitepaper.html">protokol whitepaper'ında</a> yazılıdır.</p>
 <h2 id="cuzdan-olustur">Cüzdan oluştur</h2>
 <pre><code>./fkm new
 </code></pre>

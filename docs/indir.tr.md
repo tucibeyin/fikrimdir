@@ -49,6 +49,20 @@ fikrimdir namespaces="fikrimdir-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDb
 
 Programlar henüz işletim sistemi tarafından imzalı değildir (Apple/Microsoft kodu imzası yok): macOS ilk açılışta uyarı verebilir (`xattr -d com.apple.quarantine fkm fkmd`), Windows SmartScreen "bilinmeyen yayıncı" diyebilir. Yukarıdaki iki doğrulama bu yüzden önemlidir.
 
+## Kaynak kod ve kendiniz derleme
+
+Tüm kaynak herkese açıktır (MIT lisansı): <https://github.com/tucibeyin/fikrimdir>. Bu sürümün ikilileri `66759a0` işlemesinden derlenmiştir. İsterseniz kodu inceleyip kendiniz derleyebilirsiniz (Go 1.24):
+
+```
+git clone https://github.com/tucibeyin/fikrimdir
+cd fikrimdir/chain
+go test ./...
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkmd ./cmd/fkmd
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkm  ./cmd/fkm
+```
+
+Kendi derlediğiniz ikili, indirdiğinizle aynı ağa aynı kurallarla katılır. Konsensüs kuralları [protokol whitepaper'ında](/whitepaper.html) yazılıdır.
+
 ## Cüzdan oluştur
 
 ```
