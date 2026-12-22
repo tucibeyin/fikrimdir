@@ -30,6 +30,12 @@ Son güncelleme: 2026-12-22. Yeni oturumda **önce bu dosyayı, sonra** `deploy/
 ## Ertelenen kararlar ve tetikleri
 - **PoW stratejisi:** Argon2id + Bitcoin çıpası + kontrol noktaları ile devam (herkes CPU ile katılır). Şu tetiklerden biri olunca yeniden değerlendirilir: borsa listelemesi ya da anlamlı ekonomik değer, dış madencilerin toplam hash'inin bizimkini aşması, blok ödülünün gerçek saldırı maliyetini aşması. Seçenekler: AuxPoW (merge-mining), ASERT yarı ömrü, ek onay önerisi.
 - **Kalıcı UTXO snapshot'ı:** zincir 20.000 bloğu geçince ya da fkmd açılışı 5 sn'yi aşınca. Yapılırsa son 144 bloğun ücretsiz işlem sayıları (`cnode.freeTxs`, uyarlanabilir hashcash penceresi) de snapshot'a girmelidir.
+- **Ücretli spam sigortası (tetik: gerçek yük ya da TELIF değer kazanınca):** `MinFeeRate`=1 tane/bayt konsensüs sabiti; 16 MiB'lık dolu blok ≈0,17 TELIF. Blok üreten saldırgan ücreti kendine geri alır, yani gerçek tavan blok boyutu (≈2,3 GB/gün). Konsensüse dokunmadan düğümde yerel `-minrelayfee` (mempool/madenci politikası) eklenebilir; kalıcı çözüm uyarlanabilir blok sınırı (aşağıda).
+- **ASERT yarım ömrü (4 sa):** ağ olgunlaşıp hash gücü kararlılaşınca 24–48 saate çıkarmak zorluk salınımını azaltır (+2 sa zaman damgası şu an tek blokta hedefi ≈1,41× kolaylaştırabiliyor); yeni sert çatal gerekir.
+- **State RAM eşiği:** UTXO ve fikir kayıtları bellekte; ≈250 bin fikir ya da 20 bin blokta kalıcı/disk tabanlı UTXO + son 144 bloğun `freeTxs` değerlerini taşıyan snapshot (nodeM 1 GB RAM ilk etkilenen). Tetik: fikir sayısı ya da açılış süresi.
+- **İkinci istemci (Rust/C++):** Ed25519 doğrulama kuralı (RFC 8032 katı, küçük mertebe reddi `ValidOwnerKey`) spesifikasyonda birebir sabitlenmeli, yoksa konsensüs ayrışır.
+- **Buluş harcı:** 1 PATENT sabit; ilk yıllarda PATENT bol (blok başına 4.750), değer kazanırsa küçük buluşçu için ağırlaşabilir. Parametre bilinçli sabit; ağ olgunlaşınca yeniden değerlendirilir.
+- **PRIVATE devir sınırı:** devirde içerik anahtarı değişmez, yalnız yeniden sarılır; eski sahip zincir dışında içeriği paylaşabilir (doğa kuralı, belgelerde açık söylenmeli).
 - **Kontrol noktası imzası:** yalnız anahtar çevrimdışı (M-of-N) tutulacaksa anlamlı; bekliyor.
 - **Uyarlanabilir blok sınırı** (medyan×2, taban 16 MiB, tavan 128 MiB): önerildi, onaylanmadı, hard fork; talep doğunca.
 - **PG/Redis** nodeDE'de kurulu ama kullanılmıyor; gerçek bir kullanım (arama dizini, görüntüleme sayacı) çıkana kadar açılmaz (YAGNI).
