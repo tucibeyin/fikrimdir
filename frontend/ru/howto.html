@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Руководство: записать идею, найти её и проверить — fikrimdir</title>
-<meta name="description" content="На этой странице на примере первой идеи в сети показано, как пользоваться fikrimdir: как читать, слушать и запрашивать идею; как доказать, что она записана в…">
+<meta name="description" content="На этой странице на примере одной идеи (текст + аудио + клип) показано, как пользоваться fikrimdir: как читать, слушать и запрашивать идею; как доказать, что…">
 <link rel="canonical" href="https://fikrimdir.com/ru/howto.html">
     <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/howto.html">
     <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/howto.html">
@@ -19,7 +19,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="fikrimdir">
 <meta property="og:title" content="Руководство: записать идею, найти её и проверить">
-<meta property="og:description" content="На этой странице на примере первой идеи в сети показано, как пользоваться fikrimdir: как читать, слушать и запрашивать идею; как доказать, что она записана в…">
+<meta property="og:description" content="На этой странице на примере одной идеи (текст + аудио + клип) показано, как пользоваться fikrimdir: как читать, слушать и запрашивать идею; как доказать, что…">
 <meta property="og:url" content="https://fikrimdir.com/ru/howto.html">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:locale:alternate" content="tr_TR">
@@ -42,7 +42,7 @@
 <p class="sc-tools"><a href="/ru/howto.md" rel="alternate" type="text/markdown">Markdown</a><a href="/ru/llms.txt">Сводка для LLM</a><button type="button" data-copy-md="/ru/howto.md">Копировать Markdown</button></p>
 <p class="doc-notice">Эта страница — перевод турецкого оригинала; при расхождениях действует турецкая версия. <a href="/howto.html" hreflang="tr" lang="tr">Турецкий оригинал</a></p>
 <h1 id="руководство-записать-идею-найти-её-и-проверить">Руководство: записать идею, найти её и проверить</h1>
-<p>На этой странице на примере <strong>первой идеи в сети</strong> показано, как пользоваться fikrimdir: как читать, слушать и запрашивать идею; как доказать, что она записана в цепочке; как записать собственное стихотворение, песню, фильм или публикацию; как пользоваться монетой. Все запросы в примерах выполнены на действующей сети.</p>
+<p>На этой странице на примере <strong>одной идеи</strong> (текст + аудио + клип) показано, как пользоваться fikrimdir: как читать, слушать и запрашивать идею; как доказать, что она записана в цепочке; как записать собственное стихотворение, песню, фильм или публикацию; как пользоваться монетой.</p>
 <h2 id="что-такое-идея">Что такое идея</h2>
 <p>Каждая запись в цепочке — это <strong>идея</strong>, и она целиком находится внутри транзакции; отдельного файлового сервера нет.</p>
 <table>
@@ -76,19 +76,17 @@
 </tbody>
 </table>
 <p>Идея записывается в одном из двух режимов. Идея <strong>PUBLIC</strong> открыта: её прочитает любой, кто знает идентификатор. Идея <strong>PRIVATE</strong> записывается зашифрованной (по умолчанию): читает её только владелец ключа, а если он выполнит <code>reveal</code>, увидят все. Идея записывается один раз и не может быть ни удалена, ни изменена; чтобы исправить, записывают новую идею со ссылкой на старую.</p>
-<h2 id="первая-идея-в-сети">Первая идея в сети</h2>
-<p>Первая идея — <a href="/ru/kurucu-fikir.html">основополагающая идея</a>: записана в блоке 3, <strong>PUBLIC</strong>, содержит текст и аудио. Её идентификатор:</p>
-<pre><code>e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+<h2 id="пример-текст-аудио-и-клип-в-одной-идее">Пример: текст, аудио и клип в одной идее</h2>
+<p>Пример на этой странице — <code>walk_away</code>: одна идея с <strong>текстом</strong> (латинский текст-заполнитель «lorem ipsum»), <strong>аудио</strong> (композиция на 110 секунд) и <strong>изображением</strong> (клип на 11,7 секунды). Исходные файлы — <code>walk_away.mp3</code> и <code>walk_away.mp4</code>. Цепочка принимает только аудио Ogg/Opus или WAV и клипы WebM, поэтому сначала их преобразуют:</p>
+<pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
+ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
 </code></pre>
-<p>Аудио можно послушать здесь; браузер воспроизводит его прямо из цепочки:</p>
-<p><audio controls preload="none" src="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio"></audio></p>
-<p>Адреса (можно открыть в браузере):</p>
-<ul>
-<li>Текст: <a href="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text">/api/v1/fikirler/e1add59e…14132/text</a></li>
-<li>Аудио: <a href="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio">/api/v1/fikirler/e1add59e…14132/audio</a></li>
-<li>В обозревателе: вставьте идентификатор в поле на странице <a href="/ru/explorer.html">explorer.html</a>; появятся текст, ссылка на аудио и доказательство.</li>
-</ul>
-<p>Текст основополагающей идеи написан по-турецки; сама сеть не привязана к языку.</p>
+<p>Аудио занимает 730 КБ, клип — 785 КБ (пределы: 1 МиБ и 12 МиБ). Транзакция такого размера превышает 64 КиБ, поэтому платит <strong>комиссию</strong>: не менее 1 единицы за байт, то есть около 0,016 TELIF. Текст лежит в файле <code>lorem.txt</code>:</p>
+<pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+</code></pre>
+<pre><code>fkm mint -public -fee 0.02 -note &quot;Пример: текст + аудио + клип&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
+</code></pre>
+<p>Команда выводит <strong>идентификатор идеи</strong>. В следующих разделах он обозначен как <code>&lt;идентификатор-идеи&gt;</code>; подставьте идентификатор своей идеи.</p>
 <h2 id="запросы-из-браузера-из-командной-строки-со-своего-узла">Запросы: из браузера, из командной строки, со своего узла</h2>
 <p>Для чтения не нужны ни учётная запись, ни ключ. Публичный API находится по адресу <code>https://fikrimdir.com/api/v1</code>:</p>
 <table>
@@ -139,36 +137,28 @@
 </table>
 <p>Примеры:</p>
 <pre><code>curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text
+curl https://fikrimdir.com/api/v1/fikirler/&lt;идентификатор-идеи&gt;/text
 </code></pre>
-<p><code>/content</code> отдаёт текст в hex и сообщает, есть ли в идее аудио, изображение и ссылки. Для основополагающей идеи ответ выглядит так (длинные поля сокращены):</p>
-<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;0cd1fc1d…13c8&quot;, &quot;note&quot;: &quot;&quot;,
-  &quot;content&quot;: &quot;4b55525543552046c4b04bc4…&quot;, &quot;has_image&quot;: false, &quot;has_audio&quot;: true,
-  &quot;audio_bytes&quot;: 53102, &quot;refs&quot;: [] }
+<p><code>/content</code> отдаёт текст в hex и сообщает, есть ли в идее аудио, изображение и ссылки. Ответ выглядит так (длинные поля сокращены; значения условные):</p>
+<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
+  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 784691,
+  &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>Чтобы превратить hex в текст:</p>
-<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/content | jq -r .content | xxd -r -p
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/&lt;идентификатор-идеи&gt;/content | jq -r .content | xxd -r -p
 </code></pre>
-<p>Чтобы узнать, какая идея в каком блоке, смотрите поле <code>fikir_id</code> в выходах транзакций ответа <code>/blocks/&lt;высота&gt;</code>. Основополагающая идея — в блоке 3. Суммы в ответах указаны в наименьшей единице: 1 TELIF = 100 000 000 единиц, поэтому награда выглядит как <code>4750000000000</code>, то есть 47 500 TELIF.</p>
+<p>Чтобы узнать, какая идея в каком блоке, смотрите поле <code>fikir_id</code> в выходах транзакций ответа <code>/blocks/&lt;высота&gt;</code>. Суммы в ответах указаны в наименьшей единице: 1 TELIF = 100 000 000 единиц, поэтому награда выглядит как <code>4750000000000</code>, то есть 47 500 TELIF.</p>
 <p>Если вы не хотите доверять API, запустите <strong>собственный узел</strong> (см. <a href="/ru/indir.html">загрузка</a>): он сам скачивает и проверяет все блоки и отвечает на запросы локально на <code>127.0.0.1:7718</code>. Чтобы попробовать без узла, добавьте к командам <code>fkm</code> параметр <code>-rpc https://fikrimdir.com/api/rpc</code> (подписи в выводе — на турецком):</p>
 <pre><code>fkm status -rpc https://fikrimdir.com/api/rpc
 yükseklik 75, fikir 1, mempool 0, eş 5
 </code></pre>
 <h2 id="проверка-действительно-ли-идея-в-цепочке">Проверка: действительно ли идея в цепочке</h2>
-<p><strong>Пакет доказательства</strong> показывает, что идея записана, не требуя доверия ни к какому серверу: в нём транзакция идеи, путь Меркла, промежуточные блоки и метка времени Bitcoin. Для основополагающей идеи скачайте его и проверьте на своём компьютере:</p>
-<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/proof
+<p><strong>Пакет доказательства</strong> показывает, что идея записана, не требуя доверия ни к какому серверу: в нём транзакция идеи, путь Меркла, промежуточные блоки и метка времени Bitcoin. Скачайте его и проверьте на своём компьютере:</p>
+<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/&lt;идентификатор-идеи&gt;/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>Реальный вывод (без сокращений, подписи на турецком; «GEÇERLİ zincir kanıtı» означает «ДЕЙСТВИТЕЛЬНОЕ доказательство цепочки»):</p>
-<pre><code>GEÇERLİ zincir kanıtı
-  fikir:   e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
-  kayıt:   YENİ fikir
-  işlem:   fb817b65d55fc33beb40bac72c3a01ec4e51e26347fae0cf4c474cfce551c50e
-  blok:    #3 8d2b19a3a16040f6c40c7f4b57634479c2489543c20ee65a27840fb78a850a87 (başlık zamanı 1797862833, madenci beyanı)
-  bağlı:   #36 çıpa bloğuna kadar 33 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    #36 (23ac01a9…2acf) damgası Bitcoin #981106 içinde; doğrulamak için: ots verify
-</code></pre>
-<p>Команде не нужны ни узел, ни кошелёк, ни интернет. Она доказывает: эти биты были записаны этим ключом в блоке 3, а цепочка с этим блоком позднее получила метку времени в Bitcoin. Она не доказывает, что идея оригинальна или порождает юридическое право; цепочка показывает лишь <strong>зафиксированное владение и время</strong>. Такое же поле есть в браузерном кошельке: «Скачать пакет и проверить» на странице <a href="/ru/wallet.html">кошелька</a>.</p>
+<p>При успехе вывод начинается с <code>GEÇERLİ zincir kanıtı</code> («ДЕЙСТВИТЕЛЬНОЕ доказательство цепочки», подписи на турецком); далее перечислены идентификатор идеи, транзакция, блок, проверенные заголовки от этого блока до блока-якоря и метка времени Bitcoin.</p>
+<p>Команде не нужны ни узел, ни кошелёк, ни интернет. Она доказывает: эти биты были записаны этим ключом в блоке, в который она вошла, а цепочка с этим блоком позднее получила метку времени в Bitcoin. Она не доказывает, что идея оригинальна или порождает юридическое право; цепочка показывает лишь <strong>зафиксированное владение и время</strong>. Такое же поле есть в браузерном кошельке: «Скачать пакет и проверить» на странице <a href="/ru/wallet.html">кошелька</a>.</p>
 <h2 id="начало-кошелёк-и-первые-telif">Начало: кошелёк и первые telif</h2>
 <ol>
 <li>Возьмите <code>fkm</code> на странице <a href="/ru/indir.html">загрузки</a> и проверьте контрольную сумму.</li>
@@ -199,7 +189,7 @@ fkm mint -public -fee 0.2 -note &quot;Название фильма, перва�
 </code></pre>
 <p>Если вы делите фильм на части, каждая часть — отдельная идея; последняя идея ссылается на части через <code>-ref</code> (до 16): <code>-ref id1,id2,…</code>. Ссылка не несёт, она <strong>указывает</strong>.</p>
 <p><strong>4. Публикация в социальной сети</strong> (изображение + текст + цитата)</p>
-<pre><code>fkm mint -public -fee 0.01 -note &quot;Публикация, 22 декабря 2026&quot; -image post.webp -text &quot;Текст публикации и её хэштеги.&quot; -ref e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+<pre><code>fkm mint -public -fee 0.01 -note &quot;Публикация, 22 декабря 2026&quot; -image post.webp -text &quot;Текст публикации и её хэштеги.&quot; -ref &lt;идентификатор-идеи&gt;
 </code></pre>
 <p>Этот пример ссылается на первую идею сети. Запись публикации в цепочку доказывает, что она существовала в этот день и с этим ключом; если платформа удалит вас или публикацию, это ничего не изменит.</p>
 <p>То же можно сделать на странице <a href="/ru/wallet.html">кошелька</a>: напишите текст и выберите файл изображения, клипа или аудио; преобразование и удаление EXIF выполняются в браузере.</p>

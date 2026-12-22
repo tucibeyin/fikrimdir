@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Guide: write, query and verify an idea — fikrimdir</title>
-<meta name="description" content="This page shows how the fikrimdir network is used, using the first idea on the network as the example: how to read, listen to and query an idea; how to prove…">
+<meta name="description" content="This page shows how the fikrimdir network is used, using one example idea (text + audio + clip): how to read, listen to and query an idea; how to prove that…">
 <link rel="canonical" href="https://fikrimdir.com/en/howto.html">
     <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/howto.html">
     <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/howto.html">
@@ -19,7 +19,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="fikrimdir">
 <meta property="og:title" content="Guide: write, query and verify an idea">
-<meta property="og:description" content="This page shows how the fikrimdir network is used, using the first idea on the network as the example: how to read, listen to and query an idea; how to prove…">
+<meta property="og:description" content="This page shows how the fikrimdir network is used, using one example idea (text + audio + clip): how to read, listen to and query an idea; how to prove that…">
 <meta property="og:url" content="https://fikrimdir.com/en/howto.html">
     <meta property="og:locale" content="en_US">
     <meta property="og:locale:alternate" content="tr_TR">
@@ -42,7 +42,7 @@
 <p class="sc-tools"><a href="/en/howto.md" rel="alternate" type="text/markdown">Markdown</a><a href="/en/llms.txt">LLM summary</a><button type="button" data-copy-md="/en/howto.md">Copy Markdown</button></p>
 <p class="doc-notice">This page is a translation of the Turkish original; if the two differ, the Turkish version prevails. <a href="/howto.html" hreflang="tr" lang="tr">Turkish original</a></p>
 <h1 id="guide-write-query-and-verify-an-idea">Guide: write, query and verify an idea</h1>
-<p>This page shows how the fikrimdir network is used, <strong>using the first idea on the network as the example</strong>: how to read, listen to and query an idea; how to prove that it is on the chain; how to write your own poem, song, film or post; and how to use the coin. Every query in the examples was run against the live network.</p>
+<p>This page shows how the fikrimdir network is used, <strong>using one example idea</strong> (text + audio + clip): how to read, listen to and query an idea; how to prove that it is on the chain; how to write your own poem, song, film or post; and how to use the coin.</p>
 <h2 id="what-is-an-idea">What is an idea</h2>
 <p>Every record written to the chain is an <strong>idea</strong>, and all of it lives inside the transaction; there is no separate file server.</p>
 <table>
@@ -76,19 +76,17 @@
 </tbody>
 </table>
 <p>An idea is written in one of two modes. A <strong>PUBLIC</strong> idea is open: anyone who knows its id can read it. A <strong>PRIVATE</strong> idea is written encrypted (the default): only the key owner can read it, and if the owner runs <code>reveal</code>, everyone can. An idea is written once and can be neither deleted nor changed; to correct it, write a new idea that references the old one.</p>
-<h2 id="the-first-idea-on-the-network">The first idea on the network</h2>
-<p>The first idea is the <a href="/en/kurucu-fikir.html">founding idea</a>: written in block 3, <strong>PUBLIC</strong>, with text and audio. Its id:</p>
-<pre><code>e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+<h2 id="example-text-audio-and-clip-in-one-idea">Example: text, audio and clip in one idea</h2>
+<p>The example on this page is <code>walk_away</code>: one idea holding <strong>text</strong> (Latin "lorem ipsum" placeholder text), <strong>audio</strong> (a 110-second track) and <strong>image</strong> (an 11.7-second clip). The source files are <code>walk_away.mp3</code> and <code>walk_away.mp4</code>. The chain accepts only Ogg/Opus or WAV audio and WebM clips, so they are converted first:</p>
+<pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
+ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
 </code></pre>
-<p>Listen to the audio here; the browser plays it straight from the chain:</p>
-<p><audio controls preload="none" src="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio"></audio></p>
-<p>Addresses (you can open them in a browser):</p>
-<ul>
-<li>Text: <a href="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text">/api/v1/fikirler/e1add59e…14132/text</a></li>
-<li>Audio: <a href="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio">/api/v1/fikirler/e1add59e…14132/audio</a></li>
-<li>In the explorer: paste the id into the box on <a href="/en/explorer.html">explorer.html</a>; text, audio link and proof appear.</li>
-</ul>
-<p>The founding idea's text is written in Turkish; the network itself is language-neutral.</p>
+<p>The audio comes to 730 KB and the clip to 785 KB (limits: 1 MiB and 12 MiB). A transaction of this size is over 64 KiB, so it pays a <strong>fee</strong>: at least 1 unit per byte, about 0.016 TELIF. The text is in <code>lorem.txt</code>:</p>
+<pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+</code></pre>
+<pre><code>fkm mint -public -fee 0.02 -note &quot;Example: text + audio + clip&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
+</code></pre>
+<p>The command prints an <strong>idea id</strong>. In the following sections the id appears as <code>&lt;idea-id&gt;</code>; put your own idea's id in its place.</p>
 <h2 id="query-from-the-browser-the-command-line-your-own-node">Query: from the browser, the command line, your own node</h2>
 <p>Reading needs no account and no key. The public API lives under <code>https://fikrimdir.com/api/v1</code>:</p>
 <table>
@@ -139,36 +137,28 @@
 </table>
 <p>Examples:</p>
 <pre><code>curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text
+curl https://fikrimdir.com/api/v1/fikirler/&lt;idea-id&gt;/text
 </code></pre>
-<p><code>/content</code> returns the text as hex and says whether the idea has audio, an image or references. For the founding idea the response has this shape (long fields shortened):</p>
-<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;0cd1fc1d…13c8&quot;, &quot;note&quot;: &quot;&quot;,
-  &quot;content&quot;: &quot;4b55525543552046c4b04bc4…&quot;, &quot;has_image&quot;: false, &quot;has_audio&quot;: true,
-  &quot;audio_bytes&quot;: 53102, &quot;refs&quot;: [] }
+<p><code>/content</code> returns the text as hex and says whether the idea has audio, an image or references. The response has this shape (long fields shortened; the values are illustrative):</p>
+<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
+  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 784691,
+  &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>To turn the hex into text:</p>
-<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/content | jq -r .content | xxd -r -p
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/&lt;idea-id&gt;/content | jq -r .content | xxd -r -p
 </code></pre>
-<p>To find which idea is in which block, look at the <code>fikir_id</code> field in the transaction outputs of <code>/blocks/&lt;height&gt;</code>. The founding idea is in block 3. Amounts in responses are in the smallest unit: 1 TELIF = 100,000,000 units, so a reward shows as <code>4750000000000</code>, i.e. 47,500 TELIF.</p>
+<p>To find which idea is in which block, look at the <code>fikir_id</code> field in the transaction outputs of <code>/blocks/&lt;height&gt;</code>. Amounts in responses are in the smallest unit: 1 TELIF = 100,000,000 units, so a reward shows as <code>4750000000000</code>, i.e. 47,500 TELIF.</p>
 <p>If you do not want to trust the API, run <strong>your own node</strong> (see <a href="/en/indir.html">download</a>): it downloads and verifies every block itself and answers queries locally on <code>127.0.0.1:7718</code>. To try without a node, add <code>-rpc https://fikrimdir.com/api/rpc</code> to <code>fkm</code> commands (the output labels are in Turkish):</p>
 <pre><code>fkm status -rpc https://fikrimdir.com/api/rpc
 yükseklik 75, fikir 1, mempool 0, eş 5
 </code></pre>
 <h2 id="verify-is-this-idea-really-on-the-chain">Verify: is this idea really on the chain</h2>
-<p>A <strong>proof bundle</strong> shows that an idea was written without trusting any server: it holds the idea's transaction, the Merkle path, the blocks in between and the Bitcoin timestamp. For the founding idea, download it and verify it on your own computer:</p>
-<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/proof
+<p>A <strong>proof bundle</strong> shows that an idea was written without trusting any server: it holds the idea's transaction, the Merkle path, the blocks in between and the Bitcoin timestamp. Download it and verify it on your own computer:</p>
+<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/&lt;idea-id&gt;/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>Real output (not shortened, labels are in Turkish; "GEÇERLİ zincir kanıtı" means "VALID chain proof"):</p>
-<pre><code>GEÇERLİ zincir kanıtı
-  fikir:   e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
-  kayıt:   YENİ fikir
-  işlem:   fb817b65d55fc33beb40bac72c3a01ec4e51e26347fae0cf4c474cfce551c50e
-  blok:    #3 8d2b19a3a16040f6c40c7f4b57634479c2489543c20ee65a27840fb78a850a87 (başlık zamanı 1797862833, madenci beyanı)
-  bağlı:   #36 çıpa bloğuna kadar 33 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    #36 (23ac01a9…2acf) damgası Bitcoin #981106 içinde; doğrulamak için: ots verify
-</code></pre>
-<p>The command needs no node, no wallet and no internet. What it proves: these bits were written with this key in block 3, and the chain containing that block was later timestamped into Bitcoin. What it does not prove: that the idea is original or creates any legal right; the chain shows only <strong>recorded ownership and time</strong>. The browser wallet has the same box: "Download and verify the bundle" on the <a href="/en/wallet.html">wallet</a> page.</p>
+<p>If it succeeds, the output starts with <code>GEÇERLİ zincir kanıtı</code> ("VALID chain proof", labels are in Turkish), then lists the idea's id, its transaction, the block it entered, the headers verified from that block up to the anchor block, and the Bitcoin timestamp.</p>
+<p>The command needs no node, no wallet and no internet. What it proves: these bits were written with this key in the block it entered, and the chain containing that block was later timestamped into Bitcoin. What it does not prove: that the idea is original or creates any legal right; the chain shows only <strong>recorded ownership and time</strong>. The browser wallet has the same box: "Download and verify the bundle" on the <a href="/en/wallet.html">wallet</a> page.</p>
 <h2 id="start-wallet-and-your-first-telif">Start: wallet and your first telif</h2>
 <ol>
 <li>Get <code>fkm</code> from the <a href="/en/indir.html">download</a> page and verify its checksum.</li>
@@ -191,7 +181,6 @@ fkm pay -asset patent fkm1…recipient 10
 <pre><code>ffmpeg -i song.mp3 -t 60 -c:a libopus -b:a 32k song.ogg
 fkm mint -public -fee 0.02 -note &quot;Song, verse 1&quot; -audio song.ogg &lt; lyrics.txt
 </code></pre>
-<p>The founding idea was written the same way: text and about 53 KB of audio.</p>
 <p><strong>3. The first minute of a film</strong> (clip + reference)</p>
 <p>The clip must be WebM and stay under 12 MiB; adjust the bitrate accordingly:</p>
 <pre><code>ffmpeg -i film.mp4 -t 60 -c:v libvpx-vp9 -b:v 1200k -c:a libopus -b:a 48k clip.webm
@@ -199,9 +188,9 @@ fkm mint -public -fee 0.2 -note &quot;Film title, first minute&quot; -image clip
 </code></pre>
 <p>If you split a film into parts, each part is its own idea; the last idea references the parts with <code>-ref</code> (up to 16): <code>-ref id1,id2,…</code>. A reference does not carry, it <strong>points</strong>.</p>
 <p><strong>4. A social media post</strong> (image + text + citation)</p>
-<pre><code>fkm mint -public -fee 0.01 -note &quot;Post, 22 December 2026&quot; -image post.webp -text &quot;The post text and its hashtags.&quot; -ref e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+<pre><code>fkm mint -public -fee 0.01 -note &quot;Post, 22 December 2026&quot; -image post.webp -text &quot;The post text and its hashtags.&quot; -ref &lt;idea-id&gt;
 </code></pre>
-<p>This example references the first idea on the network. Writing the post to the chain proves that your post existed that day, with that key; a platform deleting you or removing the post does not change that.</p>
+<p>This example references an idea written earlier with <code>-ref</code>. Writing the post to the chain proves that your post existed that day, with that key; a platform deleting you or removing the post does not change that.</p>
 <p>You can do the same from the <a href="/en/wallet.html">wallet</a> page: write the text and pick your image, clip or audio file; conversion and EXIF stripping happen in the browser.</p>
 <h2 id="manage-an-idea-read-transfer-reveal-sell">Manage an idea: read, transfer, reveal, sell</h2>
 <pre><code>fkm list                              # ideas in your wallet (id, mode, counter)

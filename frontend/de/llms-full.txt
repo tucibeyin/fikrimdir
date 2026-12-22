@@ -1113,7 +1113,7 @@ Gibst du `-public` nicht an, wird die Idee standardmäßig verschlüsselt (PRIVA
 
 # Anleitung: Idee schreiben, abfragen, prüfen
 
-Diese Seite zeigt am Beispiel der **ersten Idee im Netzwerk**, wie fikrimdir benutzt wird: wie man eine Idee liest, anhört und abfragt, wie man beweist, dass sie in der Kette steht, wie man ein eigenes Gedicht, Lied, einen Film oder einen Beitrag schreibt und wie man die Münze verwendet. Alle Abfragen in den Beispielen wurden gegen das laufende Netzwerk ausgeführt.
+Diese Seite zeigt am Beispiel **einer einzigen Idee** (Text + Audio + Clip), wie fikrimdir benutzt wird: wie man eine Idee liest, anhört und abfragt, wie man beweist, dass sie in der Kette steht, wie man ein eigenes Gedicht, Lied, einen Film oder einen Beitrag schreibt und wie man die Münze verwendet.
 
 ## Was ist eine Idee
 
@@ -1129,25 +1129,26 @@ Jeder in die Kette geschriebene Eintrag ist eine **Idee** und liegt vollständig
 
 Eine Idee wird in einem von zwei Modi geschrieben. Eine **PUBLIC**-Idee ist offen: Wer ihre Kennung kennt, kann sie lesen. Eine **PRIVATE**-Idee wird verschlüsselt geschrieben (Standard): Nur der Schlüsselinhaber liest sie; öffnet er sie mit `reveal`, sehen sie alle. Eine Idee wird einmal geschrieben und kann weder gelöscht noch geändert werden; zur Korrektur schreibt man eine neue Idee, die auf die alte verweist.
 
-## Die erste Idee im Netzwerk
+## Beispiel: Text, Audio und Clip in einer Idee
 
-Die erste Idee ist die [Gründungsidee](/kurucu-fikir.html): in Block 3 geschrieben, **PUBLIC**, mit Text und Audio. Ihre Kennung:
+Das Beispiel auf dieser Seite ist `walk_away`: eine Idee mit **Text** (lateinischer „Lorem ipsum“-Platzhaltertext), **Audio** (ein Stück von 110 Sekunden) und **Bild** (ein Clip von 11,7 Sekunden). Die Quelldateien sind `walk_away.mp3` und `walk_away.mp4`. Die Kette akzeptiert nur Ogg/Opus- oder WAV-Audio und WebM-Clips, deshalb wird zuerst konvertiert:
 
 ```
-e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
+ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
 ```
 
-Hier können Sie das Audio anhören; der Browser spielt es direkt aus der Kette ab:
+Das Audio hat danach 730 KB, der Clip 785 KB (Grenzen: 1 MiB und 12 MiB). Eine Transaktion dieser Größe liegt über 64 KiB und zahlt daher eine **Gebühr**: mindestens 1 Einheit pro Byte, etwa 0,016 TELIF. Der Text steht in `lorem.txt`:
 
-<audio controls preload="none" src="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio"></audio>
+```
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+```
 
-Adressen (im Browser aufrufbar):
+```
+fkm mint -public -fee 0.02 -note "Beispiel: Text + Audio + Clip" -audio walk_away.ogg -image walk_away.webm < lorem.txt
+```
 
-- Text: [/api/v1/fikirler/e1add59e…14132/text](/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text)
-- Audio: [/api/v1/fikirler/e1add59e…14132/audio](/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio)
-- Im Explorer: Kennung in das Feld auf [explorer.html](/de/explorer.html) einfügen; Text, Audio-Link und Beweis erscheinen.
-
-Der Text der Gründungsidee ist auf Türkisch geschrieben; das Netzwerk selbst ist sprachneutral.
+Der Befehl gibt eine **Ideen-Kennung** aus. In den folgenden Abschnitten steht die Kennung als `<ideen-kennung>`; setzen Sie die kennung Ihrer eigenen Idee ein.
 
 ## Abfragen: im Browser, in der Kommandozeile, mit eigenem Knoten
 
@@ -1169,24 +1170,24 @@ Beispiele:
 
 ```
 curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text
+curl https://fikrimdir.com/api/v1/fikirler/<ideen-kennung>/text
 ```
 
-`/content` liefert den Text als Hex und sagt, ob die Idee Audio, Bild oder Verweise hat. Bei der Gründungsidee hat die Antwort diese Form (lange Felder gekürzt):
+`/content` liefert den Text als Hex und sagt, ob die Idee Audio, Bild oder Verweise hat. Die Antwort hat diese Form (lange Felder gekürzt; die Werte sind beispielhaft):
 
 ```
-{ "mode": "public", "revealed": false, "content_hash": "0cd1fc1d…13c8", "note": "",
-  "content": "4b55525543552046c4b04bc4…", "has_image": false, "has_audio": true,
-  "audio_bytes": 53102, "refs": [] }
+{ "mode": "public", "revealed": false, "content_hash": "…", "note": "…",
+  "content": "<hex>", "has_image": true, "image_bytes": 784691,
+  "has_audio": true, "audio_bytes": 730381, "refs": [] }
 ```
 
 Hex in Text umwandeln:
 
 ```
-curl -s https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/content | jq -r .content | xxd -r -p
+curl -s https://fikrimdir.com/api/v1/fikirler/<ideen-kennung>/content | jq -r .content | xxd -r -p
 ```
 
-Welche Idee in welchem Block liegt, zeigt das Feld `fikir_id` in den Transaktionsausgaben von `/blocks/<Höhe>`. Die Gründungsidee liegt in Block 3. Beträge in den Antworten sind in der kleinsten Einheit: 1 TELIF = 100.000.000 Einheiten, eine Belohnung erscheint also als `4750000000000`, das sind 47.500 TELIF.
+Welche Idee in welchem Block liegt, zeigt das Feld `fikir_id` in den Transaktionsausgaben von `/blocks/<Höhe>`. Beträge in den Antworten sind in der kleinsten Einheit: 1 TELIF = 100.000.000 Einheiten, eine Belohnung erscheint also als `4750000000000`, das sind 47.500 TELIF.
 
 Wenn Sie der API nicht vertrauen wollen, betreiben Sie **einen eigenen Knoten** (siehe [Download](/indir.html)): Er lädt und prüft alle Blöcke selbst und beantwortet Abfragen lokal unter `127.0.0.1:7718`. Zum Ausprobieren ohne Knoten hängen Sie `-rpc https://fikrimdir.com/api/rpc` an die `fkm`-Befehle an (die Ausgabe ist türkisch beschriftet):
 
@@ -1197,26 +1198,16 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 
 ## Prüfen: steht diese Idee wirklich in der Kette
 
-Ein **Beweispaket** zeigt ohne Vertrauen in einen Server, dass eine Idee geschrieben wurde: Es enthält die Transaktion der Idee, den Merkle-Pfad, die Blöcke dazwischen und den Bitcoin-Zeitstempel. Laden Sie es für die Gründungsidee herunter und prüfen Sie es auf Ihrem Rechner:
+Ein **Beweispaket** zeigt ohne Vertrauen in einen Server, dass eine Idee geschrieben wurde: Es enthält die Transaktion der Idee, den Merkle-Pfad, die Blöcke dazwischen und den Bitcoin-Zeitstempel. Laden Sie es herunter und prüfen Sie es auf Ihrem Rechner:
 
 ```
-curl -o proof.json https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/proof
+curl -o proof.json https://fikrimdir.com/api/v1/fikirler/<ideen-kennung>/proof
 fkm verify-proof proof.json
 ```
 
-Echte Ausgabe (nicht gekürzt, türkisch beschriftet; „GEÇERLİ zincir kanıtı“ heißt „GÜLTIGER Kettenbeweis“):
+Bei Erfolg beginnt die Ausgabe mit `GEÇERLİ zincir kanıtı` („GÜLTIGER Kettenbeweis“, türkisch beschriftet); danach folgen Kennung, Transaktion, Block der Idee, die von diesem Block bis zum Ankerblock geprüften Header und der Bitcoin-Zeitstempel.
 
-```
-GEÇERLİ zincir kanıtı
-  fikir:   e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
-  kayıt:   YENİ fikir
-  işlem:   fb817b65d55fc33beb40bac72c3a01ec4e51e26347fae0cf4c474cfce551c50e
-  blok:    #3 8d2b19a3a16040f6c40c7f4b57634479c2489543c20ee65a27840fb78a850a87 (başlık zamanı 1797862833, madenci beyanı)
-  bağlı:   #36 çıpa bloğuna kadar 33 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    #36 (23ac01a9…2acf) damgası Bitcoin #981106 içinde; doğrulamak için: ots verify
-```
-
-Der Befehl braucht keinen Knoten, keine Wallet und kein Internet. Er beweist: Diese Bits wurden mit diesem Schlüssel in Block 3 geschrieben, und die Kette mit diesem Block wurde später in Bitcoin zeitgestempelt. Er beweist nicht, dass die Idee originell ist oder ein Recht begründet; die Kette zeigt nur **eingetragenes Eigentum und Zeit**. Die Browser-Wallet hat dasselbe Feld: „Paket herunterladen und prüfen“ auf der [Wallet](/de/wallet.html)-Seite.
+Der Befehl braucht keinen Knoten, keine Wallet und kein Internet. Er beweist: Diese Bits wurden mit diesem Schlüssel in dem Block geschrieben, in den sie einging, und die Kette mit diesem Block wurde später in Bitcoin zeitgestempelt. Er beweist nicht, dass die Idee originell ist oder ein Recht begründet; die Kette zeigt nur **eingetragenes Eigentum und Zeit**. Die Browser-Wallet hat dasselbe Feld: „Paket herunterladen und prüfen“ auf der [Wallet](/de/wallet.html)-Seite.
 
 ## Loslegen: Wallet und erstes telif
 
@@ -1253,8 +1244,6 @@ ffmpeg -i lied.mp3 -t 60 -c:a libopus -b:a 32k lied.ogg
 fkm mint -public -fee 0.02 -note "Lied, Strophe 1" -audio lied.ogg < text.txt
 ```
 
-Die Gründungsidee wurde genauso geschrieben: Text und etwa 53 KB Audio.
-
 **3. Die erste Minute eines Films** (Clip + Verweis)
 
 Der Clip muss WebM sein und unter 12 MiB bleiben; passen Sie die Bitrate an:
@@ -1269,10 +1258,10 @@ Teilen Sie einen Film in Abschnitte, ist jeder Abschnitt eine eigene Idee; die l
 **4. Ein Social-Media-Beitrag** (Bild + Text + Zitat)
 
 ```
-fkm mint -public -fee 0.01 -note "Beitrag, 22. Dezember 2026" -image beitrag.webp -text "Text des Beitrags und seine Hashtags." -ref e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+fkm mint -public -fee 0.01 -note "Beitrag, 22. Dezember 2026" -image beitrag.webp -text "Text des Beitrags und seine Hashtags." -ref <ideen-kennung>
 ```
 
-Dieses Beispiel verweist auf die erste Idee im Netzwerk. Den Beitrag in die Kette zu schreiben beweist, dass er an diesem Tag mit diesem Schlüssel existierte; löscht die Plattform Sie oder den Beitrag, ändert das nichts daran.
+Dieses Beispiel verweist mit `-ref` auf eine früher geschriebene Idee. Den Beitrag in die Kette zu schreiben beweist, dass er an diesem Tag mit diesem Schlüssel existierte; löscht die Plattform Sie oder den Beitrag, ändert das nichts daran.
 
 Dasselbe geht auf der [Wallet](/de/wallet.html)-Seite: Text schreiben, Bild-, Clip- oder Audiodatei wählen; Konvertierung und EXIF-Entfernung passieren im Browser.
 

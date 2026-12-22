@@ -1119,7 +1119,7 @@ Bakiyenizi görmek için `./fkm balance`. Kendi düğümünüzü çalıştırmad
 
 # Kullanım: fikir yaz, sorgula, doğrula
 
-Bu sayfa, fikrimdir ağının nasıl kullanıldığını **ağdaki ilk fikir üzerinden** örneklerle gösterir: bir fikri nasıl okur, dinler, sorgularsınız; zincirde olduğunu nasıl kanıtlarsınız; kendi şiirinizi, şarkınızı, filminizi ya da paylaşımınızı nasıl yazarsınız; coini nasıl kullanırsınız. Örneklerdeki tüm sorgular canlı ağa karşı çalıştırılmıştır.
+Bu sayfa, fikrimdir ağının nasıl kullanıldığını **tek bir örnek fikir üzerinden** (yazı + ses + klip) gösterir: bir fikri nasıl okur, dinler, sorgularsınız; zincirde olduğunu nasıl kanıtlarsınız; kendi şiirinizi, şarkınızı, filminizi ya da paylaşımınızı nasıl yazarsınız; coini nasıl kullanırsınız.
 
 ## Fikir nedir
 
@@ -1135,23 +1135,26 @@ Zincire yazılan her kayıt bir **fikirdir** ve tamamı işlemin içindedir; ayr
 
 Her fikir iki kipten birinde yazılır. **PUBLIC** fikir herkese açıktır: kimlik bilen herkes okur. **PRIVATE** fikir şifreli yazılır (varsayılan): yalnızca anahtarın sahibi okur, sahibi `reveal` ile açarsa herkes görür. Fikir bir kez yazılır ve silinemez, değiştirilemez; düzeltme için yeni bir fikir yazılır ve eskisine başvurulur.
 
-## Ağdaki ilk fikir
+## Örnek: yazı, ses ve klip tek fikirde
 
-Ağın ilk fikri, [kurucu fikir](/kurucu-fikir.html): 3. blokta yazılmış, **PUBLIC**, metin ve ses içerir. Kimliği:
+Bu sayfadaki örnek `walk_away`: tek bir fikirde **yazı** (Latince "lorem ipsum" yer tutucu metin), **ses** (110 saniyelik bir parça) ve **görüntü** (11,7 saniyelik bir klip). Kaynak dosyalar `walk_away.mp3` ve `walk_away.mp4`. Zincir yalnızca Ogg/Opus ya da WAV ses ve WebM klip kabul ettiği için önce dönüştürülür:
 
 ```
-e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
+ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
 ```
 
-Sesi buradan dinleyebilirsiniz; tarayıcı doğrudan zincirden okunan sesi çalar:
+Ses 730 KB, klip 785 KB olur (sınırlar 1 MiB ve 12 MiB). Bu boyutta işlem 64 KiB'ı aştığı için **ücret** öder: işlem baytı başına en az 1 birim, yani yaklaşık 0,016 TELIF. Yazı `lorem.txt` dosyasındadır:
 
-<audio controls preload="none" src="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio"></audio>
+```
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+```
 
-Adresleri (tarayıcıda açabilirsiniz):
+```
+fkm mint -public -fee 0.02 -note "Örnek: yazı + ses + klip" -audio walk_away.ogg -image walk_away.webm < lorem.txt
+```
 
-- Metin: [/api/v1/fikirler/e1add59e…14132/text](/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text)
-- Ses: [/api/v1/fikirler/e1add59e…14132/audio](/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio)
-- Gezginde: [explorer.html](/explorer.html) sayfasındaki kutuya kimliği yapıştırın; metin, ses bağlantısı ve kanıt görünür.
+Komut bir **fikir kimliği** yazar. Bu sayfanın sonraki bölümlerinde kimlik `<fikir-kimliği>` olarak geçer; yerine kendi fikrinizin kimliğini koyun.
 
 ## Sorgula: tarayıcıdan, komut satırından, kendi düğümünden
 
@@ -1173,24 +1176,24 @@ Okumak için hesap ya da anahtar gerekmez. Genel API `https://fikrimdir.com/api/
 
 ```
 curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text
+curl https://fikrimdir.com/api/v1/fikirler/<fikir-kimliği>/text
 ```
 
-`/content` metni hex olarak verir ve fikirde ses, görsel, başvuru olup olmadığını söyler. Kurucu fikir için yanıtın yapısı şöyledir (uzun alanlar kısaltıldı):
+`/content` metni hex olarak verir ve fikirde ses, görsel, başvuru olup olmadığını söyler. Yanıtın yapısı şöyledir (uzun alanlar kısaltıldı; değerler örnektir):
 
 ```
-{ "mode": "public", "revealed": false, "content_hash": "0cd1fc1d…13c8", "note": "",
-  "content": "4b55525543552046c4b04bc4…", "has_image": false, "has_audio": true,
-  "audio_bytes": 53102, "refs": [] }
+{ "mode": "public", "revealed": false, "content_hash": "…", "note": "…",
+  "content": "<hex>", "has_image": true, "image_bytes": 784691,
+  "has_audio": true, "audio_bytes": 730381, "refs": [] }
 ```
 
 Hex'i metne çevirmek için:
 
 ```
-curl -s https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/content | jq -r .content | xxd -r -p
+curl -s https://fikrimdir.com/api/v1/fikirler/<fikir-kimliği>/content | jq -r .content | xxd -r -p
 ```
 
-Hangi blokta hangi fikir olduğunu bulmak için `/blocks/<yükseklik>` yanıtındaki işlem çıktılarında `fikir_id` alanına bakın. Kurucu fikir 3. bloktadır. Yanıtlarda tutarlar en küçük birimdir: 1 TELIF = 100.000.000 birim; bu yüzden ödül `4750000000000` birim, yani 47.500 TELIF görünür.
+Hangi blokta hangi fikir olduğunu bulmak için `/blocks/<yükseklik>` yanıtındaki işlem çıktılarında `fikir_id` alanına bakın. Yanıtlarda tutarlar en küçük birimdir: 1 TELIF = 100.000.000 birim; bu yüzden ödül `4750000000000` birim, yani 47.500 TELIF görünür.
 
 API'ye güvenmek istemezseniz **kendi düğümünüzü** çalıştırın (bkz. [indir](/indir.html)): düğüm bütün blokları kendisi indirir ve doğrular, sorguları yerelde `127.0.0.1:7718` üzerinden yanıtlar. Düğümsüz denemek için `fkm` komutlarına `-rpc https://fikrimdir.com/api/rpc` ekleyin:
 
@@ -1201,26 +1204,16 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 
 ## Doğrula: bu fikir gerçekten zincirde mi
 
-**Kanıt paketi**, bir fikrin yazıldığını sunucuya güvenmeden gösterir: içinde fikrin işlemi, Merkle yolu, aradaki bloklar ve Bitcoin damgası vardır. Kurucu fikir için indirip kendi bilgisayarınızda doğrulayın:
+**Kanıt paketi**, bir fikrin yazıldığını sunucuya güvenmeden gösterir: içinde fikrin işlemi, Merkle yolu, aradaki bloklar ve Bitcoin damgası vardır. İndirip kendi bilgisayarınızda doğrulayın:
 
 ```
-curl -o kanit.json https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/proof
+curl -o kanit.json https://fikrimdir.com/api/v1/fikirler/<fikir-kimliği>/proof
 fkm verify-proof kanit.json
 ```
 
-Gerçek çıktı (kısaltılmamıştır):
+Başarılıysa çıktı `GEÇERLİ zincir kanıtı` ile başlar; ardından fikrin kimliği, işlemi, girdiği blok, o bloktan çıpa bloğuna kadar doğrulanan başlıklar ve Bitcoin damgası listelenir.
 
-```
-GEÇERLİ zincir kanıtı
-  fikir:   e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
-  kayıt:   YENİ fikir
-  işlem:   fb817b65d55fc33beb40bac72c3a01ec4e51e26347fae0cf4c474cfce551c50e
-  blok:    #3 8d2b19a3a16040f6c40c7f4b57634479c2489543c20ee65a27840fb78a850a87 (başlık zamanı 1797862833, madenci beyanı)
-  bağlı:   #36 çıpa bloğuna kadar 33 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    #36 (23ac01a9…2acf) damgası Bitcoin #981106 içinde; doğrulamak için: ots verify
-```
-
-Bu komut düğüme, cüzdana ve internete ihtiyaç duymaz. Ne kanıtlar: bu bitlerin, bu anahtarla, 3. blokta yazıldığını ve o blok zincirinin sonradan Bitcoin'e damgalandığını. Ne kanıtlamaz: fikrin özgün olduğunu ya da yasal bir hak doğurduğunu; zincir yalnız **kayıtlı sahiplik ve zaman** gösterir. Aynı kutu tarayıcı cüzdanında da vardır: [cüzdan](/wallet.html) sayfasında "Paketi indir ve doğrula".
+Bu komut düğüme, cüzdana ve internete ihtiyaç duymaz. Ne kanıtlar: bu bitlerin, bu anahtarla, yazıldığı bloğa girdiğini ve o blok zincirinin sonradan Bitcoin'e damgalandığını. Ne kanıtlamaz: fikrin özgün olduğunu ya da yasal bir hak doğurduğunu; zincir yalnız **kayıtlı sahiplik ve zaman** gösterir. Aynı kutu tarayıcı cüzdanında da vardır: [cüzdan](/wallet.html) sayfasında "Paketi indir ve doğrula".
 
 ## Başla: cüzdan ve ilk telif
 
@@ -1257,8 +1250,6 @@ ffmpeg -i sarki.mp3 -t 60 -c:a libopus -b:a 32k sarki.ogg
 fkm mint -public -fee 0.02 -note "Sarki, 1. dize" -audio sarki.ogg < sozler.txt
 ```
 
-Kurucu fikir de böyle yazıldı: metin ve yaklaşık 53 KB'lık bir ses.
-
 **3. Bir filmin ilk dakikası** (klip + başvuru)
 
 Klip WebM olmalı ve 12 MiB altında kalmalıdır; bit hızını ona göre ayarlayın:
@@ -1273,10 +1264,10 @@ Bir filmi bölümlere ayırırsanız her bölüm ayrı fikirdir; son fikir böl�
 **4. Bir sosyal medya paylaşımı** (görsel + metin + atıf)
 
 ```
-fkm mint -public -fee 0.01 -note "Paylaşım, 22 Aralık 2026" -image gonderi.webp -text "Gönderinin metni ve etiketleri." -ref e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+fkm mint -public -fee 0.01 -note "Paylaşım, 22 Aralık 2026" -image gonderi.webp -text "Gönderinin metni ve etiketleri." -ref <fikir-kimliği>
 ```
 
-Bu örnek, ağdaki ilk fikre başvuru verir. Gönderiyi zincire yazmak, paylaşımınızın o gün, o anahtarla var olduğunu kanıtlar; platformun sizi silmesi ya da gönderiyi kaldırması bunu değiştirmez.
+Bu örnek, daha önce yazılmış bir fikre `-ref` ile başvurur. Gönderiyi zincire yazmak, paylaşımınızın o gün, o anahtarla var olduğunu kanıtlar; platformun sizi silmesi ya da gönderiyi kaldırması bunu değiştirmez.
 
 Aynı işlemleri [cüzdan](/wallet.html) sayfasından da yapabilirsiniz: metni yazın, görsel, klip ya da ses dosyanızı seçin; dönüştürme ve EXIF temizliği tarayıcıda yapılır.
 

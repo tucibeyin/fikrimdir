@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anleitung: Idee schreiben, abfragen, prüfen — fikrimdir</title>
-<meta name="description" content="Diese Seite zeigt am Beispiel der ersten Idee im Netzwerk, wie fikrimdir benutzt wird: wie man eine Idee liest, anhört und abfragt, wie man beweist, dass sie…">
+<meta name="description" content="Diese Seite zeigt am Beispiel einer einzigen Idee (Text + Audio + Clip), wie fikrimdir benutzt wird: wie man eine Idee liest, anhört und abfragt, wie man…">
 <link rel="canonical" href="https://fikrimdir.com/de/howto.html">
     <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/howto.html">
     <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/howto.html">
@@ -19,7 +19,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="fikrimdir">
 <meta property="og:title" content="Anleitung: Idee schreiben, abfragen, prüfen">
-<meta property="og:description" content="Diese Seite zeigt am Beispiel der ersten Idee im Netzwerk, wie fikrimdir benutzt wird: wie man eine Idee liest, anhört und abfragt, wie man beweist, dass sie…">
+<meta property="og:description" content="Diese Seite zeigt am Beispiel einer einzigen Idee (Text + Audio + Clip), wie fikrimdir benutzt wird: wie man eine Idee liest, anhört und abfragt, wie man…">
 <meta property="og:url" content="https://fikrimdir.com/de/howto.html">
     <meta property="og:locale" content="de_DE">
     <meta property="og:locale:alternate" content="tr_TR">
@@ -42,7 +42,7 @@
 <p class="sc-tools"><a href="/de/howto.md" rel="alternate" type="text/markdown">Markdown</a><a href="/de/llms.txt">LLM-Zusammenfassung</a><button type="button" data-copy-md="/de/howto.md">Markdown kopieren</button></p>
 <p class="doc-notice">Diese Seite ist eine Übersetzung des türkischen Originals; bei Abweichungen gilt die türkische Fassung. <a href="/howto.html" hreflang="tr" lang="tr">Türkisches Original</a></p>
 <h1 id="anleitung-idee-schreiben-abfragen-prüfen">Anleitung: Idee schreiben, abfragen, prüfen</h1>
-<p>Diese Seite zeigt am Beispiel der <strong>ersten Idee im Netzwerk</strong>, wie fikrimdir benutzt wird: wie man eine Idee liest, anhört und abfragt, wie man beweist, dass sie in der Kette steht, wie man ein eigenes Gedicht, Lied, einen Film oder einen Beitrag schreibt und wie man die Münze verwendet. Alle Abfragen in den Beispielen wurden gegen das laufende Netzwerk ausgeführt.</p>
+<p>Diese Seite zeigt am Beispiel <strong>einer einzigen Idee</strong> (Text + Audio + Clip), wie fikrimdir benutzt wird: wie man eine Idee liest, anhört und abfragt, wie man beweist, dass sie in der Kette steht, wie man ein eigenes Gedicht, Lied, einen Film oder einen Beitrag schreibt und wie man die Münze verwendet.</p>
 <h2 id="was-ist-eine-idee">Was ist eine Idee</h2>
 <p>Jeder in die Kette geschriebene Eintrag ist eine <strong>Idee</strong> und liegt vollständig in der Transaktion; es gibt keinen separaten Dateiserver.</p>
 <table>
@@ -76,19 +76,17 @@
 </tbody>
 </table>
 <p>Eine Idee wird in einem von zwei Modi geschrieben. Eine <strong>PUBLIC</strong>-Idee ist offen: Wer ihre Kennung kennt, kann sie lesen. Eine <strong>PRIVATE</strong>-Idee wird verschlüsselt geschrieben (Standard): Nur der Schlüsselinhaber liest sie; öffnet er sie mit <code>reveal</code>, sehen sie alle. Eine Idee wird einmal geschrieben und kann weder gelöscht noch geändert werden; zur Korrektur schreibt man eine neue Idee, die auf die alte verweist.</p>
-<h2 id="die-erste-idee-im-netzwerk">Die erste Idee im Netzwerk</h2>
-<p>Die erste Idee ist die <a href="/de/kurucu-fikir.html">Gründungsidee</a>: in Block 3 geschrieben, <strong>PUBLIC</strong>, mit Text und Audio. Ihre Kennung:</p>
-<pre><code>e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+<h2 id="beispiel-text-audio-und-clip-in-einer-idee">Beispiel: Text, Audio und Clip in einer Idee</h2>
+<p>Das Beispiel auf dieser Seite ist <code>walk_away</code>: eine Idee mit <strong>Text</strong> (lateinischer „Lorem ipsum“-Platzhaltertext), <strong>Audio</strong> (ein Stück von 110 Sekunden) und <strong>Bild</strong> (ein Clip von 11,7 Sekunden). Die Quelldateien sind <code>walk_away.mp3</code> und <code>walk_away.mp4</code>. Die Kette akzeptiert nur Ogg/Opus- oder WAV-Audio und WebM-Clips, deshalb wird zuerst konvertiert:</p>
+<pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
+ffmpeg -i walk_away.mp4 -c:v libvpx-vp9 -b:v 300k -c:a libopus -b:a 48k walk_away.webm
 </code></pre>
-<p>Hier können Sie das Audio anhören; der Browser spielt es direkt aus der Kette ab:</p>
-<p><audio controls preload="none" src="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio"></audio></p>
-<p>Adressen (im Browser aufrufbar):</p>
-<ul>
-<li>Text: <a href="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text">/api/v1/fikirler/e1add59e…14132/text</a></li>
-<li>Audio: <a href="/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/audio">/api/v1/fikirler/e1add59e…14132/audio</a></li>
-<li>Im Explorer: Kennung in das Feld auf <a href="/de/explorer.html">explorer.html</a> einfügen; Text, Audio-Link und Beweis erscheinen.</li>
-</ul>
-<p>Der Text der Gründungsidee ist auf Türkisch geschrieben; das Netzwerk selbst ist sprachneutral.</p>
+<p>Das Audio hat danach 730 KB, der Clip 785 KB (Grenzen: 1 MiB und 12 MiB). Eine Transaktion dieser Größe liegt über 64 KiB und zahlt daher eine <strong>Gebühr</strong>: mindestens 1 Einheit pro Byte, etwa 0,016 TELIF. Der Text steht in <code>lorem.txt</code>:</p>
+<pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+</code></pre>
+<pre><code>fkm mint -public -fee 0.02 -note &quot;Beispiel: Text + Audio + Clip&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
+</code></pre>
+<p>Der Befehl gibt eine <strong>Ideen-Kennung</strong> aus. In den folgenden Abschnitten steht die Kennung als <code>&lt;ideen-kennung&gt;</code>; setzen Sie die kennung Ihrer eigenen Idee ein.</p>
 <h2 id="abfragen-im-browser-in-der-kommandozeile-mit-eigenem-knoten">Abfragen: im Browser, in der Kommandozeile, mit eigenem Knoten</h2>
 <p>Zum Lesen braucht man weder Konto noch Schlüssel. Die öffentliche API liegt unter <code>https://fikrimdir.com/api/v1</code>:</p>
 <table>
@@ -139,36 +137,28 @@
 </table>
 <p>Beispiele:</p>
 <pre><code>curl https://fikrimdir.com/api/v1/chain/status
-curl https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/text
+curl https://fikrimdir.com/api/v1/fikirler/&lt;ideen-kennung&gt;/text
 </code></pre>
-<p><code>/content</code> liefert den Text als Hex und sagt, ob die Idee Audio, Bild oder Verweise hat. Bei der Gründungsidee hat die Antwort diese Form (lange Felder gekürzt):</p>
-<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;0cd1fc1d…13c8&quot;, &quot;note&quot;: &quot;&quot;,
-  &quot;content&quot;: &quot;4b55525543552046c4b04bc4…&quot;, &quot;has_image&quot;: false, &quot;has_audio&quot;: true,
-  &quot;audio_bytes&quot;: 53102, &quot;refs&quot;: [] }
+<p><code>/content</code> liefert den Text als Hex und sagt, ob die Idee Audio, Bild oder Verweise hat. Die Antwort hat diese Form (lange Felder gekürzt; die Werte sind beispielhaft):</p>
+<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;…&quot;, &quot;note&quot;: &quot;…&quot;,
+  &quot;content&quot;: &quot;&lt;hex&gt;&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 784691,
+  &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
 </code></pre>
 <p>Hex in Text umwandeln:</p>
-<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/content | jq -r .content | xxd -r -p
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/&lt;ideen-kennung&gt;/content | jq -r .content | xxd -r -p
 </code></pre>
-<p>Welche Idee in welchem Block liegt, zeigt das Feld <code>fikir_id</code> in den Transaktionsausgaben von <code>/blocks/&lt;Höhe&gt;</code>. Die Gründungsidee liegt in Block 3. Beträge in den Antworten sind in der kleinsten Einheit: 1 TELIF = 100.000.000 Einheiten, eine Belohnung erscheint also als <code>4750000000000</code>, das sind 47.500 TELIF.</p>
+<p>Welche Idee in welchem Block liegt, zeigt das Feld <code>fikir_id</code> in den Transaktionsausgaben von <code>/blocks/&lt;Höhe&gt;</code>. Beträge in den Antworten sind in der kleinsten Einheit: 1 TELIF = 100.000.000 Einheiten, eine Belohnung erscheint also als <code>4750000000000</code>, das sind 47.500 TELIF.</p>
 <p>Wenn Sie der API nicht vertrauen wollen, betreiben Sie <strong>einen eigenen Knoten</strong> (siehe <a href="/de/indir.html">Download</a>): Er lädt und prüft alle Blöcke selbst und beantwortet Abfragen lokal unter <code>127.0.0.1:7718</code>. Zum Ausprobieren ohne Knoten hängen Sie <code>-rpc https://fikrimdir.com/api/rpc</code> an die <code>fkm</code>-Befehle an (die Ausgabe ist türkisch beschriftet):</p>
 <pre><code>fkm status -rpc https://fikrimdir.com/api/rpc
 yükseklik 75, fikir 1, mempool 0, eş 5
 </code></pre>
 <h2 id="prüfen-steht-diese-idee-wirklich-in-der-kette">Prüfen: steht diese Idee wirklich in der Kette</h2>
-<p>Ein <strong>Beweispaket</strong> zeigt ohne Vertrauen in einen Server, dass eine Idee geschrieben wurde: Es enthält die Transaktion der Idee, den Merkle-Pfad, die Blöcke dazwischen und den Bitcoin-Zeitstempel. Laden Sie es für die Gründungsidee herunter und prüfen Sie es auf Ihrem Rechner:</p>
-<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132/proof
+<p>Ein <strong>Beweispaket</strong> zeigt ohne Vertrauen in einen Server, dass eine Idee geschrieben wurde: Es enthält die Transaktion der Idee, den Merkle-Pfad, die Blöcke dazwischen und den Bitcoin-Zeitstempel. Laden Sie es herunter und prüfen Sie es auf Ihrem Rechner:</p>
+<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/&lt;ideen-kennung&gt;/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>Echte Ausgabe (nicht gekürzt, türkisch beschriftet; „GEÇERLİ zincir kanıtı“ heißt „GÜLTIGER Kettenbeweis“):</p>
-<pre><code>GEÇERLİ zincir kanıtı
-  fikir:   e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
-  kayıt:   YENİ fikir
-  işlem:   fb817b65d55fc33beb40bac72c3a01ec4e51e26347fae0cf4c474cfce551c50e
-  blok:    #3 8d2b19a3a16040f6c40c7f4b57634479c2489543c20ee65a27840fb78a850a87 (başlık zamanı 1797862833, madenci beyanı)
-  bağlı:   #36 çıpa bloğuna kadar 33 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    #36 (23ac01a9…2acf) damgası Bitcoin #981106 içinde; doğrulamak için: ots verify
-</code></pre>
-<p>Der Befehl braucht keinen Knoten, keine Wallet und kein Internet. Er beweist: Diese Bits wurden mit diesem Schlüssel in Block 3 geschrieben, und die Kette mit diesem Block wurde später in Bitcoin zeitgestempelt. Er beweist nicht, dass die Idee originell ist oder ein Recht begründet; die Kette zeigt nur <strong>eingetragenes Eigentum und Zeit</strong>. Die Browser-Wallet hat dasselbe Feld: „Paket herunterladen und prüfen“ auf der <a href="/de/wallet.html">Wallet</a>-Seite.</p>
+<p>Bei Erfolg beginnt die Ausgabe mit <code>GEÇERLİ zincir kanıtı</code> („GÜLTIGER Kettenbeweis“, türkisch beschriftet); danach folgen Kennung, Transaktion, Block der Idee, die von diesem Block bis zum Ankerblock geprüften Header und der Bitcoin-Zeitstempel.</p>
+<p>Der Befehl braucht keinen Knoten, keine Wallet und kein Internet. Er beweist: Diese Bits wurden mit diesem Schlüssel in dem Block geschrieben, in den sie einging, und die Kette mit diesem Block wurde später in Bitcoin zeitgestempelt. Er beweist nicht, dass die Idee originell ist oder ein Recht begründet; die Kette zeigt nur <strong>eingetragenes Eigentum und Zeit</strong>. Die Browser-Wallet hat dasselbe Feld: „Paket herunterladen und prüfen“ auf der <a href="/de/wallet.html">Wallet</a>-Seite.</p>
 <h2 id="loslegen-wallet-und-erstes-telif">Loslegen: Wallet und erstes telif</h2>
 <ol>
 <li>Holen Sie <code>fkm</code> von der <a href="/de/indir.html">Download</a>-Seite und prüfen Sie die Prüfsumme.</li>
@@ -191,7 +181,6 @@ fkm pay -asset patent fkm1…empfaenger 10
 <pre><code>ffmpeg -i lied.mp3 -t 60 -c:a libopus -b:a 32k lied.ogg
 fkm mint -public -fee 0.02 -note &quot;Lied, Strophe 1&quot; -audio lied.ogg &lt; text.txt
 </code></pre>
-<p>Die Gründungsidee wurde genauso geschrieben: Text und etwa 53 KB Audio.</p>
 <p><strong>3. Die erste Minute eines Films</strong> (Clip + Verweis)</p>
 <p>Der Clip muss WebM sein und unter 12 MiB bleiben; passen Sie die Bitrate an:</p>
 <pre><code>ffmpeg -i film.mp4 -t 60 -c:v libvpx-vp9 -b:v 1200k -c:a libopus -b:a 48k clip.webm
@@ -199,9 +188,9 @@ fkm mint -public -fee 0.2 -note &quot;Filmtitel, erste Minute&quot; -image clip.
 </code></pre>
 <p>Teilen Sie einen Film in Abschnitte, ist jeder Abschnitt eine eigene Idee; die letzte Idee verweist mit <code>-ref</code> auf die Abschnitte (bis zu 16): <code>-ref kennung1,kennung2,…</code>. Ein Verweis trägt nicht, er <strong>zeigt</strong>.</p>
 <p><strong>4. Ein Social-Media-Beitrag</strong> (Bild + Text + Zitat)</p>
-<pre><code>fkm mint -public -fee 0.01 -note &quot;Beitrag, 22. Dezember 2026&quot; -image beitrag.webp -text &quot;Text des Beitrags und seine Hashtags.&quot; -ref e1add59ed8399e67dc2cecd562df53e8e6e776d994e427265ae8d0f7a5714132
+<pre><code>fkm mint -public -fee 0.01 -note &quot;Beitrag, 22. Dezember 2026&quot; -image beitrag.webp -text &quot;Text des Beitrags und seine Hashtags.&quot; -ref &lt;ideen-kennung&gt;
 </code></pre>
-<p>Dieses Beispiel verweist auf die erste Idee im Netzwerk. Den Beitrag in die Kette zu schreiben beweist, dass er an diesem Tag mit diesem Schlüssel existierte; löscht die Plattform Sie oder den Beitrag, ändert das nichts daran.</p>
+<p>Dieses Beispiel verweist mit <code>-ref</code> auf eine früher geschriebene Idee. Den Beitrag in die Kette zu schreiben beweist, dass er an diesem Tag mit diesem Schlüssel existierte; löscht die Plattform Sie oder den Beitrag, ändert das nichts daran.</p>
 <p>Dasselbe geht auf der <a href="/de/wallet.html">Wallet</a>-Seite: Text schreiben, Bild-, Clip- oder Audiodatei wählen; Konvertierung und EXIF-Entfernung passieren im Browser.</p>
 <h2 id="idee-verwalten-lesen-übertragen-öffnen-verkaufen">Idee verwalten: lesen, übertragen, öffnen, verkaufen</h2>
 <pre><code>fkm list                              # Ideen in Ihrer Wallet (Kennung, Modus, Zähler)
