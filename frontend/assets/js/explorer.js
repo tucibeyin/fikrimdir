@@ -22,6 +22,13 @@ function confText(h) {
 }
 function card(value, label) { const c = el("div", undefined, "card"); c.append(el("b", value), el("span", label)); return c; }
 
+function rewardCard(a, b, label) {
+  const c = el("div", undefined, "card");
+  const v = el("b", undefined, "reward");
+  v.append(el("span", a, "rv"), el("span", "+", "rp"), el("span", b, "rv"));
+  c.append(v, el("span", label));
+  return c;
+}
 async function loadStatus() {
   const s = await api("/chain/status");
   tip = s.height;
@@ -29,7 +36,7 @@ async function loadStatus() {
   const box = $("status"); box.replaceChildren(
     card(s.height.toLocaleString(LOC), msg("exp.c.height")), card(s.fikirler.toLocaleString(LOC), msg("exp.c.ideas")),
     card(String(s.mempool), msg("exp.c.mempool")), card(String(s.peers), msg("exp.c.peers")),
-    card(fikir(s.subsidy) + " TELIF + " + fikir(s.patent_subsidy || 0) + " PATENT", msg("exp.c.reward")));
+    rewardCard(fikir(s.subsidy) + " TELIF", fikir(s.patent_subsidy || 0) + " PATENT", msg("exp.c.reward")));
 }
 async function loadBlocks() {
   const list = await api("/blocks?limit=10");
