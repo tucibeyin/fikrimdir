@@ -18,7 +18,7 @@
 - [الورقة البيضاء لعملة telif](https://fikrimdir.com/ar/whitepaper-telif.html): النموذج الرياضي لـ telif (الإصدار، المكافأة الذيلية، التضخم، ASERT، الأمان؛ صيغ ورسوم بيانية)
 - [الورقة البيضاء لعملة patent](https://fikrimdir.com/ar/whitepaper-patent.html): النموذج الرياضي لـ patent (الحفظ لكل أصل، الرسم والحرق، علامة المدة، الأولوية)
 - [الشيفرة المصدرية (GitHub، MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go) وbackend/ وfrontend/ وdocs/
-- [التعدين والتنزيل](https://fikrimdir.com/ar/indir.html): الملفات التنفيذية fkmd (العقدة/المعدِّن) وfkm (المحفظة)، وبصمات sha256، وبدء سريع
+- [التعدين والتنزيل](https://fikrimdir.com/ar/indir.html): الملفات التنفيذية fkmd (العقدة/المعدِّن) وfkm (المحفظة)، وبصمات sha256، وبدء سريع، وتشغيل عقدة أرشيف كاملة (القرص، الأمر، systemd)
 - [الدليل](https://fikrimdir.com/ar/howto.html): على فكرة مثال واحدة (نص + صوت + مقطع): القراءة والاستماع والاستعلام عبر API والتحقق من الإثباتات وكتابة قصيدة أو أغنية أو فيلم أو منشور والنقل والمبادلة
 - [الفكرة المؤسِّسة](https://fikrimdir.com/ar/kurucu-fikir.html): لماذا أُسِّس المشروع
 

@@ -18,7 +18,7 @@ Key facts:
 - [telif coin whitepaper]({{site}}{{u.whitepaper-telif}}): the mathematical model of telif (issuance, tail reward, inflation, ASERT, security; formulas and charts)
 - [patent coin whitepaper]({{site}}{{u.whitepaper-patent}}): the mathematical model of patent (per-asset conservation, fee and burn, term marker, priority)
 - [Source code (GitHub, MIT)](https://github.com/tucibeyin/fikrimdir): chain/ (Go), backend/, frontend/, docs/
-- [Mining and download]({{site}}{{u.indir}}): the fkmd (node/miner) and fkm (wallet) binaries, sha256 digests, quick start
+- [Mining and download]({{site}}{{u.indir}}): the fkmd (node/miner) and fkm (wallet) binaries, sha256 digests, quick start, running a full archive node (disk, command, systemd)
 - [Guide]({{site}}{{u.howto}}): worked through one example idea (text + audio + clip): reading, listening, querying the API, verifying proofs, writing a poem, song, film or post, transfers and swaps
 - [Founding idea]({{site}}{{u.kurucu-fikir}}): why the project was founded
 
