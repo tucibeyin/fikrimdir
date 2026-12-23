@@ -1094,6 +1094,45 @@ Der Befehl fragt nach einem Passwort und gibt eine **Wiederherstellungsphrase mi
 
 Dein Guthaben siehst du mit `./fkm balance`. Willst du nur die Wallet nutzen, ohne einen eigenen Node zu betreiben, füge den `fkm`-Befehlen `-rpc https://fikrimdir.com/api/rpc` hinzu.
 
+## Einen Node betreiben, der die Kette speichert (Archiv-Node)
+
+Damit das Netz am Leben bleibt, braucht es Nodes mit einer vollständigen Kopie der Kette; dafür müssen Sie nicht minen. Ein Voll-Node lädt alle Blöcke (einschließlich Text-, Bild- und Audioinhalten der Ideen) herunter, prüft sie gegen die Regeln und speichert sie; es gibt kein Pruning. So können Sie auch den Beweis Ihrer eigenen Ideen prüfen, ohne jemandem zu vertrauen.
+
+**Speicherplatz.** Heute ist die Kette wenige MB groß. Das Wachstum hängt von der Nutzung ab: wenige GB pro Jahr bei reinen Textideen, hunderte GB, wenn Bilder, Audio und Clips zunehmen; bei 16 MiB je Block liegt die theoretische Obergrenze bei etwa 840 GB pro Jahr. Für ein dauerhaftes Archiv beginnen Sie mit mindestens 100 GB Speicher und beobachten das Wachstum. 1 GB RAM (mit Swap) reicht, 2 GB sind komfortabel. Die CPU spielt kaum eine Rolle (eine 16-MiB-Argon2id-Prüfung je Block).
+
+**Befehl** (ohne Miner; mit `-listen` und offenem Port 7717/tcp können auch andere die Kette von Ihnen laden, hinter einem Heimrouter sind diese beiden Einstellungen nicht nötig):
+
+```
+./fkmd -net mainnet -data /var/lib/fikrimdir-veri \
+  -listen 0.0.0.0:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717 \
+  -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt \
+  -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+```
+
+**Dauerhaft laufen lassen (Linux, systemd).** Nach dem Anlegen eines Benutzers `fikrimdir` und des Datenverzeichnisses in `/etc/systemd/system/fikrimdir-node.service`:
+
+```
+[Unit]
+Description=fikrimdir node
+After=network-online.target
+
+[Service]
+User=fikrimdir
+ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Danach `sudo systemctl enable --now fikrimdir-node`.
+
+**Prüfen.** `./fkm status` zeigt Höhe und Peer-Zahl; vergleichen Sie die Höhe mit <https://fikrimdir.com/api/v1/chain/status>: gleich oder wenige Blöcke Abstand. Die erste Synchronisation dauert je nach Kettengröße Minuten bis Stunden. Überwachen Sie den Speicher mit `df -h`. Selbst wenn das Datenverzeichnis gelöscht wird, lädt sich die Kette von Peers neu; wichtig sind Ihr Wallet und Ihre 24 Wörter (sie liegen getrennt, nicht im Datenverzeichnis des Nodes).
+
+**In die Liste aufnehmen lassen.** Wenn Sie einen öffentlichen, dauerhaft laufenden Node betreiben und als Start-Peer (Seed) gelistet werden möchten, schreiben Sie Ihre Adresse (`IP:7717`) an [iletisim@fikrimdir.com](mailto:iletisim@fikrimdir.com).
+
 ## Eine Idee schreiben
 
 ```

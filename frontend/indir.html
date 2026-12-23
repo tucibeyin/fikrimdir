@@ -126,6 +126,33 @@ CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
 <li>Düğümü kapatmadan önce Ctrl+C ile durdurun; veri dizini silinmedikçe kaldığı yerden devam eder.</li>
 </ul>
 <p>Bakiyenizi görmek için <code>./fkm balance</code>. Kendi düğümünüzü çalıştırmadan yalnızca cüzdanı kullanmak isterseniz <code>fkm</code> komutlarına <code>-rpc https://fikrimdir.com/api/rpc</code> ekleyin.</p>
+<h2 id="zinciri-saklayan-dugum-arsiv-dugumu-calstr">Zinciri saklayan düğüm (arşiv düğümü) çalıştır</h2>
+<p>Ağın yaşaması için zincirin tam kopyasını tutan düğümlere ihtiyaç var; bunun için madencilik yapmanız gerekmez. Tam düğüm tüm blokları (fikirlerin metin, görsel ve ses içerikleri dahil) indirir, kurallara göre doğrular ve saklar; budama yoktur. Kendi fikirlerinizin kanıtını da kimseye güvenmeden doğrulayabilirsiniz.</p>
+<p><strong>Disk.</strong> Bugün zincir birkaç MB'tır. Büyüme kullanıma bağlıdır: yalnız metinli fikirlerde yılda birkaç GB, görsel, ses ve klip arttıkça yüzlerce GB; blok başına üst sınır 16 MiB olduğundan teorik tavan yılda yaklaşık 840 GB'tır. Kalıcı bir arşiv için en az 100 GB diskle başlayın ve büyümeyi izleyin. Bellek olarak 1 GB (takasla) çalışır, 2 GB rahattır. İşlemci önemli değildir (blok başına bir 16 MiB'lık Argon2id doğrulaması).</p>
+<p><strong>Komut</strong> (madencisiz; <code>-listen</code> ve açık 7717/tcp portu ile başkaları da zinciri sizden indirebilir, modemin arkasındaysanız bu iki ayar gerekmez):</p>
+<pre><code>./fkmd -net mainnet -data /var/lib/fikrimdir-veri \
+  -listen 0.0.0.0:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717 \
+  -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt \
+  -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+</code></pre>
+<p><strong>Sürekli çalışsın (Linux, systemd).</strong> <code>fikrimdir</code> kullanıcısını ve veri dizinini oluşturduktan sonra <code>/etc/systemd/system/fikrimdir-node.service</code> dosyası:</p>
+<pre><code>[Unit]
+Description=fikrimdir node
+After=network-online.target
+
+[Service]
+User=fikrimdir
+ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<p>Ardından <code>sudo systemctl enable --now fikrimdir-node</code>.</p>
+<p><strong>Kontrol.</strong> <code>./fkm status</code> yükseklik ve eş sayısını verir; yüksekliği <a href="https://fikrimdir.com/api/v1/chain/status">https://fikrimdir.com/api/v1/chain/status</a> ile karşılaştırın, aynı olmalı ya da birkaç blok içinde. İlk eşitleme zincirin boyutuna göre dakikalardan saatlere sürebilir. Diski <code>df -h</code> ile izleyin. Veri dizini silinse bile zincir eşlerden yeniden iner; asıl önemli olan cüzdanınız ve 24 kelimenizdir (düğümün veri dizininde değil, ayrıdır).</p>
+<p><strong>Listeye girin.</strong> Halka açık ve sürekli açık bir düğüm çalıştırıyorsanız ve başlangıç eşi (seed) olarak listeye eklenmesini isterseniz adresinizi (<code>IP:7717</code>) <a href="mailto:iletisim@fikrimdir.com">iletisim@fikrimdir.com</a> adresine yazın.</p>
 <h2 id="fikir-yaz">Fikir yaz</h2>
 <pre><code>./fkm mint -public -text &quot;Fikrim burada.&quot;
 </code></pre>

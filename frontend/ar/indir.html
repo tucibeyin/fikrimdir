@@ -126,6 +126,33 @@ CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
 <li>أوقف العقدة بـ Ctrl+C قبل إغلاقها؛ وتتابع من حيث توقفت ما دام مجلد البيانات لم يُحذف.</li>
 </ul>
 <p>لرؤية رصيدك اكتب <code>./fkm balance</code>. وإن أردت استخدام المحفظة فقط دون تشغيل عقدتك الخاصة فأضف <code>-rpc https://fikrimdir.com/api/rpc</code> إلى أوامر <code>fkm</code>.</p>
+<h2 id="تشغيل-عقدة-تحفظ-السلسلة-عقدة-أرشيف">تشغيل عقدة تحفظ السلسلة (عقدة أرشيف)</h2>
+<p>لتبقى الشبكة حيّة تلزم عقد تحتفظ بنسخة كاملة من السلسلة، ولا يلزمك التعدين لذلك. تنزّل العقدة الكاملة كل الكتل (بما فيها نصوص الأفكار وصورها وصوتها)، وتتحقق منها وفق القواعد وتخزّنها؛ ولا يوجد تقليم (pruning). وبذلك تتحقق أيضًا من إثبات أفكارك دون الاعتماد على أحد.</p>
+<p><strong>القرص.</strong> السلسلة اليوم بضعة ميغابايت. ويتوقف النمو على الاستخدام: بضعة غيغابايت سنويًا للأفكار النصية فقط، ومئات الغيغابايت مع ازدياد الصور والصوت والمقاطع؛ ومع حدّ 16 ميبيبايت للكتلة يبلغ السقف النظري نحو 840 غيغابايت سنويًا. لأرشيف دائم ابدأ بقرص لا يقل عن 100 غيغابايت وراقب النمو. يعمل 1 غيغابايت من الذاكرة (مع swap) ويكفي 2 غيغابايت براحة. المعالج غير مهم كثيرًا (تحقق Argon2id واحد بحجم 16 ميبيبايت لكل كتلة).</p>
+<p><strong>الأمر</strong> (بدون معدِّن؛ مع <code>-listen</code> ومنفذ 7717/tcp مفتوح يستطيع الآخرون تنزيل السلسلة منك، وخلف راوتر منزلي لا حاجة لهذين الإعدادين):</p>
+<pre><code>./fkmd -net mainnet -data /var/lib/fikrimdir-veri \
+  -listen 0.0.0.0:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717 \
+  -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt \
+  -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+</code></pre>
+<p><strong>ليبقى يعمل (Linux، systemd).</strong> بعد إنشاء مستخدم <code>fikrimdir</code> ومجلد البيانات ضع في <code>/etc/systemd/system/fikrimdir-node.service</code>:</p>
+<pre><code>[Unit]
+Description=fikrimdir node
+After=network-online.target
+
+[Service]
+User=fikrimdir
+ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<p>ثم <code>sudo systemctl enable --now fikrimdir-node</code>.</p>
+<p><strong>التحقق.</strong> يعرض <code>./fkm status</code> الارتفاع وعدد الأقران؛ قارن الارتفاع بـ <a href="https://fikrimdir.com/api/v1/chain/status">https://fikrimdir.com/api/v1/chain/status</a>: يجب أن يتساوى أو يتقارب ببضع كتل. قد تستغرق المزامنة الأولى من دقائق إلى ساعات بحسب حجم السلسلة. راقب القرص بـ <code>df -h</code>. حتى لو حُذف مجلد البيانات تُنزَّل السلسلة من الأقران مجددًا؛ المهم حقًا محفظتك وكلماتك الـ24 (وهي منفصلة وليست في مجلد بيانات العقدة).</p>
+<p><strong>الإدراج في القائمة.</strong> إن كنت تشغّل عقدة عامة تعمل دائمًا وتريد إدراجها قرينًا ابتدائيًا (seed) فأرسل عنوانك (<code>IP:7717</code>) إلى <a href="mailto:iletisim@fikrimdir.com">iletisim@fikrimdir.com</a>.</p>
 <h2 id="كتابة-فكرة">كتابة فكرة</h2>
 <pre><code>./fkm mint -public -text &quot;فكرتي هنا.&quot;
 </code></pre>

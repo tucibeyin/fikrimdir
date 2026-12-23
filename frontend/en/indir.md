@@ -87,6 +87,45 @@ It asks for a password and prints a **24-word recovery phrase**. Write it on pap
 
 To see your balance run `./fkm balance`. If you only want to use the wallet without running your own node, add `-rpc https://fikrimdir.com/api/rpc` to the `fkm` commands.
 
+## Run a node that keeps the chain (archive node)
+
+The network needs nodes that hold a full copy of the chain to stay alive; you do not need to mine for that. A full node downloads all blocks (including the text, image and audio content of ideas), verifies them against the rules and stores them; there is no pruning. It also lets you verify the proof of your own ideas without trusting anyone.
+
+**Disk.** Today the chain is a few MB. Growth depends on use: a few GB per year for text-only ideas, hundreds of GB as images, audio and clips increase; with a 16 MiB per-block cap the theoretical ceiling is about 840 GB per year. For a lasting archive start with at least 100 GB of disk and watch the growth. 1 GB of memory (with swap) works, 2 GB is comfortable. The CPU does not matter much (one 16 MiB Argon2id check per block).
+
+**Command** (no miner; with `-listen` and port 7717/tcp open, others can also download the chain from you; behind a home router you do not need these two settings):
+
+```
+./fkmd -net mainnet -data /var/lib/fikrimdir-veri \
+  -listen 0.0.0.0:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717 \
+  -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt \
+  -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+```
+
+**Keep it running (Linux, systemd).** After creating a `fikrimdir` user and the data directory, put this in `/etc/systemd/system/fikrimdir-node.service`:
+
+```
+[Unit]
+Description=fikrimdir node
+After=network-online.target
+
+[Service]
+User=fikrimdir
+ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then `sudo systemctl enable --now fikrimdir-node`.
+
+**Check.** `./fkm status` shows the height and peer count; compare the height with <https://fikrimdir.com/api/v1/chain/status>: it should be equal or within a few blocks. The first sync can take minutes to hours depending on the chain size. Watch the disk with `df -h`. Even if the data directory is deleted, the chain downloads again from peers; what really matters is your wallet and your 24 words (they are separate, not in the node's data directory).
+
+**Get listed.** If you run a public, always-on node and want to be added to the list as a starting peer (seed), email your address (`IP:7717`) to [iletisim@fikrimdir.com](mailto:iletisim@fikrimdir.com).
+
 ## Write an idea
 
 ```
