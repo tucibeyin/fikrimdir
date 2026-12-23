@@ -48,6 +48,7 @@ Mimari bir karar değiştiğinde **aynı değişiklikte** `01_architecture.md` v
 | node2 | `ssh node2` | 10.10.0.2 | Tier-2 offsite yedek (RAID-1). **teqlif prod node'u** |
 | nodeD | `ssh nodeD` | 10.10.0.104 | Madenci / compute node'u (yalnızca CPU, port açmaz). Dizin düzeni node1/node2 gibi `/project/fikrimdir/{data,config,logs}` |
 | nodeMonitor | `ssh nodeMonitor` | 10.10.0.99 | İzleme |
+| node5 | `ssh node5` | 10.10.0.5 | **teqlif ile paylaşımlı.** Bağımsız `fkmd` düğümü + madenci (`CPUQuota=100%`, halka açık 7717/tcp, seed); kurulum `node5/node5_fkmd.sh`; teqlif servislerine dokunulmaz |
 | node6 | `ssh node6` | 10.10.0.6 | **teqlif ile paylaşımlı.** Bağımsız `fkmd` düğümü + madenci (`CPUQuota=100%`, halka açık 7717/tcp, üçüncü seed); kurulum `node6/node6_fkmd.sh`; teqlif servislerine dokunulmaz |
 | nodeM | `ssh nodeM` | 10.10.0.110 (WG spoke; genel 62.105.221.41) | Dış madenci (`CPUQuota=200%`) + **ikinci halka açık seed** (7717/tcp) + ilk harici hesap. Veri `/fikrimdir/{data,config,logs}`, kod `/www/fikrimdir` (salt okunur deploy key). **nodeM→nodeMonitor erişimi bilinçli KAPALI** (`ufw deny out on wg0`) |
 

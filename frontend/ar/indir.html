@@ -115,7 +115,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
 <p>يطلب كلمة مرور ويطبع <strong>عبارة استرداد من 24 كلمة</strong>. اكتبها على ورقة ولا تشاركها مع أحد: إن فقدتها فلن يستطيع أحد الوصول إلى telif وأفكارك، ولن نستطيع استعادتها نحن. والسطر الأخير من الناتج هو عنوانك (<code>fkm1…</code>)؛ ويمكن عرضه لاحقاً بـ <code>./fkm addr</code> أيضاً. يُحفظ ملف المحفظة مشفّراً بكلمة مرورك في <code>~/.fkm/wallet.json</code>.</p>
 <h2 id="تشغيل-العقدة-والمعدن">تشغيل العقدة والمعدِّن</h2>
 <pre><code>./fkmd -net mainnet -data ./fikrimdir-data \
-  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717,45.146.252.165:7717 \
   -mine -miner fkm1...عنوانك
 </code></pre>
 <ul>
@@ -132,7 +132,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
 <p><strong>الأمر</strong> (بدون معدِّن؛ مع <code>-listen</code> ومنفذ 7717/tcp مفتوح يستطيع الآخرون تنزيل السلسلة منك، وخلف راوتر منزلي لا حاجة لهذين الإعدادين):</p>
 <pre><code>./fkmd -net mainnet -data /var/lib/fikrimdir-veri \
   -listen 0.0.0.0:7717 \
-  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717,45.146.252.165:7717 \
   -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt \
   -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
 </code></pre>
@@ -143,7 +143,7 @@ After=network-online.target
 
 [Service]
 User=fikrimdir
-ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717,45.146.252.165:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
 Restart=always
 RestartSec=3
 
