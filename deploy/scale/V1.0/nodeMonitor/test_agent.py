@@ -114,6 +114,17 @@ class StepTest(unittest.TestCase):
             return blocks[int(path.rsplit("/", 1)[1])]
         agent.get = get
 
+    def test_genesis_404_uses_block1_prev(self):
+        import urllib.error
+        def get(path):
+            if path == "/blocks/0":
+                raise urllib.error.HTTPError(path, 404, "yok", {}, None)
+            if path == "/blocks/1":
+                return {"height": 1, "id": "b1", "prev": "g0"}
+            raise AssertionError(path)
+        agent.get = get
+        self.assertEqual(agent.genesis_id(), "g0")
+
     def test_new_block_updates_metrics_and_notifies(self):
         blocks = {3: block(3, COINBASE), 4: block(4, COINBASE,
                   {"coinbase": False, "outputs": [out(USER, record=1, mode="public", fikir_id=FID)]})}

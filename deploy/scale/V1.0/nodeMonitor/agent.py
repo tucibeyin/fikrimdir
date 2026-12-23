@@ -267,15 +267,23 @@ def block_id(h):
         raise
 
 
+def genesis_id():
+    """Genesis kimliği. Düğüm genesis gövdesini sunmayabilir (404); o zaman 1. bloğun `prev` alanı."""
+    gid = block_id(0)
+    if gid is None:
+        gid = get("/blocks/1")["prev"]
+    return gid
+
+
 def seed():
     """Geçmişi sessizce tarar, sahipleri tohumlar, durumu üretir."""
     s = get("/chain/status")
     owners = set()
-    for i in range(s["height"] + 1):
+    for i in range(1, s["height"] + 1):  # genesis gövdesi sunulmayabilir; olay içermez
         block_events(get(f"/blocks/{i}"), owners)
     st = {"height": s["height"], "last_change": int(time.time()), "owners": sorted(owners),
-          "genesis": get("/blocks/0")["id"]}
-    for i in range(max(0, s["height"] - ID_WINDOW + 1), s["height"] + 1):
+          "genesis": genesis_id()}
+    for i in range(max(1, s["height"] - ID_WINDOW + 1), s["height"] + 1):
         remember(st, get(f"/blocks/{i}"))
     return st, s, owners
 
@@ -333,7 +341,7 @@ def step(st):
     if st.get("api_down") and send("🟢 fikrimdir API tekrar erişilebilir."):
         st["api_down"] = False
 
-    if st.get("genesis") != block_id(0):  # ağ sıfırlandı (yeni genesis): durumu baştan tohumla
+    if st.get("genesis") != genesis_id():  # ağ sıfırlandı (yeni genesis): durumu baştan tohumla
         new, s, owners = seed()
         st.clear()
         st.update(new)
