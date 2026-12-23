@@ -31,7 +31,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "دليل الاستخدام: اكتب فكرة، استعلم عنها، تحقّق منها", "inLanguage": "ar", "datePublished": "2026-12-22", "dateModified": "2026-12-22", "url": "https://fikrimdir.com/ar/howto.html", "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "image": "https://fikrimdir.com/og.png", "mainEntityOfPage": "https://fikrimdir.com/ar/howto.html", "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "associatedMedia": {"@type": "MediaObject", "contentUrl": "https://fikrimdir.com/ar/howto.md", "encodingFormat": "text/markdown"}, "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": "https://fikrimdir.com/ar/"}, {"@type": "ListItem", "position": 2, "name": "دليل الاستخدام: اكتب فكرة، استعلم عنها، تحقّق منها", "item": "https://fikrimdir.com/ar/howto.html"}]}}</script>
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/chrome.css?v=2d10b2b614">
-<link rel="stylesheet" href="/assets/doc.css?v=832ae53946">
+<link rel="stylesheet" href="/assets/doc.css?v=8b4a99980e">
 
 </head>
 <body>
@@ -186,15 +186,17 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 <pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>المخرجات الحقيقية لهذه الفكرة أدناه (التسميات بالتركية). يقول السطر الأخير إن هذه الحزمة لا تحمل بعدُ ختم Bitcoin الزمني: تُؤخذ المراسي على فترات منتظمة؛ وإن نزّلت الحزمة مجددًا بعد المرساة التالية احتوت ختم Bitcoin أيضًا. أما إثبات السلسلة (كتل مترابطة بإثبات العمل) فيُتحقق منه حتى بدون مرساة.</p>
+<p>المخرجات الحقيقية لهذه الفكرة أدناه (التسميات بالتركية؛ نُزّلت الحزمة بعد إضافة مرساة Bitcoin التي تغطي هذه الكتلة). يبيّن سطر <code>çıpa</code> (المرساة) أن السلسلة حتى هذه الكتلة خُتمت في Bitcoin؛ ويمكن التحقق من الختم باستقلال على شبكة Bitcoin بالأمر <code>ots verify</code>. أما الفكرة الجديدة التي لم تؤخذ مرساتها بعد فيقول هذا السطر فيها "YOK" (لا شيء): تُؤخذ المراسي كل 36 كتلة وتحتاج بضع ساعات للتأكيد؛ نزّل الحزمة لاحقًا فتجد الختم بداخلها. أما إثبات السلسلة (كتل مترابطة بإثبات العمل) فيُتحقق منه حتى بدون مرساة.</p>
 <pre><code>GEÇERLİ zincir kanıtı
   fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
   kayıt:   YENİ fikir
   işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
   blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
-  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)
+  bağlı:   #108 çıpa bloğuna kadar 6 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    #108 (7e652a314183a173eaf3bf0e1f50dd87679bcbf9c829a238e325f256eb090d52) damgası Bitcoin #981148 içinde; doğrulamak için: ots verify
 </code></pre>
+<p class="live" data-live-idea="667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac"></p>
+
 <p>لا يحتاج الأمر إلى عقدة ولا محفظة ولا إنترنت. وهو يثبت أن هذه البتات كُتبت بهذا المفتاح في الكتلة التي دخلت فيها، وأن السلسلة التي تحتوي هذه الكتلة خُتمت لاحقًا زمنيًا في Bitcoin. ولا يثبت أن الفكرة أصيلة أو تنشئ حقًا قانونيًا؛ فالسلسلة تُظهر فقط <strong>الملكية المسجّلة والوقت</strong>. وفي محفظة المتصفح الخانة نفسها: «نزّل الحزمة وتحقق منها» في صفحة <a href="/ar/wallet.html">المحفظة</a>.</p>
 <h2 id="الملكية-لمن-هذه-الفكرة">الملكية: لمن هذه الفكرة؟</h2>
 <p>يُحفظ <strong>مالك</strong> كل فكرة في سجلها مفتاحًا عامًا. للاستعلام عن مالك الفكرة المثال وسرد الأفكار التي يملكها:</p>
@@ -270,7 +272,7 @@ fkm swap-finish offer.json seller.hex     # المشتري: يوقّع ويبث�
 </ul>
 </article>
 <script type="application/json" id="i18n">{"locale": "ar-u-nu-latn", "copied": "تم النسخ", "copyfail": "تعذّر النسخ", "exp.reqfail": "فشل الطلب ({0})", "exp.waiting": "قيد التأكيد", "exp.enough": "مؤكَّد", "exp.high": "آمن جدًا", "exp.anchored": "مختوم في بيتكوين", "exp.confs": "{0} تأكيد", "exp.c.height": "الارتفاع", "exp.c.ideas": "الأفكار", "exp.c.mempool": "معاملات معلّقة", "exp.c.peers": "العُقد", "exp.c.reward": "مكافأة الكتلة التالية", "exp.c.balance": "الرصيد", "exp.c.pbalance": "رصيد patent", "exp.th.output": "المخرَج", "exp.th.value": "القيمة", "exp.th.idea": "الفكرة", "exp.th.counter": "العدّاد", "exp.badid": "يجب أن يكون معرّف الفكرة سداسي عشرياً من 64 خانة", "exp.counter": "عدّاد السلسلة", "exp.mode": "الوضع", "exp.revealed": "(مكشوفة)", "exp.kind": "النوع", "exp.kind.inv": "اختراع", "exp.kind.work": "مصنَّف", "exp.kind.term": "النوع (علامة المدة: الكتلة {0})", "exp.cblock": "كتلة المحتوى", "exp.assurance": "الضمان", "exp.owner": "المالك الحالي (المفتاح العام)", "exp.meta": "الصوت: {0} · الصورة: {1} · الإحالات: {2}", "exp.yes": "موجود", "exp.no": "غير موجود", "exp.audio": "استمع إلى الصوت", "exp.image": "افتح الصورة", "exp.priv_rev": "كُشفت هذه الفكرة PRIVATE؛ ويمكن قراءة نصها بالمحفظة (fkm show).", "exp.priv": "فكرة PRIVATE: لا يُقرأ محتواها إلا بمفتاح صاحبها.", "wal.running": "جارٍ التنفيذ…", "wal.img_big": "الصورة/المقطع أكبر من 12 ميبيبايت", "wal.audio_big": "الصوت أكبر من 1 ميبيبايت (يجب أن يكون أصغر قليلاً مع شكله المشفّر)", "wal.opened": "(مكشوفة)", "wal.passshort": "يجب ألا تقل كلمة المرور عن 8 أحرف", "wal.created": "أُنشئت المحفظة: اكتب الكلمات على ورقة الآن", "wal.confirm_forget": "هل تحذف المحفظة المشفّرة في هذا المتصفح؟ بدون عبارة الاسترداد لن تستطيع الوصول إلى أفكارك.", "wal.minted": "أُرسلت · معرّف الفكرة: {0} · المعاملة: {1}", "wal.sent": "أُرسلت: {0}", "wal.refs": "الإحالات: {0}", "wal.note": "[ملاحظة]", "wal.revealed": "مكشوفة", "wal.confirm_reveal": "لا يمكن التراجع عن الكشف: ستصبح الفكرة مقروءة للجميع. هل تتابع؟", "wal.bid_ready": "العرض جاهز: أرسله إلى البائع", "wal.tx_ready": "المعاملة جاهزة: أعدها إلى المشتري", "wal.badid": "أدخل أولاً معرّف فكرة صالحاً", "wal.nopack": "تعذّر جلب الحزمة", "wal.pack_ok": "نُزّلت الحزمة وتم التحقق منها في هذه الصفحة", "wal.verified": "تم التحقق", "wal.reward": "مكافأة"}</script>
-<script src="/assets/js/doc.js?v=a0124a42ba"></script>
+<script src="/assets/js/doc.js?v=708b22a940"></script>
 <script src="/assets/js/lang.js?v=0868190361"></script>
 </main>
 <!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/ar/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>

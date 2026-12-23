@@ -124,7 +124,7 @@ curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd
 fkm verify-proof proof.json
 ```
 
-The real output for this idea is below (labels are in Turkish). The last line says this bundle does not yet have a Bitcoin timestamp: anchors are taken at regular intervals; if you download the bundle again after the next anchor, it will contain the Bitcoin stamp too. The chain proof (blocks linked by proof of work) verifies even without an anchor.
+The real output for this idea is below (labels are in Turkish; the bundle was downloaded after the Bitcoin anchor covering this block had been added). The `çıpa` (anchor) line shows that the chain up to this block was stamped into Bitcoin; use `ots verify` to check the stamp independently on the Bitcoin network. For a new idea whose anchor has not been taken yet, this line says "YOK" (none): anchors are taken every 36 blocks and take a few hours to confirm; download the bundle again later and the stamp will be inside. The chain proof (blocks linked by proof of work) verifies even without an anchor.
 
 ```
 GEÇERLİ zincir kanıtı
@@ -132,9 +132,11 @@ GEÇERLİ zincir kanıtı
   kayıt:   YENİ fikir
   işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
   blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
-  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)
+  bağlı:   #108 çıpa bloğuna kadar 6 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    #108 (7e652a314183a173eaf3bf0e1f50dd87679bcbf9c829a238e325f256eb090d52) damgası Bitcoin #981148 içinde; doğrulamak için: ots verify
 ```
+
+<p class="live" data-live-idea="667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac"></p>
 
 The command needs no node, no wallet and no internet. What it proves: these bits were written with this key in the block it entered, and the chain containing that block was later timestamped into Bitcoin. What it does not prove: that the idea is original or creates any legal right; the chain shows only **recorded ownership and time**. The browser wallet has the same box: "Download and verify the bundle" on the [wallet](/en/wallet.html) page.
 

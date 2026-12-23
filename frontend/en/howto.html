@@ -31,7 +31,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guide: write, query and verify an idea", "inLanguage": "en", "datePublished": "2026-12-22", "dateModified": "2026-12-22", "url": "https://fikrimdir.com/en/howto.html", "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "image": "https://fikrimdir.com/og.png", "mainEntityOfPage": "https://fikrimdir.com/en/howto.html", "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "associatedMedia": {"@type": "MediaObject", "contentUrl": "https://fikrimdir.com/en/howto.md", "encodingFormat": "text/markdown"}, "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": "https://fikrimdir.com/en/"}, {"@type": "ListItem", "position": 2, "name": "Guide: write, query and verify an idea", "item": "https://fikrimdir.com/en/howto.html"}]}}</script>
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/chrome.css?v=2d10b2b614">
-<link rel="stylesheet" href="/assets/doc.css?v=832ae53946">
+<link rel="stylesheet" href="/assets/doc.css?v=8b4a99980e">
 
 </head>
 <body>
@@ -186,15 +186,17 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 <pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>The real output for this idea is below (labels are in Turkish). The last line says this bundle does not yet have a Bitcoin timestamp: anchors are taken at regular intervals; if you download the bundle again after the next anchor, it will contain the Bitcoin stamp too. The chain proof (blocks linked by proof of work) verifies even without an anchor.</p>
+<p>The real output for this idea is below (labels are in Turkish; the bundle was downloaded after the Bitcoin anchor covering this block had been added). The <code>çıpa</code> (anchor) line shows that the chain up to this block was stamped into Bitcoin; use <code>ots verify</code> to check the stamp independently on the Bitcoin network. For a new idea whose anchor has not been taken yet, this line says "YOK" (none): anchors are taken every 36 blocks and take a few hours to confirm; download the bundle again later and the stamp will be inside. The chain proof (blocks linked by proof of work) verifies even without an anchor.</p>
 <pre><code>GEÇERLİ zincir kanıtı
   fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
   kayıt:   YENİ fikir
   işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
   blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
-  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)
+  bağlı:   #108 çıpa bloğuna kadar 6 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    #108 (7e652a314183a173eaf3bf0e1f50dd87679bcbf9c829a238e325f256eb090d52) damgası Bitcoin #981148 içinde; doğrulamak için: ots verify
 </code></pre>
+<p class="live" data-live-idea="667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac"></p>
+
 <p>The command needs no node, no wallet and no internet. What it proves: these bits were written with this key in the block it entered, and the chain containing that block was later timestamped into Bitcoin. What it does not prove: that the idea is original or creates any legal right; the chain shows only <strong>recorded ownership and time</strong>. The browser wallet has the same box: "Download and verify the bundle" on the <a href="/en/wallet.html">wallet</a> page.</p>
 <h2 id="ownership-whose-idea-is-it">Ownership: whose idea is it?</h2>
 <p>Every idea's <strong>owner</strong> is stored in its record as a public key. To query the owner of the example idea and list what ideas that owner holds:</p>
@@ -270,7 +272,7 @@ fkm swap-finish offer.json seller.hex     # buyer: signs and broadcasts
 </ul>
 </article>
 <script type="application/json" id="i18n">{"locale": "en-US", "copied": "Copied", "copyfail": "Could not copy", "exp.reqfail": "request failed ({0})", "exp.waiting": "settling", "exp.enough": "settled", "exp.high": "very secure", "exp.anchored": "stamped into Bitcoin", "exp.confs": "{0} confirmations", "exp.c.height": "height", "exp.c.ideas": "ideas", "exp.c.mempool": "pending transactions", "exp.c.peers": "peers", "exp.c.reward": "next block reward", "exp.c.balance": "balance", "exp.c.pbalance": "patent balance", "exp.th.output": "Output", "exp.th.value": "Value", "exp.th.idea": "Idea", "exp.th.counter": "Counter", "exp.badid": "the idea ID must be 64 hex digits", "exp.counter": "chain counter", "exp.mode": "mode", "exp.revealed": "(revealed)", "exp.kind": "type", "exp.kind.inv": "invention", "exp.kind.work": "work", "exp.kind.term": "type (term marker: block {0})", "exp.cblock": "content block", "exp.assurance": "assurance", "exp.owner": "current owner (public key)", "exp.meta": "audio: {0} · image: {1} · references: {2}", "exp.yes": "yes", "exp.no": "no", "exp.audio": "listen to the audio", "exp.image": "open the image", "exp.priv_rev": "This PRIVATE idea has been revealed; its text can be read with the wallet (fkm show).", "exp.priv": "PRIVATE idea: the content can be read only with its owner's key.", "wal.running": "working…", "wal.img_big": "the image/clip is larger than 12 MiB", "wal.audio_big": "the audio is larger than 1 MiB (it must be a little smaller, including its encrypted form)", "wal.opened": "(revealed)", "wal.passshort": "the password must be at least 8 characters", "wal.created": "wallet created: write the words on paper NOW", "wal.confirm_forget": "Delete the encrypted wallet in this browser? Without your recovery phrase you cannot access your ideas.", "wal.minted": "sent · idea ID: {0} · transaction: {1}", "wal.sent": "sent: {0}", "wal.refs": "references: {0}", "wal.note": "[note]", "wal.revealed": "revealed", "wal.confirm_reveal": "Revealing cannot be undone: the idea becomes readable by everyone. Continue?", "wal.bid_ready": "offer ready: send it to the seller", "wal.tx_ready": "transaction ready: give it back to the buyer", "wal.badid": "first enter a valid idea ID", "wal.nopack": "could not fetch the bundle", "wal.pack_ok": "bundle downloaded and verified on this page", "wal.verified": "verified", "wal.reward": "reward"}</script>
-<script src="/assets/js/doc.js?v=a0124a42ba"></script>
+<script src="/assets/js/doc.js?v=708b22a940"></script>
 <script src="/assets/js/lang.js?v=0868190361"></script>
 </main>
 <!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/en/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>

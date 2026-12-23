@@ -124,7 +124,7 @@ curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd
 fkm verify-proof proof.json
 ```
 
-Die echte Ausgabe für diese Idee steht unten (türkisch beschriftet). Die letzte Zeile sagt, dass dieses Paket noch keinen Bitcoin-Zeitstempel hat: Anker werden in regelmäßigen Abständen gesetzt; laden Sie das Paket nach dem nächsten Anker erneut herunter, enthält es auch den Bitcoin-Stempel. Der Kettenbeweis (durch Proof-of-Work verbundene Blöcke) wird auch ohne Anker geprüft.
+Die echte Ausgabe für diese Idee steht unten (türkisch beschriftet; das Paket wurde heruntergeladen, nachdem der Bitcoin-Anker für diesen Block hinzugefügt war). Die Zeile `çıpa` (Anker) zeigt, dass die Kette bis zu diesem Block in Bitcoin gestempelt wurde; mit `ots verify` prüfen Sie den Stempel unabhängig im Bitcoin-Netz. Bei einer neuen Idee ohne Anker steht dort "YOK" (keiner): Anker werden alle 36 Blöcke gesetzt und brauchen einige Stunden bis zur Bestätigung; laden Sie das Paket später erneut herunter, enthält es den Stempel. Der Kettenbeweis (durch Proof-of-Work verbundene Blöcke) wird auch ohne Anker geprüft.
 
 ```
 GEÇERLİ zincir kanıtı
@@ -132,9 +132,11 @@ GEÇERLİ zincir kanıtı
   kayıt:   YENİ fikir
   işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
   blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
-  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)
+  bağlı:   #108 çıpa bloğuna kadar 6 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    #108 (7e652a314183a173eaf3bf0e1f50dd87679bcbf9c829a238e325f256eb090d52) damgası Bitcoin #981148 içinde; doğrulamak için: ots verify
 ```
+
+<p class="live" data-live-idea="667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac"></p>
 
 Der Befehl braucht keinen Knoten, keine Wallet und kein Internet. Er beweist: Diese Bits wurden mit diesem Schlüssel in dem Block geschrieben, in den sie einging, und die Kette mit diesem Block wurde später in Bitcoin zeitgestempelt. Er beweist nicht, dass die Idee originell ist oder ein Recht begründet; die Kette zeigt nur **eingetragenes Eigentum und Zeit**. Die Browser-Wallet hat dasselbe Feld: „Paket herunterladen und prüfen“ auf der [Wallet](/de/wallet.html)-Seite.
 

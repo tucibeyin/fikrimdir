@@ -124,7 +124,7 @@ curl -o kanit.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd
 fkm verify-proof kanit.json
 ```
 
-Gerçek çıktı bu fikir için şöyledir (etiketler Türkçedir). Son satır, bu paketin Bitcoin zaman kaydının henüz alınmadığını söyler: çıpa düzenli aralıklarla alınır; sonraki çıpadan sonra paketi yeniden indirirseniz Bitcoin damgası da içinde olur. Zincir kanıtı (PoW ile bağlı bloklar) çıpa olmadan da doğrulanır.
+Gerçek çıktı bu fikir için şöyledir (etiketler Türkçedir; paket, fikir yazıldıktan sonra alınan Bitcoin çıpası eklenmiş halde indirilmiştir). `çıpa` satırı, zincirin bu bloğa kadarki kısmının Bitcoin'e damgalandığını gösterir; damgayı Bitcoin ağında bağımsız doğrulamak için `ots verify` kullanılır. Henüz çıpası alınmamış yeni bir fikrin paketinde bu satır "YOK" der: çıpa her 36 blokta bir alınır ve onaylanması birkaç saat sürer; sonra paketi yeniden indirirseniz damga da içinde olur. Zincir kanıtı (PoW ile bağlı bloklar) çıpa olmadan da doğrulanır.
 
 ```
 GEÇERLİ zincir kanıtı
@@ -132,9 +132,11 @@ GEÇERLİ zincir kanıtı
   kayıt:   YENİ fikir
   işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
   blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
-  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)
+  bağlı:   #108 çıpa bloğuna kadar 6 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    #108 (7e652a314183a173eaf3bf0e1f50dd87679bcbf9c829a238e325f256eb090d52) damgası Bitcoin #981148 içinde; doğrulamak için: ots verify
 ```
+
+<p class="live" data-live-idea="667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac"></p>
 
 Bu komut düğüme, cüzdana ve internete ihtiyaç duymaz. Ne kanıtlar: bu bitlerin, bu anahtarla, yazıldığı bloğa girdiğini ve o blok zincirinin sonradan Bitcoin'e damgalandığını. Ne kanıtlamaz: fikrin özgün olduğunu ya da yasal bir hak doğurduğunu; zincir yalnız **kayıtlı sahiplik ve zaman** gösterir. Aynı kutu tarayıcı cüzdanında da vardır: [cüzdan](/wallet.html) sayfasında "Paketi indir ve doğrula".
 

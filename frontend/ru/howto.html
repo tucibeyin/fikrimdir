@@ -31,7 +31,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Руководство: записать идею, найти её и проверить", "inLanguage": "ru", "datePublished": "2026-12-22", "dateModified": "2026-12-22", "url": "https://fikrimdir.com/ru/howto.html", "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "image": "https://fikrimdir.com/og.png", "mainEntityOfPage": "https://fikrimdir.com/ru/howto.html", "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "associatedMedia": {"@type": "MediaObject", "contentUrl": "https://fikrimdir.com/ru/howto.md", "encodingFormat": "text/markdown"}, "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": "https://fikrimdir.com/ru/"}, {"@type": "ListItem", "position": 2, "name": "Руководство: записать идею, найти её и проверить", "item": "https://fikrimdir.com/ru/howto.html"}]}}</script>
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/chrome.css?v=2d10b2b614">
-<link rel="stylesheet" href="/assets/doc.css?v=832ae53946">
+<link rel="stylesheet" href="/assets/doc.css?v=8b4a99980e">
 
 </head>
 <body>
@@ -186,15 +186,17 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 <pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
 fkm verify-proof proof.json
 </code></pre>
-<p>Ниже реальный вывод для этой идеи (подписи на турецком). Последняя строка сообщает, что в этом пакете ещё нет метки времени Bitcoin: якоря ставятся через регулярные промежутки; если скачать пакет снова после следующего якоря, в нём будет и метка Bitcoin. Доказательство цепочки (блоки, связанные доказательством работы) проверяется и без якоря.</p>
+<p>Ниже реальный вывод для этой идеи (подписи на турецком; пакет скачан после того, как был добавлен якорь Bitcoin, покрывающий этот блок). Строка <code>çıpa</code> (якорь) показывает, что цепочка до этого блока проштампована в Bitcoin; штамп можно независимо проверить в сети Bitcoin командой <code>ots verify</code>. У новой идеи, для которой якорь ещё не взят, в этой строке будет "YOK" (нет): якоря ставятся каждые 36 блоков и подтверждаются несколько часов; скачайте пакет позже, и штамп будет внутри. Доказательство цепочки (блоки, связанные доказательством работы) проверяется и без якоря.</p>
 <pre><code>GEÇERLİ zincir kanıtı
   fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
   kayıt:   YENİ fikir
   işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
   blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
-  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)
+  bağlı:   #108 çıpa bloğuna kadar 6 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    #108 (7e652a314183a173eaf3bf0e1f50dd87679bcbf9c829a238e325f256eb090d52) damgası Bitcoin #981148 içinde; doğrulamak için: ots verify
 </code></pre>
+<p class="live" data-live-idea="667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac"></p>
+
 <p>Команде не нужны ни узел, ни кошелёк, ни интернет. Она доказывает: эти биты были записаны этим ключом в блоке, в который она вошла, а цепочка с этим блоком позднее получила метку времени в Bitcoin. Она не доказывает, что идея оригинальна или порождает юридическое право; цепочка показывает лишь <strong>зафиксированное владение и время</strong>. Такое же поле есть в браузерном кошельке: «Скачать пакет и проверить» на странице <a href="/ru/wallet.html">кошелька</a>.</p>
 <h2 id="владение-чья-это-идея">Владение: чья это идея?</h2>
 <p><strong>Владелец</strong> каждой идеи хранится в записи как открытый ключ. Чтобы узнать владельца примерной идеи и вывести список идей этого владельца:</p>
@@ -271,7 +273,7 @@ fkm swap-finish offer.json seller.hex     # покупатель: подписы
 </ul>
 </article>
 <script type="application/json" id="i18n">{"locale": "ru-RU", "copied": "Скопировано", "copyfail": "Не удалось скопировать", "exp.reqfail": "запрос не выполнен ({0})", "exp.waiting": "подтверждается", "exp.enough": "подтверждён", "exp.high": "очень надёжно", "exp.anchored": "закреплён в Bitcoin", "exp.confs": "подтверждений: {0}", "exp.c.height": "высота", "exp.c.ideas": "идей", "exp.c.mempool": "ожидающих транзакций", "exp.c.peers": "узлов", "exp.c.reward": "награда за следующий блок", "exp.c.balance": "баланс", "exp.c.pbalance": "баланс patent", "exp.th.output": "Выход", "exp.th.value": "Значение", "exp.th.idea": "Идея", "exp.th.counter": "Счётчик", "exp.badid": "ID идеи должен состоять из 64 шестнадцатеричных символов", "exp.counter": "счётчик цепочки", "exp.mode": "режим", "exp.revealed": "(раскрыто)", "exp.kind": "тип", "exp.kind.inv": "изобретение", "exp.kind.work": "произведение", "exp.kind.term": "тип (метка срока: блок {0})", "exp.cblock": "блок содержимого", "exp.assurance": "надёжность", "exp.owner": "текущий владелец (открытый ключ)", "exp.meta": "аудио: {0} · изображение: {1} · ссылки: {2}", "exp.yes": "есть", "exp.no": "нет", "exp.audio": "прослушать аудио", "exp.image": "открыть изображение", "exp.priv_rev": "Эта PRIVATE-идея раскрыта; её текст можно прочитать кошельком (fkm show).", "exp.priv": "PRIVATE-идея: содержимое читается только ключом владельца.", "wal.running": "выполняется…", "wal.img_big": "изображение/клип больше 12 МиБ", "wal.audio_big": "аудио больше 1 МиБ (вместе с зашифрованной формой оно должно быть немного меньше)", "wal.opened": "(раскрыто)", "wal.passshort": "пароль должен содержать не менее 8 символов", "wal.created": "кошелёк создан: запишите слова на бумаге СЕЙЧАС", "wal.confirm_forget": "Удалить зашифрованный кошелёк из этого браузера? Без фразы восстановления вы не получите доступ к своим идеям.", "wal.minted": "отправлено · ID идеи: {0} · транзакция: {1}", "wal.sent": "отправлено: {0}", "wal.refs": "ссылки: {0}", "wal.note": "[заметка]", "wal.revealed": "раскрыто", "wal.confirm_reveal": "Раскрытие нельзя отменить: идея станет доступна всем. Продолжить?", "wal.bid_ready": "предложение готово: отправьте продавцу", "wal.tx_ready": "транзакция готова: верните покупателю", "wal.badid": "сначала введите действительный ID идеи", "wal.nopack": "не удалось получить пакет", "wal.pack_ok": "пакет скачан и проверен на этой странице", "wal.verified": "проверено", "wal.reward": "награда"}</script>
-<script src="/assets/js/doc.js?v=a0124a42ba"></script>
+<script src="/assets/js/doc.js?v=708b22a940"></script>
 <script src="/assets/js/lang.js?v=0868190361"></script>
 </main>
 <!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/ru/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>

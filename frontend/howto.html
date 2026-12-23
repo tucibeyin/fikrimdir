@@ -31,7 +31,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Kullanım: fikir yaz, sorgula, doğrula", "inLanguage": "tr", "datePublished": "2026-12-22", "dateModified": "2026-12-22", "url": "https://fikrimdir.com/howto.html", "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "image": "https://fikrimdir.com/og.png", "mainEntityOfPage": "https://fikrimdir.com/howto.html", "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "associatedMedia": {"@type": "MediaObject", "contentUrl": "https://fikrimdir.com/howto.md", "encodingFormat": "text/markdown"}, "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": "https://fikrimdir.com/"}, {"@type": "ListItem", "position": 2, "name": "Kullanım: fikir yaz, sorgula, doğrula", "item": "https://fikrimdir.com/howto.html"}]}}</script>
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/chrome.css?v=2d10b2b614">
-<link rel="stylesheet" href="/assets/doc.css?v=832ae53946">
+<link rel="stylesheet" href="/assets/doc.css?v=8b4a99980e">
 
 </head>
 <body>
@@ -186,15 +186,17 @@ yükseklik 75, fikir 1, mempool 0, eş 5
 <pre><code>curl -o kanit.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
 fkm verify-proof kanit.json
 </code></pre>
-<p>Gerçek çıktı bu fikir için şöyledir (etiketler Türkçedir). Son satır, bu paketin Bitcoin zaman kaydının henüz alınmadığını söyler: çıpa düzenli aralıklarla alınır; sonraki çıpadan sonra paketi yeniden indirirseniz Bitcoin damgası da içinde olur. Zincir kanıtı (PoW ile bağlı bloklar) çıpa olmadan da doğrulanır.</p>
+<p>Gerçek çıktı bu fikir için şöyledir (etiketler Türkçedir; paket, fikir yazıldıktan sonra alınan Bitcoin çıpası eklenmiş halde indirilmiştir). <code>çıpa</code> satırı, zincirin bu bloğa kadarki kısmının Bitcoin'e damgalandığını gösterir; damgayı Bitcoin ağında bağımsız doğrulamak için <code>ots verify</code> kullanılır. Henüz çıpası alınmamış yeni bir fikrin paketinde bu satır "YOK" der: çıpa her 36 blokta bir alınır ve onaylanması birkaç saat sürer; sonra paketi yeniden indirirseniz damga da içinde olur. Zincir kanıtı (PoW ile bağlı bloklar) çıpa olmadan da doğrulanır.</p>
 <pre><code>GEÇERLİ zincir kanıtı
   fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
   kayıt:   YENİ fikir
   işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
   blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
-  bağlı:   #102 çıpa bloğuna kadar 0 blok, her başlıkta Argon2id PoW doğrulandı
-  çıpa:    YOK (bu paketin Bitcoin zaman kaydı henüz yok; çıpa her 36 blokta bir alınır, daha sonra yeniden indirin)
+  bağlı:   #108 çıpa bloğuna kadar 6 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    #108 (7e652a314183a173eaf3bf0e1f50dd87679bcbf9c829a238e325f256eb090d52) damgası Bitcoin #981148 içinde; doğrulamak için: ots verify
 </code></pre>
+<p class="live" data-live-idea="667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac"></p>
+
 <p>Bu komut düğüme, cüzdana ve internete ihtiyaç duymaz. Ne kanıtlar: bu bitlerin, bu anahtarla, yazıldığı bloğa girdiğini ve o blok zincirinin sonradan Bitcoin'e damgalandığını. Ne kanıtlamaz: fikrin özgün olduğunu ya da yasal bir hak doğurduğunu; zincir yalnız <strong>kayıtlı sahiplik ve zaman</strong> gösterir. Aynı kutu tarayıcı cüzdanında da vardır: <a href="/wallet.html">cüzdan</a> sayfasında "Paketi indir ve doğrula".</p>
 <h2 id="sahiplik-bu-fikir-kimin">Sahiplik: bu fikir kimin?</h2>
 <p>Her fikrin <strong>sahibi</strong>, kayıtta açık anahtar olarak durur. Örnekteki fikrin sahibini sorgulamak ve o sahibin hangi fikirleri taşıdığını listelemek için:</p>
@@ -270,7 +272,7 @@ fkm swap-finish teklif.json satici.hex    # alıcı: imzalar ve yayar
 </ul>
 </article>
 <script type="application/json" id="i18n">{"locale": "tr-TR", "copied": "Kopyalandı", "copyfail": "Kopyalanamadı", "exp.reqfail": "istek başarısız ({0})", "exp.waiting": "kesinleşiyor", "exp.enough": "kesinleşti", "exp.high": "çok güvenli", "exp.anchored": "Bitcoin'e damgalı", "exp.confs": "{0} onay", "exp.c.height": "yükseklik", "exp.c.ideas": "fikir", "exp.c.mempool": "bekleyen işlem", "exp.c.peers": "eş", "exp.c.reward": "sonraki blok ödülü", "exp.c.balance": "bakiye", "exp.c.pbalance": "patent bakiyesi", "exp.th.output": "Çıktı", "exp.th.value": "Değer", "exp.th.idea": "Fikir", "exp.th.counter": "Sayaç", "exp.badid": "fikir kimliği 64 haneli hex olmalı", "exp.counter": "zincir sayacı", "exp.mode": "mod", "exp.revealed": "(açıklandı)", "exp.kind": "tür", "exp.kind.inv": "buluş", "exp.kind.work": "eser", "exp.kind.term": "tür (süre işareti: blok {0})", "exp.cblock": "içerik bloğu", "exp.assurance": "güvence", "exp.owner": "güncel sahip (açık anahtar)", "exp.meta": "ses: {0} · görsel: {1} · başvuru: {2}", "exp.yes": "var", "exp.no": "yok", "exp.audio": "sesi dinle", "exp.image": "görseli aç", "exp.priv_rev": "Bu PRIVATE fikir açıklandı; metni cüzdanla okunur (fkm show).", "exp.priv": "PRIVATE fikir: içerik yalnızca sahibinin anahtarıyla okunur.", "wal.running": "çalışıyor…", "wal.img_big": "görsel/klip 12 MiB'den büyük", "wal.audio_big": "ses 1 MiB'den büyük (şifreli hali dahil biraz daha küçük olmalı)", "wal.opened": "(açıldı)", "wal.passshort": "parola en az 8 karakter", "wal.created": "cüzdan oluşturuldu: kelimeleri ŞİMDİ kâğıda yazın", "wal.confirm_forget": "Bu tarayıcıdaki şifreli cüzdan silinsin mi? Kurtarma ifadeniz yoksa fikirlerinize erişemezsiniz.", "wal.minted": "gönderildi · fikir kimliği: {0} · işlem: {1}", "wal.sent": "gönderildi: {0}", "wal.refs": "başvurular: {0}", "wal.note": "[not]", "wal.revealed": "açıldı", "wal.confirm_reveal": "Açıkla işlemi geri alınamaz: fikir herkese okunur olur. Devam?", "wal.bid_ready": "teklif hazır: satıcıya gönderin", "wal.tx_ready": "işlem hazır: alıcıya geri verin", "wal.badid": "önce geçerli bir fikir kimliği girin", "wal.nopack": "paket alınamadı", "wal.pack_ok": "paket indirildi ve bu sayfada doğrulandı", "wal.verified": "doğrulandı", "wal.reward": "ödül"}</script>
-<script src="/assets/js/doc.js?v=a0124a42ba"></script>
+<script src="/assets/js/doc.js?v=708b22a940"></script>
 <script src="/assets/js/lang.js?v=0868190361"></script>
 </main>
 <!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>

@@ -37,3 +37,6 @@ html[dir=rtl] .doc pre,html[dir=rtl] .doc code,html[dir=rtl] .doc .math,html[dir
 html[dir=rtl] .doc pre{text-align:left}
 @media(prefers-color-scheme:dark){.doc .doc-notice{background:#0f2a43;border-color:#1e4268;color:#cbd5e1}html[dir=rtl] .doc .thm{border-right-color:#2dd4bf}}
 audio, video { display:block; width:100%; max-width:520px; margin:12px auto; border-radius:8px; }
+
+.live { margin:10px 0; padding:8px 12px; border-left:3px solid #2e7d32; background:rgba(46,125,50,.08); border-radius:4px; font-size:.92em; }
+.live:empty { display:none; }
