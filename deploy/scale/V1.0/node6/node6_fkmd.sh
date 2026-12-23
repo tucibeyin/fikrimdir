@@ -2,7 +2,7 @@
 # node6_fkmd.sh — node6'te bağımsız fkmd düğümü + 1 çekirdeklik madenci; halka açık 7717/tcp. node6'te root çalışır.
 # node6 teqlif'le PAYLAŞIMLIDIR: yalnız eklemeli değişiklik (kendi unit'i, kendi dizini, tek ufw kuralı).
 # Kullanım: ssh node6 'sudo bash -s -- fkm1…(ödül adresi) [/tmp/fkmd.new]' < node6/node6_fkmd.sh
-# Sınırlar (kullanıcı kararı: 4 vCPU'dan en çok 1): CPUQuota=100%, MemoryMax=600M.
+# Sınırlar (kullanıcı kararı: 4 vCPU'dan en çok 1): CPUQuota=100%, MemoryMax=1G.
 set -euo pipefail
 ADDR=${1:?ödül adresi}; BIN=${2:-}
 [[ "$ADDR" =~ ^fkm1[a-z0-9]{20,}$ ]] || { echo "geçersiz adres"; exit 1; }
@@ -27,7 +27,7 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 ReadWritePaths=/project/fikrimdir/data
-MemoryMax=600M
+MemoryMax=1G
 CPUQuota=100%
 Nice=10
 LimitNOFILE=4096
