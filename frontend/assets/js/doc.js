@@ -41,7 +41,7 @@
             var id = el.getAttribute('data-live-idea');
             if (!/^[0-9a-f]{64}$/.test(id)) { return; }
             Promise.all([getJSON('/api/v1/fikirler/' + id), getJSON('/api/v1/chain/status'), getJSON('/api/v1/anchors')]).then(function (r) {
-                var o = r[0].output, born = o.born, parts = [M[0] + ': ' + fmt(M[1], { b: born }), fmt(M[2], { n: Math.max(0, r[1].height - born + 1) }), fmt(M[3], { c: o.fikir.counter })];
+                var o = r[0].output, born = o.fikir.content_height, parts = [M[0] + ': ' + fmt(M[1], { b: born }), fmt(M[2], { n: Math.max(0, r[1].height - born + 1) }), fmt(M[3], { c: o.fikir.counter })];
                 var a = r[2].filter(function (x) { return x.height >= born; }).sort(function (x, y) { return x.height - y.height; })[0];
                 if (a && a.status === 'confirmed' && a.bitcoin_height) { parts.push(fmt(M[4], { a: a.height, x: a.bitcoin_height })); }
                 else if (a) { parts.push(fmt(M[5], { a: a.height })); }

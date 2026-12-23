@@ -3,7 +3,7 @@
 importScripts("wasm_exec.js?v=0c949f4996");
 const ready = (async () => {
   const go = new Go();
-  const { instance } = await WebAssembly.instantiateStreaming(fetch("fkm.wasm?v=c9f41c055a"), go.importObject);
+  const { instance } = await WebAssembly.instantiateStreaming(fetch("fkm.wasm?v=229fcc1ee6"), go.importObject);
   go.run(instance); // fkm nesnesini kurar, sonsuza dek bekler
 })();
 

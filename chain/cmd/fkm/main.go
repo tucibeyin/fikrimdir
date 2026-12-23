@@ -144,6 +144,9 @@ func main() {
 			die("%v", err)
 		}
 		mp, ok := chain.MainnetParams()
+		if os.Getenv("FKM_NET") == "testnet" {
+			mp, ok = chain.TestParams(), true
+		}
 		if !ok {
 			die("mainnet parametreleri hazır değil")
 		}
@@ -204,6 +207,9 @@ func main() {
 		var totalPatent, spendablePatent uint64
 		for _, c := range coins {
 			if c.Fikir != nil {
+				if c.Asset == chain.AssetPatent {
+					totalPatent += c.Value // fikir taşıyan çıktının değeri de toplama girer (TELIF toplamı w.Coins'ten gelir)
+				}
 				continue
 			}
 			note := ""
@@ -271,7 +277,11 @@ func main() {
 			} else if c.Fikir.Revealed {
 				mode = "PRIVATE(açıklandı)"
 			}
-			fmt.Printf("%s  %s  sayaç %d  değer %s TELIF\n", c.Fikir.ID, mode, c.Fikir.Counter, wallet.FormatTelif(c.Value))
+			class := "eser"
+			if c.Fikir.Class == chain.ClassBulus {
+				class = "buluş"
+			}
+			fmt.Printf("%s  %s  %s  sayaç %d  değer %s %s\n", c.Fikir.ID, mode, class, c.Fikir.Counter, wallet.FormatTelif(c.Value), wallet.AssetName(c.Asset))
 		}
 	case "show":
 		if len(args) != 1 {
@@ -299,7 +309,14 @@ func main() {
 			fmt.Println("görsel/klip yazıldı:", p)
 		}
 		if len(s.Audio) > 0 {
-			p := args[0][:16] + ".ses"
+			ext := ".ses"
+			switch wallet.AudioMIME(s.Audio) {
+			case "audio/ogg":
+				ext = ".ogg"
+			case "audio/wav":
+				ext = ".wav"
+			}
+			p := args[0][:16] + ext
 			if err := os.WriteFile(p, s.Audio, 0o644); err != nil {
 				die("%v", err)
 			}

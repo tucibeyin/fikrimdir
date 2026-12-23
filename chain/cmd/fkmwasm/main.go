@@ -311,7 +311,7 @@ func main() {
 			}
 			return map[string]any{"note": s.Note, "text": s.Text, "image_b64": base64.StdEncoding.EncodeToString(s.Image), "audio_b64": base64.StdEncoding.EncodeToString(s.Audio),
 				"audio_mime": wallet.AudioMIME(s.Audio), "refs": s.Refs, "image_mime": wallet.VisualMIME(s.Image),
-				"mode": s.Mode, "revealed": s.Revealed}, nil
+				"mode": map[uint8]string{chain.ModePublic: "public", chain.ModePrivate: "private"}[s.Mode], "revealed": s.Revealed}, nil
 		}),
 		// takas: swapBid(fikirId, price, key) -> teklif JSON; swapAccept(bidJSON) -> işlem hex; swapFinish(txHex, bidJSON)
 		"swapBid": call(func(a []js.Value) (any, error) {
