@@ -35,3 +35,16 @@ async def test_submit_passes_binary_through(svc, gateway):
 async def test_content_view_hides_image_bytes(svc):
     c = await svc.fikir_content(H)
     assert c.has_image and c.image_bytes > 0 and c.note == b"not".hex()
+
+
+async def test_recent_blocks_reorg_aninda_kisalan_uc_atlanir():
+    from app.domain.models import ChainStatus
+    from app.services.chain_service import ChainService
+    from tests.conftest import FakeGateway, H
+
+    class Taller(FakeGateway):  # status 7 diyor, blok 6 ve 7 yok (uç yeniden düzenlendi)
+        async def status(self):
+            return ChainStatus(height=7, tip=H, fikirler=1, utxos=2, mempool=0, peers=2, mining=False, subsidy=1)
+
+    blocks = await ChainService(Taller(), 1000).recent_blocks(4)
+    assert [b.height for b in blocks] == [5, 4]

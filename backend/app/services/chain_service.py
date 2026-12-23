@@ -1,6 +1,6 @@
 """Kullanım senaryoları. Girdi doğrulaması burada, taşıma ayrıntısı (HTTP, JSON) gateway'dedir."""
 
-from app.domain.errors import InvalidInputError
+from app.domain.errors import InvalidInputError, NotFoundError
 from app.domain.models import (
     ADDRESS,
     HEX32,
@@ -40,7 +40,13 @@ class ChainService:
         """En yeni `limit` blok (yeniden eskiye). Üst sınır `MAX_RECENT_BLOCKS`."""
         limit = max(1, min(limit, MAX_RECENT_BLOCKS))
         top = (await self._gw.status()).height
-        return [await self._gw.block(h) for h in range(top, max(top - limit, -1), -1)]
+        blocks: list[Block] = []
+        for h in range(top, max(top - limit, -1), -1):
+            try:
+                blocks.append(await self._gw.block(h))
+            except NotFoundError:  # tam bu sırada uç yeniden düzenlendi (reorg): kısalan uçtaki blok atlanır
+                continue
+        return blocks
 
     async def fikir(self, fikir_id: str) -> Fikir:
         return await self._gw.fikir(self._fikir_id(fikir_id))
