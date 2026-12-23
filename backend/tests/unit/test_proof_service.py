@@ -97,3 +97,11 @@ async def test_hatalar():
         await svc(Relay(status=404), []).bundle(H, 5)
     with pytest.raises(ChainUnavailableError):
         await svc(Relay(status=500), []).bundle(H, 5)
+
+
+async def test_onayli_cipa_bekleyenden_once_secilir():
+    relay = Relay()
+    b = await svc(relay, [anchor(36, status="pending"), anchor(72)], ots_for(HEADER_ID)).bundle(H, 30)
+    assert b.anchor and b.anchor.height == 72 and b.anchor.status == "confirmed"
+    only_pending = svc(Relay(), [anchor(36, status="pending"), anchor(72, status="pending")], ots_for(HEADER_ID))
+    assert (await only_pending.bundle(H, 30)).anchor.height == 36  # onaylı yoksa en yakın bekleyen

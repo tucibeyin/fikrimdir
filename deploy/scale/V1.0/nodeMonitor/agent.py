@@ -177,7 +177,11 @@ def short(a):
 
 
 def telif(v):
-    return f"{v / COIN:,.2f}".replace(",", ".")  # 47.500,00 değil: yalın gösterim
+    """Tutar, Türkçe biçimde: 47.500,00 (binlik nokta, ondalık virgül)."""
+    return f"{v / COIN:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+ASSET_NAME = {0: "TELIF", 1: "PATENT"}
 
 
 def block_events(b, owners, counts=None):
@@ -201,9 +205,13 @@ def block_events(b, owners, counts=None):
             else:
                 plain.append(o)
         if plain:
-            tot = sum(o["value"] for o in plain)
-            lines.append(f"💸 transfer: {telif(tot)} TELIF, {len(plain)} çıktı\n  " +
-                         "\n  ".join(f"{telif(o['value'])} → {short(o['owner'])}" for o in plain[:5]))
+            tot = {}
+            for o in plain:  # varlık başına ayrı toplam (TELIF ve PATENT karışmaz)
+                name = ASSET_NAME.get(o.get("asset", 0), "?")
+                tot[name] = tot.get(name, 0) + o["value"]
+            total = " + ".join(f"{telif(v)} {k}" for k, v in sorted(tot.items()))
+            lines.append(f"💸 transfer: {total}, {len(plain)} çıktı\n  " +
+                         "\n  ".join(f"{telif(o['value'])} {ASSET_NAME.get(o.get('asset', 0), '?')} → {short(o['owner'])}" for o in plain[:5]))
             count("transfer")
         for a in new_owners:
             lines.append(f"👤 ilk kez görünen adres {short(a)}")

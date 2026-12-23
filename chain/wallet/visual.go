@@ -5,9 +5,9 @@ import (
 	"errors"
 )
 
-// Görsel alanı (≤ 1 MiB, zincir biçime bakmaz) cüzdan düzeyinde şunları taşıyabilir:
+// Görsel alanı (≤ 12 MiB ham bayt, zincir biçime bakmaz) cüzdan düzeyinde şunları taşıyabilir:
 //   - tek bir görüntü: WebP (önerilen), JPEG, PNG, GIF;
-//   - ≈15 saniyelik kısa bir klip: WebM (VP9 veya AV1 + Opus; 1 MiB ≈ 550 kbps ile 15 sn).
+//   - ≈1 dakikalık kısa bir klip: WebM (VP9 veya AV1; 12 MiB ≈ 1,6 Mbps ile 1 dk).
 //
 // SVG ve diğer betik taşıyabilen biçimler kasıtlıca yoktur.
 

@@ -60,6 +60,17 @@ class MetricsTest(unittest.TestCase):
 
 
 class BlockEventsTest(unittest.TestCase):
+    def test_telif_format_and_patent_transfer(self):
+        self.assertEqual(agent.telif(47500 * agent.COIN), "47.500,00")
+        self.assertEqual(agent.telif(5 * agent.COIN // 2), "2,50")
+        o1, o2 = out(OTHER, 10 * agent.COIN), out(USER, 3 * agent.COIN)
+        o1["asset"], o2["asset"] = 1, 0
+        lines = agent.block_events(block(7, COINBASE, {"coinbase": False, "outputs": [o1, o2]}), {FOUNDER})
+        text = "\n".join(lines)
+        self.assertIn("10,00 PATENT", text)
+        self.assertIn("3,00 TELIF", text)
+        self.assertNotIn("13,00", text)
+
     def test_classification_and_counts(self):
         owners = {FOUNDER}
         b = block(

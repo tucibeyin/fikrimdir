@@ -18,9 +18,10 @@ class ProofService:
         self._gw, self._relay, self._anchors = gateway, relay, anchors
 
     def _pick_anchor(self, height: int) -> Anchor | None:
-        """İşlem bloğundan sonraki en yakın çıpa (aralık sınırı içinde)."""
+        """İşlem bloğundan sonraki çıpa (aralık sınırı içinde): önce Bitcoin'de onaylı olandan en yakını;
+        onaylı yoksa bekleyenlerden en yakını (OTS takvimi gecikirse eski bekleyen çıpa yeni onaylının önüne geçmez)."""
         near = [a for a in self._anchors.list() if height <= a.height <= height + MAX_SPAN]
-        return min(near, key=lambda a: a.height, default=None)
+        return min(near, key=lambda a: (a.status != "confirmed", a.height), default=None)
 
     async def bundle(self, fikir_id: str, height: int | None = None) -> ProofBundle:
         if not HEX32.match(fikir_id):
