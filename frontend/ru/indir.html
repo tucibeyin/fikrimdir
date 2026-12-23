@@ -115,7 +115,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
 <p>Команда запрашивает пароль и выводит <strong>фразу восстановления из 24 слов</strong>. Запишите её на бумаге и никому не показывайте: если вы её потеряете, никто не сможет получить доступ к вашему telif и идеям, и мы не сможем их восстановить. Последняя строка вывода — ваш адрес (<code>fkm1…</code>); позже его можно увидеть и командой <code>./fkm addr</code>. Файл кошелька хранится зашифрованным вашим паролем в <code>~/.fkm/wallet.json</code>.</p>
 <h2 id="запуск-узла-и-майнера">Запуск узла и майнера</h2>
 <pre><code>./fkmd -net mainnet -data ./fikrimdir-data \
-  -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 \
   -mine -miner fkm1...вашадрес
 </code></pre>
 <ul>
@@ -132,7 +132,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
 <p><strong>Команда</strong> (без майнера; с <code>-listen</code> и открытым портом 7717/tcp другие тоже смогут скачивать цепочку у вас, за домашним роутером эти два параметра не нужны):</p>
 <pre><code>./fkmd -net mainnet -data /var/lib/fikrimdir-veri \
   -listen 0.0.0.0:7717 \
-  -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 \
   -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt \
   -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
 </code></pre>
@@ -143,7 +143,7 @@ After=network-online.target
 
 [Service]
 User=fikrimdir
-ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
 Restart=always
 RestartSec=3
 

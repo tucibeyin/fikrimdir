@@ -26,7 +26,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkmd ./cmd/fkmd
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkm  ./cmd/fkm
 ```
 
-Düğüm: `./fkmd -net mainnet -data ./veri -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 -mine -miner <fkm1… adresi>`
+Düğüm: `./fkmd -net mainnet -data ./veri -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 -mine -miner <fkm1… adresi>`
 
 Konsensüs kuralları [`docs/whitepaper.tr.md`](docs/whitepaper.tr.md) içindedir. Konsensüs koduna dokunan her değişiklik test vektörü ister ve sert çatal usulüyle yapılır.
 

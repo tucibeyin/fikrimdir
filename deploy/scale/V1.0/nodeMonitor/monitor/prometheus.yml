@@ -23,8 +23,8 @@ scrape_configs:
     static_configs: [{ targets: ['10.10.0.104:9100'], labels: { node: nodeD,    role: miner } }]
   - job_name: 'nodeM'
     static_configs: [{ targets: ['10.10.0.110:9100'], labels: { node: nodeM,    role: miner-seed } }]
-  - job_name: 'node5'
-    static_configs: [{ targets: ['10.10.0.5:9100'],   labels: { node: node5,    role: miner-seed } }]
+  - job_name: 'node6'
+    static_configs: [{ targets: ['10.10.0.6:9100'],   labels: { node: node6,    role: miner-seed } }]
   # zincir metrikleri: fikrimdir-agent (yerel)
   - job_name: 'fikrimdir-chain'
     static_configs: [{ targets: ['127.0.0.1:9477'],   labels: { node: fikrimdir-agent, role: chain-watcher } }]

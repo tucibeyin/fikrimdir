@@ -75,7 +75,7 @@ It asks for a password and prints a **24-word recovery phrase**. Write it on pap
 
 ```
 ./fkmd -net mainnet -data ./fikrimdir-data \
-  -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 \
   -mine -miner fkm1...youraddress
 ```
 
@@ -98,7 +98,7 @@ The network needs nodes that hold a full copy of the chain to stay alive; you do
 ```
 ./fkmd -net mainnet -data /var/lib/fikrimdir-veri \
   -listen 0.0.0.0:7717 \
-  -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 \
   -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt \
   -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
 ```
@@ -112,7 +112,7 @@ After=network-online.target
 
 [Service]
 User=fikrimdir
-ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
 Restart=always
 RestartSec=3
 

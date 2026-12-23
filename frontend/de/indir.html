@@ -115,7 +115,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
 <p>Der Befehl fragt nach einem Passwort und gibt eine <strong>Wiederherstellungsphrase mit 24 Wörtern</strong> aus. Schreibe sie auf Papier und teile sie mit niemandem: Verlierst du sie, kann niemand auf dein telif und deine Ideen zugreifen, und wir können sie auch nicht wiederherstellen. Die letzte Zeile der Ausgabe ist deine Adresse (<code>fkm1…</code>); sie lässt sich später auch mit <code>./fkm addr</code> anzeigen. Die Wallet-Datei liegt mit deinem Passwort verschlüsselt unter <code>~/.fkm/wallet.json</code>.</p>
 <h2 id="node-und-miner-starten">Node und Miner starten</h2>
 <pre><code>./fkmd -net mainnet -data ./fikrimdir-daten \
-  -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 \
   -mine -miner fkm1...deineadresse
 </code></pre>
 <ul>
@@ -132,7 +132,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags=&quot;-s -w&quot; -o fkm  ./cmd/fkm
 <p><strong>Befehl</strong> (ohne Miner; mit <code>-listen</code> und offenem Port 7717/tcp können auch andere die Kette von Ihnen laden, hinter einem Heimrouter sind diese beiden Einstellungen nicht nötig):</p>
 <pre><code>./fkmd -net mainnet -data /var/lib/fikrimdir-veri \
   -listen 0.0.0.0:7717 \
-  -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 \
   -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt \
   -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
 </code></pre>
@@ -143,7 +143,7 @@ After=network-online.target
 
 [Service]
 User=fikrimdir
-ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717,45.146.252.165:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
+ExecStart=/usr/local/bin/fkmd -net mainnet -data /var/lib/fikrimdir-veri -listen 0.0.0.0:7717 -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717 -checkpoints /var/lib/fikrimdir-veri/kontrol-noktalari.txt -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints
 Restart=always
 RestartSec=3
 
