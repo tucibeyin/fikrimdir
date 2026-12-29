@@ -157,7 +157,7 @@ if (( HAS_APP )); then
 fi
 
 # 5. ADR-16 proje kapsamlı Nginx senkronizasyonu (SSL mevcutsa) + doğrula + reload
-if [[ -f "$SSL_CERT" ]]; then
+if $RUN_SUDO test -f "$SSL_CERT"; then
     sync_nginx "$CONF_ROOT" "$PROJECT" || rollback
 fi
 
