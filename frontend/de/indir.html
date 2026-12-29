@@ -61,31 +61,31 @@
 <tr>
 <td>Linux (x86-64)</td>
 <td><a href="/indir/fikrimdir-linux-amd64.tar.gz">fikrimdir-linux-amd64.tar.gz</a></td>
-<td><code>240a003d3a639d069298c80d13fd2f019da785e532f731cb1e84a1d2689bbdfd</code></td>
+<td><code>e12f15992ec045e124c2e7d0bb264a27a2e7962a9f57ffce42e310022f16185c</code></td>
 </tr>
 <tr>
 <td>Linux (ARM64)</td>
 <td><a href="/indir/fikrimdir-linux-arm64.tar.gz">fikrimdir-linux-arm64.tar.gz</a></td>
-<td><code>c2da55d1ca6c408b306528d90897892af2caca48c4468f928fb613c176a478fc</code></td>
+<td><code>8aba7232699ef190b3994f336e54aac2c1c6c4920e7628002de7cc1a1bfba6d6</code></td>
 </tr>
 <tr>
 <td>macOS (Apple Silicon)</td>
 <td><a href="/indir/fikrimdir-darwin-arm64.tar.gz">fikrimdir-darwin-arm64.tar.gz</a></td>
-<td><code>54692f22a909cfc0944f09513d05cee4a2dc5685e2a05de7cadcf8d66ab49c02</code></td>
+<td><code>97340fb63f7000428a0dd1d0f3e3796b3a836d55b64f8e97e6698fd91338cecc</code></td>
 </tr>
 <tr>
 <td>macOS (Intel)</td>
 <td><a href="/indir/fikrimdir-darwin-amd64.tar.gz">fikrimdir-darwin-amd64.tar.gz</a></td>
-<td><code>fd4a931fa9ddf92f7cfcc1c6e8ce677c49da6abe04072b7f49a0334e7e99c6c1</code></td>
+<td><code>0129c963d49919fc72a57fc46fad56f6c7e8ba120668fb6c980d2964508b91b9</code></td>
 </tr>
 <tr>
 <td>Windows (x86-64)</td>
 <td><a href="/indir/fikrimdir-windows-amd64.zip">fikrimdir-windows-amd64.zip</a></td>
-<td><code>8be8676054ab1ea9646aacdb3d27e21b18da01d223ff9859996c06a53ddfa526</code></td>
+<td><code>8cf939e11522ebe80242b57d6a96c038e24d6296935871ac2b6223a07a778128</code></td>
 </tr>
 </tbody>
 </table>
-<p>Version: erste Veröffentlichung, 22.12.2026. Alle Prüfsummen in einer Datei: <a href="/indir/SHA256SUMS">SHA256SUMS</a> (Signatur: <a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>).</p>
+<p>Version: 29.12.2026 (aktualisierte <code>fkm</code>-Befehle <code>list</code>/<code>balance</code>/<code>show</code>/<code>verify-proof</code>, sicheres Schreiben der Wallet-Datei, Fallback für mehrere <code>-checkpoints-url</code>). Alle Prüfsummen in einer Datei: <a href="/indir/SHA256SUMS">SHA256SUMS</a> (Signatur: <a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>).</p>
 <h2 id="prüfen-gegen-gefälschte-software">Prüfen: gegen gefälschte Software</h2>
 <p>Lade nur von <strong>fikrimdir.com</strong> herunter. Ähnliche Adressen (etwa fikrimdir, fikirmdir, fikrimdir.net) in Suchergebnissen, Werbung, E-Mails oder Chats stammen nicht von uns. Wir fragen nie nach deiner Wiederherstellungsphrase mit 24 Wörtern, deinem Passwort oder deinem privaten Schlüssel; wer das tut, ist ein Betrüger.</p>
 <p><strong>1. Prüfsumme.</strong> Prüfe, dass die Datei beim Download nicht beschädigt wurde: unter Linux <code>sha256sum -c SHA256SUMS</code>, unter macOS <code>shasum -a 256 -c SHA256SUMS</code>, unter Windows <code>certutil -hashfile fikrimdir-windows-amd64.zip SHA256</code> (der ausgegebene Wert muss mit der Tabelle oben übereinstimmen).</p>
@@ -103,7 +103,7 @@ ssh-keygen -Y verify -f allowed_signers -I fikrimdir -n fikrimdir-release -s SHA
 </code></pre>
 <p>Die Programme sind noch nicht vom Betriebssystem signiert (keine Apple-/Microsoft-Codesignatur): macOS warnt beim ersten Start möglicherweise (<code>xattr -d com.apple.quarantine fkm fkmd</code>), und Windows SmartScreen meldet eventuell „unbekannter Herausgeber“. Deshalb sind die beiden obigen Prüfungen wichtig.</p>
 <h2 id="quellcode-und-selbstbau">Quellcode und Selbstbau</h2>
-<p>Der gesamte Quellcode ist öffentlich (MIT-Lizenz): <a href="https://github.com/tucibeyin/fikrimdir">https://github.com/tucibeyin/fikrimdir</a>. Die Binärdateien dieser Version wurden aus dem Commit <code>66759a0</code> gebaut. Du kannst den Code prüfen und selbst bauen (Go 1.24):</p>
+<p>Der gesamte Quellcode ist öffentlich (MIT-Lizenz): <a href="https://github.com/tucibeyin/fikrimdir">https://github.com/tucibeyin/fikrimdir</a>. Die Binärdateien dieser Version wurden aus dem Commit <code>7c7fcd6</code> gebaut. Du kannst den Code prüfen und selbst bauen (Go 1.24):</p>
 <pre><code>git clone https://github.com/tucibeyin/fikrimdir
 cd fikrimdir/chain
 go test ./...

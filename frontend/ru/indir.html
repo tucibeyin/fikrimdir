@@ -61,31 +61,31 @@
 <tr>
 <td>Linux (x86-64)</td>
 <td><a href="/indir/fikrimdir-linux-amd64.tar.gz">fikrimdir-linux-amd64.tar.gz</a></td>
-<td><code>240a003d3a639d069298c80d13fd2f019da785e532f731cb1e84a1d2689bbdfd</code></td>
+<td><code>e12f15992ec045e124c2e7d0bb264a27a2e7962a9f57ffce42e310022f16185c</code></td>
 </tr>
 <tr>
 <td>Linux (ARM64)</td>
 <td><a href="/indir/fikrimdir-linux-arm64.tar.gz">fikrimdir-linux-arm64.tar.gz</a></td>
-<td><code>c2da55d1ca6c408b306528d90897892af2caca48c4468f928fb613c176a478fc</code></td>
+<td><code>8aba7232699ef190b3994f336e54aac2c1c6c4920e7628002de7cc1a1bfba6d6</code></td>
 </tr>
 <tr>
 <td>macOS (Apple Silicon)</td>
 <td><a href="/indir/fikrimdir-darwin-arm64.tar.gz">fikrimdir-darwin-arm64.tar.gz</a></td>
-<td><code>54692f22a909cfc0944f09513d05cee4a2dc5685e2a05de7cadcf8d66ab49c02</code></td>
+<td><code>97340fb63f7000428a0dd1d0f3e3796b3a836d55b64f8e97e6698fd91338cecc</code></td>
 </tr>
 <tr>
 <td>macOS (Intel)</td>
 <td><a href="/indir/fikrimdir-darwin-amd64.tar.gz">fikrimdir-darwin-amd64.tar.gz</a></td>
-<td><code>fd4a931fa9ddf92f7cfcc1c6e8ce677c49da6abe04072b7f49a0334e7e99c6c1</code></td>
+<td><code>0129c963d49919fc72a57fc46fad56f6c7e8ba120668fb6c980d2964508b91b9</code></td>
 </tr>
 <tr>
 <td>Windows (x86-64)</td>
 <td><a href="/indir/fikrimdir-windows-amd64.zip">fikrimdir-windows-amd64.zip</a></td>
-<td><code>8be8676054ab1ea9646aacdb3d27e21b18da01d223ff9859996c06a53ddfa526</code></td>
+<td><code>8cf939e11522ebe80242b57d6a96c038e24d6296935871ac2b6223a07a778128</code></td>
 </tr>
 </tbody>
 </table>
-<p>Версия: первый выпуск, 22.12.2026. Все контрольные суммы в одном файле: <a href="/indir/SHA256SUMS">SHA256SUMS</a> (подпись: <a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>).</p>
+<p>Версия: 29.12.2026 (обновлённые команды <code>fkm</code> <code>list</code>/<code>balance</code>/<code>show</code>/<code>verify-proof</code>, безопасная запись файла кошелька, резервные адреса <code>-checkpoints-url</code>). Все контрольные суммы в одном файле: <a href="/indir/SHA256SUMS">SHA256SUMS</a> (подпись: <a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>).</p>
 <h2 id="проверка-защита-от-поддельного-по">Проверка: защита от поддельного ПО</h2>
 <p>Скачивайте только с <strong>fikrimdir.com</strong>. Похожие адреса (например, fikrimdir, fikirmdir, fikrimdir.net) в результатах поиска, рекламе, электронной почте или чатах — не наши. Мы никогда не просим фразу восстановления из 24 слов, пароль или закрытый ключ; любой, кто просит, — мошенник.</p>
 <p><strong>1. Контрольная сумма.</strong> Убедитесь, что файл не повреждён при загрузке: в Linux — <code>sha256sum -c SHA256SUMS</code>, в macOS — <code>shasum -a 256 -c SHA256SUMS</code>, в Windows — <code>certutil -hashfile fikrimdir-windows-amd64.zip SHA256</code> (полученное значение должно совпадать с таблицей выше).</p>
@@ -103,7 +103,7 @@ ssh-keygen -Y verify -f allowed_signers -I fikrimdir -n fikrimdir-release -s SHA
 </code></pre>
 <p>Программы пока не подписаны операционной системой (нет подписи кода Apple/Microsoft): macOS может выдать предупреждение при первом запуске (<code>xattr -d com.apple.quarantine fkm fkmd</code>), а Windows SmartScreen — написать «неизвестный издатель». Поэтому две проверки выше так важны.</p>
 <h2 id="исходный-код-и-самостоятельная-сборка">Исходный код и самостоятельная сборка</h2>
-<p>Весь исходный код открыт (лицензия MIT): <a href="https://github.com/tucibeyin/fikrimdir">https://github.com/tucibeyin/fikrimdir</a>. Бинарные файлы этого выпуска собраны из коммита <code>66759a0</code>. При желании вы можете изучить код и собрать его сами (Go 1.24):</p>
+<p>Весь исходный код открыт (лицензия MIT): <a href="https://github.com/tucibeyin/fikrimdir">https://github.com/tucibeyin/fikrimdir</a>. Бинарные файлы этого выпуска собраны из коммита <code>7c7fcd6</code>. При желании вы можете изучить код и собрать его сами (Go 1.24):</p>
 <pre><code>git clone https://github.com/tucibeyin/fikrimdir
 cd fikrimdir/chain
 go test ./...

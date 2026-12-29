@@ -61,31 +61,31 @@
 <tr>
 <td>Linux (x86-64)</td>
 <td><a href="/indir/fikrimdir-linux-amd64.tar.gz">fikrimdir-linux-amd64.tar.gz</a></td>
-<td><code>240a003d3a639d069298c80d13fd2f019da785e532f731cb1e84a1d2689bbdfd</code></td>
+<td><code>e12f15992ec045e124c2e7d0bb264a27a2e7962a9f57ffce42e310022f16185c</code></td>
 </tr>
 <tr>
 <td>Linux (ARM64)</td>
 <td><a href="/indir/fikrimdir-linux-arm64.tar.gz">fikrimdir-linux-arm64.tar.gz</a></td>
-<td><code>c2da55d1ca6c408b306528d90897892af2caca48c4468f928fb613c176a478fc</code></td>
+<td><code>8aba7232699ef190b3994f336e54aac2c1c6c4920e7628002de7cc1a1bfba6d6</code></td>
 </tr>
 <tr>
 <td>macOS (Apple Silicon)</td>
 <td><a href="/indir/fikrimdir-darwin-arm64.tar.gz">fikrimdir-darwin-arm64.tar.gz</a></td>
-<td><code>54692f22a909cfc0944f09513d05cee4a2dc5685e2a05de7cadcf8d66ab49c02</code></td>
+<td><code>97340fb63f7000428a0dd1d0f3e3796b3a836d55b64f8e97e6698fd91338cecc</code></td>
 </tr>
 <tr>
 <td>macOS (Intel)</td>
 <td><a href="/indir/fikrimdir-darwin-amd64.tar.gz">fikrimdir-darwin-amd64.tar.gz</a></td>
-<td><code>fd4a931fa9ddf92f7cfcc1c6e8ce677c49da6abe04072b7f49a0334e7e99c6c1</code></td>
+<td><code>0129c963d49919fc72a57fc46fad56f6c7e8ba120668fb6c980d2964508b91b9</code></td>
 </tr>
 <tr>
 <td>Windows (x86-64)</td>
 <td><a href="/indir/fikrimdir-windows-amd64.zip">fikrimdir-windows-amd64.zip</a></td>
-<td><code>8be8676054ab1ea9646aacdb3d27e21b18da01d223ff9859996c06a53ddfa526</code></td>
+<td><code>8cf939e11522ebe80242b57d6a96c038e24d6296935871ac2b6223a07a778128</code></td>
 </tr>
 </tbody>
 </table>
-<p>版本：2026-12-22（区块 300 处激活自适应 hashcash 分叉；旧版本可在区块 300 之前运行，之后需要更新至新版本）。所有摘要汇总在单个文件中：<a href="/indir/SHA256SUMS">SHA256SUMS</a>（签名：<a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>）。</p>
+<p>版本：2026-12-29（新增 <code>fkm</code> 命令 <code>list</code>/<code>balance</code>/<code>show</code>/<code>verify-proof</code>、安全钱包文件创建、支持多个 <code>-checkpoints-url</code> 备用源）。所有摘要汇总在单个文件中：<a href="/indir/SHA256SUMS">SHA256SUMS</a>（签名：<a href="/indir/SHA256SUMS.sig">SHA256SUMS.sig</a>）。</p>
 <h2 id="验证防范仿冒软件">验证：防范仿冒软件</h2>
 <p>请仅从 <strong>fikrimdir.com</strong> 下载。搜索结果、广告、电子邮件或聊天中出现的相似域名（例如 fikrimdir、fikirmdir、fikrimdir.net）均不属于我们。我们绝不会向你索要 24 词恢复助记词、密码或私钥；任何索要者都是骗子。</p>
 <p><strong>1. 校验和。</strong> 确认文件在下载过程中未受损：Linux 上运行 <code>sha256sum -c SHA256SUMS</code>，macOS 上运行 <code>shasum -a 256 -c SHA256SUMS</code>，Windows 上运行 <code>certutil -hashfile fikrimdir-windows-amd64.zip SHA256</code>（输出值必须与上表一致）。</p>
@@ -103,7 +103,7 @@ ssh-keygen -Y verify -f allowed_signers -I fikrimdir -n fikrimdir-release -s SHA
 </code></pre>
 <p>这些程序目前尚未经过操作系统代码签名（无 Apple/Microsoft 代码签名）：macOS 首次启动时可能会弹出警告（可运行 <code>xattr -d com.apple.quarantine fkm fkmd</code>），Windows SmartScreen 可能会提示“未知发布者”。因此，上述两步验证尤为重要。</p>
 <h2 id="源代码与自行编译">源代码与自行编译</h2>
-<p>全部源代码均已公开（MIT 许可证）：<a href="https://github.com/tucibeyin/fikrimdir">https://github.com/tucibeyin/fikrimdir</a>。本版本的二进制文件编译自提交 <code>66759a0</code>。如果你愿意，可以审阅代码并自行编译（需要 Go 1.24）：</p>
+<p>全部源代码均已公开（MIT 许可证）：<a href="https://github.com/tucibeyin/fikrimdir">https://github.com/tucibeyin/fikrimdir</a>。本版本的二进制文件编译自提交 <code>7c7fcd6</code>。如果你愿意，可以审阅代码并自行编译（需要 Go 1.24）：</p>
 <pre><code>git clone https://github.com/tucibeyin/fikrimdir
 cd fikrimdir/chain
 go test ./...

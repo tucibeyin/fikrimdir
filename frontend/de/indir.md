@@ -12,13 +12,13 @@ Eine kleine Idee (Text und kleines Bild, bis 64 KiB) braucht kein telif; es wird
 
 | System | Datei | SHA-256 |
 |---|---|---|
-| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `240a003d3a639d069298c80d13fd2f019da785e532f731cb1e84a1d2689bbdfd` |
-| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `c2da55d1ca6c408b306528d90897892af2caca48c4468f928fb613c176a478fc` |
-| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `54692f22a909cfc0944f09513d05cee4a2dc5685e2a05de7cadcf8d66ab49c02` |
-| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `fd4a931fa9ddf92f7cfcc1c6e8ce677c49da6abe04072b7f49a0334e7e99c6c1` |
-| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `8be8676054ab1ea9646aacdb3d27e21b18da01d223ff9859996c06a53ddfa526` |
+| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `e12f15992ec045e124c2e7d0bb264a27a2e7962a9f57ffce42e310022f16185c` |
+| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `8aba7232699ef190b3994f336e54aac2c1c6c4920e7628002de7cc1a1bfba6d6` |
+| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `97340fb63f7000428a0dd1d0f3e3796b3a836d55b64f8e97e6698fd91338cecc` |
+| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `0129c963d49919fc72a57fc46fad56f6c7e8ba120668fb6c980d2964508b91b9` |
+| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `8cf939e11522ebe80242b57d6a96c038e24d6296935871ac2b6223a07a778128` |
 
-Version: erste Veröffentlichung, 22.12.2026. Alle Prüfsummen in einer Datei: [SHA256SUMS](/indir/SHA256SUMS) (Signatur: [SHA256SUMS.sig](/indir/SHA256SUMS.sig)).
+Version: 29.12.2026 (aktualisierte `fkm`-Befehle `list`/`balance`/`show`/`verify-proof`, sicheres Schreiben der Wallet-Datei, Fallback für mehrere `-checkpoints-url`). Alle Prüfsummen in einer Datei: [SHA256SUMS](/indir/SHA256SUMS) (Signatur: [SHA256SUMS.sig](/indir/SHA256SUMS.sig)).
 
 ## Prüfen: gegen gefälschte Software
 
@@ -51,7 +51,7 @@ Die Programme sind noch nicht vom Betriebssystem signiert (keine Apple-/Microsof
 
 ## Quellcode und Selbstbau
 
-Der gesamte Quellcode ist öffentlich (MIT-Lizenz): <https://github.com/tucibeyin/fikrimdir>. Die Binärdateien dieser Version wurden aus dem Commit `66759a0` gebaut. Du kannst den Code prüfen und selbst bauen (Go 1.24):
+Der gesamte Quellcode ist öffentlich (MIT-Lizenz): <https://github.com/tucibeyin/fikrimdir>. Die Binärdateien dieser Version wurden aus dem Commit `7c7fcd6` gebaut. Du kannst den Code prüfen und selbst bauen (Go 1.24):
 
 ```
 git clone https://github.com/tucibeyin/fikrimdir
