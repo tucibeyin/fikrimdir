@@ -1019,11 +1019,11 @@ Fuli · fikrimdir.com · 19 كانون الأول/ديسمبر 2026
 
 | النظام | الملف | SHA-256 |
 |---|---|---|
-| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `e12f15992ec045e124c2e7d0bb264a27a2e7962a9f57ffce42e310022f16185c` |
-| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `8aba7232699ef190b3994f336e54aac2c1c6c4920e7628002de7cc1a1bfba6d6` |
-| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `97340fb63f7000428a0dd1d0f3e3796b3a836d55b64f8e97e6698fd91338cecc` |
-| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `0129c963d49919fc72a57fc46fad56f6c7e8ba120668fb6c980d2964508b91b9` |
-| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `8cf939e11522ebe80242b57d6a96c038e24d6296935871ac2b6223a07a778128` |
+| Linux (x86-64) | [fikrimdir-linux-amd64.tar.gz](/indir/fikrimdir-linux-amd64.tar.gz) | `707b546d91c3c8f0e3aba340a17fb785f111d15b219eab88289b6ddb615107bf` |
+| Linux (ARM64) | [fikrimdir-linux-arm64.tar.gz](/indir/fikrimdir-linux-arm64.tar.gz) | `b6af46c90bd01fbe6940a54a1058c1369234b09f859d6e47bb4edead64aeb99e` |
+| macOS (Apple Silicon) | [fikrimdir-darwin-arm64.tar.gz](/indir/fikrimdir-darwin-arm64.tar.gz) | `d2a4e67ec2e510129d1b4281a3225875d14fb501eddbe2bc99bb854ee4c7afc5` |
+| macOS (Intel) | [fikrimdir-darwin-amd64.tar.gz](/indir/fikrimdir-darwin-amd64.tar.gz) | `2246e8d1a6be532357ff7de8cd5ba45ed1cced6cc2a651e5db824e5686ae9a53` |
+| Windows (x86-64) | [fikrimdir-windows-amd64.zip](/indir/fikrimdir-windows-amd64.zip) | `2458b0e23f85b02c96efd7aa5b99118965208597391b18d7b9cfb2743516cf6a` |
 
 الإصدار: 29‏/12‏/2026 (أوامر `fkm` المحدّثة `list`/`balance`/`show`/`verify-proof`، حفظ آمن لملف المحفظة، دعم عناوين بديلة لـ `-checkpoints-url`). جميع البصمات في ملف واحد: [SHA256SUMS](/indir/SHA256SUMS) (التوقيع: [SHA256SUMS.sig](/indir/SHA256SUMS.sig)).
 
@@ -1058,7 +1058,7 @@ fikrimdir namespaces="fikrimdir-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDb
 
 ## الشيفرة المصدرية والبناء بنفسك
 
-الشيفرة المصدرية كلها علنية (رخصة MIT): <https://github.com/tucibeyin/fikrimdir>. بُنيت الملفات التنفيذية لهذا الإصدار من الإيداع `7c7fcd6`. يمكنك قراءة الشيفرة وبناءها بنفسك إن شئت (Go 1.24):
+الشيفرة المصدرية كلها علنية (رخصة MIT): <https://github.com/tucibeyin/fikrimdir>. بُنيت الملفات التنفيذية لهذا الإصدار من الإيداع `b81198d`. يمكنك قراءة الشيفرة وبناءها بنفسك إن شئت (Go 1.24):
 
 ```
 git clone https://github.com/tucibeyin/fikrimdir
