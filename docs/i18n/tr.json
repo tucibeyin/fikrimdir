@@ -43,7 +43,7 @@
   "idx.live.height": "blok yüksekliği",
   "idx.live.ideas": "zincirdeki fikir",
   "idx.live.peers": "bağlı eş",
-  "idx.live.subsidy": "blok ödülü (TELIF)",
+  "idx.live.subsidy": "sonraki blok ödülü",
   "idx.how.title": "Üç adımda zincire yaz",
   "idx.how.sub": "Her şey cüzdanında olur. Sunucumuz senin adına imza atmaz, anahtarını görmez.",
   "idx.how.1.t": "1. Cüzdanını oluştur",

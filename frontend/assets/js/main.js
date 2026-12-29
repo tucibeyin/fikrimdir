@@ -96,7 +96,8 @@
                     set('live-height', s.height.toLocaleString(LOC));
                     set('live-fikirler', s.fikirler.toLocaleString(LOC));
                     set('live-peers', String(s.peers));
-                    set('live-subsidy', (s.subsidy / 1e8).toLocaleString(LOC));
+                    set('live-subsidy', (s.subsidy / 1e8).toLocaleString(LOC) + ' TELIF');
+                    set('live-patent-subsidy', '+ ' + ((s.patent_subsidy || 0) / 1e8).toLocaleString(LOC) + ' PATENT');
                 })
                 .catch(function () { /* sayaçlar "—" kalır */ });
         };

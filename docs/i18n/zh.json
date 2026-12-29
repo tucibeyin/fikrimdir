@@ -44,7 +44,7 @@
   "idx.live.height": "区块高度",
   "idx.live.ideas": "链上想法数",
   "idx.live.peers": "已连接节点",
-  "idx.live.subsidy": "区块奖励 (TELIF)",
+  "idx.live.subsidy": "下一区块奖励",
   "idx.how.title": "三步写入区块链",
   "idx.how.sub": "一切都在你的钱包中完成。我们的服务器绝不代你签名，也绝不接触你的密钥。",
   "idx.how.1.t": "1. 创建你的钱包",

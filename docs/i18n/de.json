@@ -44,7 +44,7 @@
   "idx.live.height": "Blockhöhe",
   "idx.live.ideas": "Ideen in der Chain",
   "idx.live.peers": "verbundene Peers",
-  "idx.live.subsidy": "Blockbelohnung (TELIF)",
+  "idx.live.subsidy": "nächste Blockbelohnung",
   "idx.how.title": "In drei Schritten in die Chain schreiben",
   "idx.how.sub": "Alles geschieht in deiner Wallet. Unser Server signiert nie in deinem Namen und sieht deinen Schlüssel nicht.",
   "idx.how.1.t": "1. Wallet erstellen",
