@@ -17,9 +17,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = ROOT / "docs"
 SITE = "https://fikrimdir.com"
-LANGS = ["tr", "en", "de", "ru", "ar"]
+LANGS = ["tr", "en", "de", "ru", "ar", "zh"]
 DEFAULT = "tr"
-NATIVE = {"tr": "Türkçe", "en": "English", "de": "Deutsch", "ru": "Русский", "ar": "العربية"}
+NATIVE = {"tr": "Türkçe", "en": "English", "de": "Deutsch", "ru": "Русский", "ar": "العربية", "zh": "中文"}
 RTL = {"ar"}
 DOC_PAGES = ["whitepaper", "whitepaper-telif", "whitepaper-patent", "kurucu-fikir", "indir", "howto"]
 APP_PAGES = ["index", "explorer", "wallet"]  # şablondan üretilen sayfalar (her dilde var)
@@ -153,6 +153,6 @@ def localize_math(tex: str, lang: str) -> str:
     if lang == DEFAULT:
         return tex
     tex = _MT.sub(lambda m: "\\" + m.group(1) + "{" + MATH_TOKENS.get(m.group(2), m.group(2)) + "}", tex)
-    if lang in ("en", "ar"):
+    if lang in ("en", "ar", "zh"):
         tex = tex.replace("{,}", ".")
     return tex

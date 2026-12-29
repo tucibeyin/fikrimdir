@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fikrimdir — 浏览器钱包</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="robots" content="noindex">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/wallet.html">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/wallet.html">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/wallet.html">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/wallet.html">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/wallet.html">
+    <link rel="alternate" hreflang="zh" href="https://fikrimdir.com/zh/wallet.html">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/wallet.html">
+<link rel="stylesheet" href="/assets/wallet/wallet.css?v=f72f554708">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=2d10b2b614">
+</head>
+<body>
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/zh/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="主导航"><a href="/zh/howto.html">使用指南</a><a href="/zh/whitepaper.html">协议</a><a href="/zh/whitepaper-telif.html">telif</a><a href="/zh/whitepaper-patent.html">patent</a><a href="/zh/kurucu-fikir.html">创始想法</a><a href="/zh/indir.html">下载</a><a href="/zh/wallet.html">钱包</a><span class="sc-lang" role="group" aria-label="语言"><a href="/wallet.html" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/wallet.html" hreflang="en" lang="en" title="English">EN</a><a href="/de/wallet.html" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/wallet.html" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/wallet.html" hreflang="ar" lang="ar" title="العربية">AR</a><a href="/zh/wallet.html" hreflang="zh" lang="zh" title="中文" aria-current="true">ZH</a></span><a class="sc-cta" href="/zh/explorer.html">浏览区块链</a></nav></div></header><!--/sc:header-->
+<main>
+  <h1>telif 钱包</h1>
+  <div class="mut warn notice"><strong>防范诈骗：</strong>本页地址必须为 <strong>fikrimdir.com/zh/wallet.html</strong>。任何网站、个人或客服都不会向你索要 24 个助记词；仅在恢复你自己的钱包时于本页输入。</div>
+  <div class="mut">密钥绝不离开当前浏览器：签名与加密均在本页 WebAssembly 中运行，服务器仅负责广播已签名的交易。
+    · <a href="/zh/">首页</a> · <a href="/zh/explorer.html">区块浏览器</a></div>
+
+  <section id="start">
+    <div id="new-box" class="hide">
+      <h2>新建钱包或恢复钱包</h2>
+      <label class="mut">本浏览器钱包密码（至少 8 个字符）</label>
+      <input id="pass-new" type="password" autocomplete="new-password">
+      <button id="btn-new">创建新钱包</button>
+      <div class="mut">创建新钱包后会显示 24 个助记词；请抄写在纸上并妥善保管、切勿向任何人透露，遗失后无人能够找回。你也可以在下方用 24 个助记词恢复已有钱包。</div>
+      <div class="mut mt12">恢复已有钱包（24 个助记词）：</div>
+      <textarea id="mn-in" spellcheck="false" autocomplete="off" dir="ltr"></textarea>
+      <button id="btn-restore" class="alt">恢复</button>
+      <div id="mn-box" class="hide warn mnbox">
+        <b>你的助记词 — 请抄写在纸上，切勿向任何人透露：</b>
+        <div id="mn-show" class="mono my8"></div>
+        <div class="mut">这 24 个词是钱包的唯一备份；一旦丢失，将永久无法访问你的想法与资产。</div>
+        <button id="btn-continue">我已抄写，继续</button>
+      </div>
+    </div>
+    <div id="unlock-box" class="hide">
+      <h2>解锁钱包</h2>
+      <input id="pass-unlock" type="password" autocomplete="current-password" placeholder="密码">
+      <button id="btn-unlock">解锁</button>
+      <button id="btn-forget" class="alt">从此浏览器删除</button>
+    </div>
+    <div id="start-msg"></div>
+  </section>
+
+  <div id="main" class="hide">
+    <section>
+      <h2>余额</h2>
+      <div id="balance" class="fs22">…</div>
+      <div class="mut">地址： <span class="mono" id="addr"></span></div>
+      <div class="mut mt6">安全提示：网络尚处早期且规模较小。重要转让与付款请至少等待 6 次确认，大额交易建议等待 100 次以上确认；可在<a href="/zh/explorer.html">区块浏览器</a>查看确认数。</div>
+      <details><summary class="mut">其他地址</summary><pre class="mono" id="addr-list"></pre></details>
+      <table><thead><tr><th>金额</th><th>模式</th><th>想法 ID</th><th title="链上计数器：转让与公开的累计次数">计数器</th><th></th></tr></thead><tbody id="coins"></tbody></table>
+      <button id="btn-refresh" class="alt">刷新</button><button id="btn-lock" class="alt">锁定</button>
+      <div id="main-msg"></div>
+    </section>
+
+    <section>
+      <h2>写入新想法</h2>
+      <label class="mut">公开备注（可选，≤512 字节，所有人可见）</label>
+      <input id="m-note" maxlength="512">
+      <label class="mut">想法正文（≤10 KiB）</label>
+      <textarea id="m-text"></textarea>
+      <label class="mut">图像或视频片段（可选，≤12 MiB）：WebP/JPEG/PNG/GIF 或约 1 分钟 WebM（AV1+Opus，1080p ≈ 1.5 Mbps ≈ 11 MB）</label>
+      <input id="m-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/webm">
+      <label class="mut">音频（可选，≤1 MiB；推荐 Ogg/Opus，也支持 WAV — 64 kbps 约 2 分钟，128 kbps 约 1 分钟）</label>
+      <input id="m-audio" type="file" accept="audio/ogg,audio/opus,audio/wav,.opus,.ogg,.wav">
+      <label class="mut">引用的想法（可选；用于电影、系列、合集或引用：用空格或逗号分隔 ID，最多 16 个，保留顺序）</label>
+      <input id="m-refs" class="mono" spellcheck="false" dir="ltr">
+      <label><input id="m-private" type="checkbox" checked> 私密（加密存储；仅你本人可解密查看）</label><br>
+      <label><input id="m-bulus" type="checkbox"> 发明类（销毁 1 PATENT 申请费；附带 20 年期限标记）。若计划申请法定专利，请勿公开写入：公开披露可能破坏新颖性。期限标记并非法定保护期。</label><br>
+      <label class="mut">手续费 (TELIF)。留空时，小额交易（≤64 KiB：文字+小图）通过 hashcash 免费写入；较大媒体（视频、长音频）必须支付手续费：≥ 1 最小单位/字节（12 MB ≈ 0.12 TELIF）</label>
+      <input id="m-fee" placeholder="0.0001" dir="ltr">
+      <button id="btn-mint">作为新想法写入</button>
+      <div id="mint-msg"></div>
+    </section>
+
+    <section>
+      <h2>想法操作</h2>
+      <label class="mut">想法 ID（点击上方列表中的一行）</label>
+      <input id="i-id" class="mono" spellcheck="false" dir="ltr">
+      <button id="btn-show">查看（解密）</button>
+      <button id="btn-reveal" class="alt">向所有人公开</button>
+      <input id="i-to" placeholder="转让接收地址 (fkm1…)" dir="ltr">
+      <input id="i-fee" placeholder="手续费（可选）" dir="ltr">
+      <button id="btn-transfer" class="alt">转让</button>
+      <div id="fikir-msg"></div>
+      <div id="show-refs" class="mono mut"></div>
+      <pre id="show-out" class="mono prewrap"></pre>
+      <img id="show-img" class="preview hide" alt="">
+      <video id="show-video" class="preview hide" controls preload="none" playsinline></video>
+      <audio id="show-audio" class="hide" controls preload="none"></audio>
+    </section>
+
+    <section>
+      <h2>证明包</h2>
+      <div class="mut">为上方选中的想法下载无需信任节点即可独立验证的记录证明包；包含 Merkle 路径、PoW 区块头链及 Bitcoin (OpenTimestamps) 锚点。你可将证明包交给他人粘贴到此框中验证（<span class="mono">fkm verify-proof</span> 结果完全一致）。</div>
+      <input id="pr-height" placeholder="记录所在区块高度（留空表示当前状态；首次写入填对应区块）" dir="ltr">
+      <button id="btn-proof">下载并验证证明包</button>
+      <textarea id="pr-json" placeholder="证明包 JSON（可粘贴后验证）" dir="ltr"></textarea>
+      <button id="btn-verify" class="alt">验证已粘贴的证明包</button>
+      <pre id="pr-out" class="mono prewrap"></pre>
+      <div id="pr-msg"></div>
+    </section>
+
+    <section>
+      <h2>发送 telif / patent</h2>
+      <select id="p-asset"><option value="telif">TELIF</option><option value="patent">PATENT</option></select>
+      <input id="p-to" placeholder="接收地址 (fkm1…)" dir="ltr">
+      <input id="p-amount" placeholder="数量" dir="ltr">
+      <input id="p-fee" placeholder="手续费（可选）" dir="ltr">
+      <button id="btn-pay">发送</button>
+      <div id="pay-msg"></div>
+    </section>
+
+    <section>
+      <h2>想法原子交换</h2>
+      <div class="mut">买家：输入想法 ID 与价格生成报价 → 卖家点击“接受”签名交易 → 买家结合报价与交易点击“完成并发送”。</div>
+      <input id="s-id" class="mono" placeholder="想法 ID" dir="ltr">
+      <input id="s-price" placeholder="价格 (TELIF)" dir="ltr">
+      <button id="btn-bid">1) 生成报价（买家）</button>
+      <textarea id="s-in" placeholder="收到的报价或交易" dir="ltr"></textarea>
+      <textarea id="s-bid" placeholder="你自己的报价（用于完成交换）" dir="ltr"></textarea>
+      <button id="btn-accept" class="alt">2) 接受报价（卖家）</button>
+      <button id="btn-finish" class="alt">3) 完成并发送（买家）</button>
+      <textarea id="s-out" placeholder="输出" dir="ltr"></textarea>
+      <div id="swap-msg"></div>
+    </section>
+  </div>
+
+  <div class="mut">WASM SHA-256: <span class="mono" id="wasm-hash"></span><br>
+    源代码: <span class="mono">chain/cmd/fkmwasm</span> · 构建脚本: <span class="mono">scripts/build_wasm.sh</span></div>
+</main>
+<script type="application/json" id="i18n">{"locale": "zh-CN", "copied": "已复制", "copyfail": "复制失败", "exp.reqfail": "请求失败 ({0})", "exp.waiting": "确认中", "exp.enough": "已确认", "exp.high": "高度安全", "exp.anchored": "已锚定至 Bitcoin", "exp.confs": "{0} 次确认", "exp.c.height": "高度", "exp.c.ideas": "想法", "exp.c.mempool": "待确认交易", "exp.c.peers": "节点", "exp.c.reward": "下一区块奖励", "exp.c.balance": "余额", "exp.c.pbalance": "patent 余额", "exp.th.output": "输出", "exp.th.value": "金额", "exp.th.idea": "想法", "exp.th.counter": "计数器", "exp.badid": "想法 ID 必须为 64 位十六进制字符", "exp.counter": "链上计数器", "exp.mode": "模式", "exp.revealed": "（已公开）", "exp.kind": "类型", "exp.kind.inv": "发明", "exp.kind.work": "作品", "exp.kind.term": "类型（期限标记：区块 {0}）", "exp.cblock": "内容区块", "exp.assurance": "安全保障", "exp.owner": "当前所有者（公钥）", "exp.meta": "音频：{0} · 图像：{1} · 引用：{2}", "exp.yes": "有", "exp.no": "无", "exp.audio": "收听音频", "exp.image": "打开图像", "exp.priv_rev": "该 PRIVATE 想法已公开，可使用钱包阅读正文（fkm show）。", "exp.priv": "PRIVATE 想法：内容仅可通过所有者密钥阅读。", "wal.running": "处理中…", "wal.img_big": "图像/视频超过 12 MiB 上限", "wal.audio_big": "音频超过 1 MiB 上限（含加密开销需略小于 1 MiB）", "wal.opened": "（已公开）", "wal.passshort": "密码至少需要 8 个字符", "wal.created": "钱包已创建：请立即将助记词抄写在纸上", "wal.confirm_forget": "确定从此浏览器删除加密钱包吗？若没有助记词，你将无法访问自己的想法与资产。", "wal.minted": "已发送 · 想法 ID：{0} · 交易：{1}", "wal.sent": "已发送：{0}", "wal.refs": "引用：{0}", "wal.note": "[备注]", "wal.revealed": "已公开", "wal.confirm_reveal": "公开操作不可撤销：该想法将对所有人可见。确定继续吗？", "wal.bid_ready": "报价已就绪：请发送给卖家", "wal.tx_ready": "交易已就绪：请发回给买家", "wal.badid": "请先输入有效的想法 ID", "wal.nopack": "无法获取证明包", "wal.pack_ok": "证明包已下载并在本页验证通过", "wal.verified": "验证通过", "wal.reward": "奖励"}</script>
+<script src="/assets/wallet/wallet.js?v=954d25f754"></script>
+<script src="/assets/js/lang.js?v=2947522c36"></script>
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/zh/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="页脚导航"><a href="/zh/explorer.html">区块浏览器</a><a href="/zh/whitepaper.html">协议</a><a href="/zh/whitepaper-telif.html">telif</a><a href="/zh/whitepaper-patent.html">patent</a><a href="/zh/kurucu-fikir.html">创始想法</a><a href="/zh/indir.html">下载</a><a href="/zh/howto.html">使用指南</a><a href="/zh/wallet.html">钱包</a><a href="/zh/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">源代码</a><a href="mailto:iletisim@fikrimdir.com">联系我们</a></nav>
+<nav class="sc-langs" aria-label="语言选择"><a href="/wallet.html" hreflang="tr" lang="tr">Türkçe</a><a href="/en/wallet.html" hreflang="en" lang="en">English</a><a href="/de/wallet.html" hreflang="de" lang="de">Deutsch</a><a href="/ru/wallet.html" hreflang="ru" lang="ru">Русский</a><a href="/ar/wallet.html" hreflang="ar" lang="ar">العربية</a><a href="/zh/wallet.html" hreflang="zh" lang="zh">中文</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; 链上所有权与时间记录；并非法定版权或专利登记，亦不构成投资建议。</p></div></footer><!--/sc:footer-->
+</body>
+</html>

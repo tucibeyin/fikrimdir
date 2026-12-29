@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fikrimdir — 区块浏览器</title>
+<meta name="description" content="fikrimdir 区块浏览器：实时区块高度、区块列表、地址余额、想法详情与链上计数器。只读公开。">
+<link rel="canonical" href="https://fikrimdir.com/zh/explorer.html">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/explorer.html">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/explorer.html">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/explorer.html">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/explorer.html">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/explorer.html">
+    <link rel="alternate" hreflang="zh" href="https://fikrimdir.com/zh/explorer.html">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/explorer.html">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="robots" content="index, follow">
+<link rel="alternate" type="text/markdown" href="https://fikrimdir.com/zh/explorer.md" title="本页（Markdown）">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/explorer.css?v=b8d392fa30">
+<link rel="stylesheet" href="/assets/chrome.css?v=2d10b2b614">
+</head>
+<body>
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/zh/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="主导航"><a href="/zh/howto.html">使用指南</a><a href="/zh/whitepaper.html">协议</a><a href="/zh/whitepaper-telif.html">telif</a><a href="/zh/whitepaper-patent.html">patent</a><a href="/zh/kurucu-fikir.html">创始想法</a><a href="/zh/indir.html">下载</a><a href="/zh/wallet.html">钱包</a><span class="sc-lang" role="group" aria-label="语言"><a href="/explorer.html" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/explorer.html" hreflang="en" lang="en" title="English">EN</a><a href="/de/explorer.html" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/explorer.html" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/explorer.html" hreflang="ar" lang="ar" title="العربية">AR</a><a href="/zh/explorer.html" hreflang="zh" lang="zh" title="中文" aria-current="true">ZH</a></span><a class="sc-cta" href="/zh/explorer.html">浏览区块链</a></nav></div></header><!--/sc:header-->
+<main>
+  <h1>fikrimdir 区块链</h1>
+  <div class="mut">fikrimdir 主网 · 只读浏览器 · <a href="/zh/">首页</a> · <a href="/zh/zincir">无脚本摘要版</a></div>
+
+  <h2>网络状态</h2>
+  <div class="grid" id="status"></div>
+
+  <h2>查询地址</h2>
+  <form id="addr-form"><input id="addr" placeholder="fkm1… 地址或 64 位十六进制公钥" autocomplete="off" spellcheck="false" dir="ltr"><button>查询</button></form>
+  <div id="addr-out" class="mt12"></div>
+
+  <h2>查询想法</h2>
+  <form id="fikir-form"><input id="fikir-id" placeholder="64 位想法 ID（十六进制）" autocomplete="off" spellcheck="false" dir="ltr"><button>查询</button></form>
+  <div id="fikir-out" class="mt12"></div>
+
+  <h2>最新区块</h2>
+  <div class="card tablecard"><table>
+    <thead><tr><th>高度</th><th>状态</th><th>时间 (UTC)</th><th>交易数</th><th>大小</th><th>ID</th></tr></thead>
+    <tbody id="blocks"></tbody>
+  </table></div>
+  <p class="mut mt12">“确认数”表示该区块之后又追加了多少个新区块。确认数越多，回滚难度越高：1–5 次确认显示“确认中”，满 6 次确认后小额交易可视为“已确认”，满 100 次确认为“高度安全”。锚定至 Bitcoin 的区块同时受到 Bitcoin 算力保护。</p>
+</main>
+<script type="application/json" id="i18n">{"locale": "zh-CN", "copied": "已复制", "copyfail": "复制失败", "exp.reqfail": "请求失败 ({0})", "exp.waiting": "确认中", "exp.enough": "已确认", "exp.high": "高度安全", "exp.anchored": "已锚定至 Bitcoin", "exp.confs": "{0} 次确认", "exp.c.height": "高度", "exp.c.ideas": "想法", "exp.c.mempool": "待确认交易", "exp.c.peers": "节点", "exp.c.reward": "下一区块奖励", "exp.c.balance": "余额", "exp.c.pbalance": "patent 余额", "exp.th.output": "输出", "exp.th.value": "金额", "exp.th.idea": "想法", "exp.th.counter": "计数器", "exp.badid": "想法 ID 必须为 64 位十六进制字符", "exp.counter": "链上计数器", "exp.mode": "模式", "exp.revealed": "（已公开）", "exp.kind": "类型", "exp.kind.inv": "发明", "exp.kind.work": "作品", "exp.kind.term": "类型（期限标记：区块 {0}）", "exp.cblock": "内容区块", "exp.assurance": "安全保障", "exp.owner": "当前所有者（公钥）", "exp.meta": "音频：{0} · 图像：{1} · 引用：{2}", "exp.yes": "有", "exp.no": "无", "exp.audio": "收听音频", "exp.image": "打开图像", "exp.priv_rev": "该 PRIVATE 想法已公开，可使用钱包阅读正文（fkm show）。", "exp.priv": "PRIVATE 想法：内容仅可通过所有者密钥阅读。", "wal.running": "处理中…", "wal.img_big": "图像/视频超过 12 MiB 上限", "wal.audio_big": "音频超过 1 MiB 上限（含加密开销需略小于 1 MiB）", "wal.opened": "（已公开）", "wal.passshort": "密码至少需要 8 个字符", "wal.created": "钱包已创建：请立即将助记词抄写在纸上", "wal.confirm_forget": "确定从此浏览器删除加密钱包吗？若没有助记词，你将无法访问自己的想法与资产。", "wal.minted": "已发送 · 想法 ID：{0} · 交易：{1}", "wal.sent": "已发送：{0}", "wal.refs": "引用：{0}", "wal.note": "[备注]", "wal.revealed": "已公开", "wal.confirm_reveal": "公开操作不可撤销：该想法将对所有人可见。确定继续吗？", "wal.bid_ready": "报价已就绪：请发送给卖家", "wal.tx_ready": "交易已就绪：请发回给买家", "wal.badid": "请先输入有效的想法 ID", "wal.nopack": "无法获取证明包", "wal.pack_ok": "证明包已下载并在本页验证通过", "wal.verified": "验证通过", "wal.reward": "奖励"}</script>
+<script src="/assets/js/explorer.js?v=a09d7603d1"></script>
+<script src="/assets/js/lang.js?v=2947522c36"></script>
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/zh/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="页脚导航"><a href="/zh/explorer.html">区块浏览器</a><a href="/zh/whitepaper.html">协议</a><a href="/zh/whitepaper-telif.html">telif</a><a href="/zh/whitepaper-patent.html">patent</a><a href="/zh/kurucu-fikir.html">创始想法</a><a href="/zh/indir.html">下载</a><a href="/zh/howto.html">使用指南</a><a href="/zh/wallet.html">钱包</a><a href="/zh/explorer.md" rel="alternate" type="text/markdown">Markdown</a><a href="/zh/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">源代码</a><a href="mailto:iletisim@fikrimdir.com">联系我们</a></nav>
+<nav class="sc-langs" aria-label="语言选择"><a href="/explorer.html" hreflang="tr" lang="tr">Türkçe</a><a href="/en/explorer.html" hreflang="en" lang="en">English</a><a href="/de/explorer.html" hreflang="de" lang="de">Deutsch</a><a href="/ru/explorer.html" hreflang="ru" lang="ru">Русский</a><a href="/ar/explorer.html" hreflang="ar" lang="ar">العربية</a><a href="/zh/explorer.html" hreflang="zh" lang="zh">中文</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; 链上所有权与时间记录；并非法定版权或专利登记，亦不构成投资建议。</p></div></footer><!--/sc:footer-->
+</body>
+</html>

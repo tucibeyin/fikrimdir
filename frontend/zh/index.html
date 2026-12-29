@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh" dir="ltr" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fikrimdir — 想法区块链 | telif coin，无需许可的账本</title>
+    <meta name="description" content="fikrimdir：一个无需许可的区块链，想法（文字、图像、音频与短视频）可公开或加密写入链上，由持有者的密钥掌管，并可自由转让。">
+    <meta name="keywords" content="想法, 区块链, telif coin, 时间戳, 无需许可链, 工作量证明, 想法交易">
+    <meta name="author" content="Fuli">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <link rel="canonical" href="https://fikrimdir.com/zh/">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/">
+    <link rel="alternate" hreflang="zh" href="https://fikrimdir.com/zh/">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/">
+    <link rel="alternate" type="text/markdown" href="https://fikrimdir.com/zh/index.md" title="本页（Markdown）">
+    <link rel="alternate" type="text/plain" href="https://fikrimdir.com/zh/llms.txt" title="LLM 摘要">
+    <meta name="theme-color" content="#0f2a43">
+
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com/zh/", "inLanguage": "zh", "description": "一个无需许可的工作量证明账本，想法（文字、图像、音频与短视频）可公开或加密写入链上。主币：telif。", "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com/", "logo": "https://fikrimdir.com/favicon.svg", "email": "iletisim@fikrimdir.com", "founder": {"@type": "Person", "name": "Fuli"}, "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "iletisim@fikrimdir.com", "availableLanguage": ["tr", "en", "de", "ru", "ar", "zh"]}}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "所有人都能看到我的想法吗？", "acceptedAnswer": {"@type": "Answer", "text": "默认为 PRIVATE：链上仅存密文，只有持有密钥的你才能解密。若选择 PUBLIC，则所有人均可阅读。你可随时通过 REVEAL 将 PRIVATE 想法永久公开，但公开后无法重新加密。"}}, {"@type": "Question", "name": "写入区块链需要花钱吗？", "acceptedAnswer": {"@type": "Answer", "text": "写入小型想法（文字与小图，≤64 KiB）无需 telif，只需计算少量工作量证明（hashcash）。较大的音频、视频等媒体按字节支付 telif 手续费（例如 12 MB ≈ 0.12 TELIF），因为所有全节点都将永久保存它。"}}, {"@type": "Question", "name": "在哪里获取钱包？", "acceptedAnswer": {"@type": "Answer", "text": "可直接在浏览器的钱包页面使用（密钥永不离开浏览器），或从下载页面获取命令行钱包（fkm new）。你可在区块浏览器中随时查看链与地址状态。"}}, {"@type": "Question", "name": "如果 fikrimdir.com 关停了会怎样？", "acceptedAnswer": {"@type": "Answer", "text": "不会丢失任何数据：区块链完整复制在每一个运行节点的计算机上。网站只是观察网络的一扇窗口。"}}, {"@type": "Question", "name": "我可以参与挖矿吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以，网络无需许可，无需任何人审批。由于采用内存密集型 Argon2id，普通 CPU 即可参与。前往下载页面获取程序，几条命令即可创建钱包并启动挖矿。"}}]}</script>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="fikrimdir">
+    <meta property="og:title" content="fikrimdir — 想法区块链">
+    <meta property="og:description" content="将你的想法写入链上，由你的密钥掌管，需要时可自由转让。无需许可、基于工作量证明的想法账本。">
+    <meta property="og:url" content="https://fikrimdir.com/zh/">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:locale:alternate" content="tr_TR">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:locale:alternate" content="ar_AR">
+    <meta property="og:image" content="https://fikrimdir.com/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="fikrimdir — 想法区块链">
+    <meta name="twitter:description" content="无需许可、基于工作量证明（PoW）的想法区块链。">
+    <meta name="twitter:image" content="https://fikrimdir.com/og.png">
+
+    <!-- Tailwind: derlenmiş CSS (docs/tools: npm run css) -->
+    <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=2d10b2b614">
+    <link rel="stylesheet" href="/assets/site.css?v=5577f01441">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <!-- Google Fonts: Source Serif 4 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+
+</head>
+
+<body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/zh/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="主导航"><a href="/zh/howto.html">使用指南</a><a href="/zh/whitepaper.html">协议</a><a href="/zh/whitepaper-telif.html">telif</a><a href="/zh/whitepaper-patent.html">patent</a><a href="/zh/kurucu-fikir.html">创始想法</a><a href="/zh/indir.html">下载</a><a href="/zh/wallet.html">钱包</a><span class="sc-lang" role="group" aria-label="语言"><a href="/" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/" hreflang="en" lang="en" title="English">EN</a><a href="/de/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/" hreflang="ar" lang="ar" title="العربية">AR</a><a href="/zh/" hreflang="zh" lang="zh" title="中文" aria-current="true">ZH</a></span><a class="sc-cta" href="/zh/explorer.html">浏览区块链</a></nav></div></header><!--/sc:header-->
+
+    <main>
+    <!-- ================= HERO ================= -->
+    <section id="top" class="relative pt-16 pb-20 lg:pt-24 lg:pb-28 bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 overflow-hidden">
+        <div class="absolute inset-0 pointer-events-none">
+            <div class="absolute top-0 -left-20 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-0 -right-20 w-96 h-96 bg-violet-500/20 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-4 py-1.5 text-xs font-semibold text-brand-200 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span>
+                    主网已上线 · 无需许可 · 工作量证明
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
+                    献给想法的区块链。<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">持久存证，自由流转。</span>
+                </h1>
+
+                <p class="mt-6 text-lg sm:text-xl text-slate-300 leading-relaxed font-serif">
+                    一页文字、一分钟音频与一分钟视频，在单笔交易中永久写入链上。可公开，亦可加密。密钥始终在你手中，想法可随你心意易手，无需任何机构许可。
+                </p>
+
+                <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <a href="/zh/explorer.html" class="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand-500/30 transition-all text-lg">
+                        <i class="fa-solid fa-cubes"></i> 浏览区块链
+                    </a>
+                </div>
+
+                <!-- Canlı zincir sayaçları (assets/js/main.js, /api/v1/chain/status) -->
+                <div id="live" class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl" aria-live="polite">
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-height" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">区块高度</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-fikirler" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">链上想法数</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-peers" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">已连接节点</div></div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3"><div id="live-subsidy" class="text-2xl font-bold text-white">—</div><div class="text-xs text-slate-400">区块奖励 (TELIF)</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= NASIL ÇALIŞIR ================= -->
+    <section id="nasil" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl mx-auto text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">三步写入区块链</h2>
+                <p class="mt-4 text-slate-600 text-lg">一切都在你的钱包中完成。我们的服务器绝不代你签名，也绝不接触你的密钥。</p>
+            </div>
+            <div class="mt-14 grid md:grid-cols-3 gap-8">
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-key"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">1. 创建你的钱包</h3>
+                    <p class="mt-3 text-slate-600">24 个助记词生成你的密钥。无需账号、无需邮箱，密钥即你的身份。浏览器钱包仅将密钥保存在当前浏览器中；<a class="text-brand-600 underline" href="/zh/wallet.html">打开钱包</a>。</p>
+                </div>
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-lines"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">2. 写下你的想法</h3>
+                    <p class="mt-3 text-slate-600">最多 10 KiB 文字（约一页 A4 纸）、最多 1 MiB 音频（约 1 分钟），以及最多 12 MiB 图像或约 1 分钟视频（AV1/WebM）。默认加密（PRIVATE），也可选择公开（PUBLIC）。</p>
+                </div>
+                <div class="rounded-2xl border border-slate-100 p-8 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-cube"></i></div>
+                    <h3 class="mt-5 text-xl font-semibold text-navy-800">3. 进入区块永久存证</h3>
+                    <p class="mt-3 text-slate-600">你的交易广播至全网，由矿工打包进区块。时间戳与所有权随即永久记录在链上，无法抹除。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= ÖZELLİKLER ================= -->
+    <section id="ozellikler" class="py-24 bg-navy-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl mx-auto text-center">
+                <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">专为想法设计的账本</h2>
+            </div>
+            <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-lock text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">PRIVATE 与 PUBLIC</h3><p class="mt-2 text-slate-300 text-sm">PRIVATE 想法以加密形式写入链上，密钥仅绑定于所有者。你可随时通过 REVEAL 向所有人永久公开。</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-stamp text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">一次写入，永久留存</h3><p class="mt-2 text-slate-300 text-sm">已写入的想法不可篡改。如需修正或延续，只需写入一条引用旧想法的新想法；两者时间均完整保留。</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-right-left text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">转让与交易</h3><p class="mt-2 text-slate-300 text-sm">每个想法都是一个链上输出，可通过原子交换与 telif 交易。资金与想法在同一笔交易中同时易手。</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-image text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">文字与影像一体上链</h3><p class="mt-2 text-slate-300 text-sm">图像与音视频同样直接存于链上，不依赖任何第三方存储或商业公司服务器。</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-solid fa-network-wired text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">无需许可的网络</h3><p class="mt-2 text-slate-300 text-sm">任何人都可以运行节点、参与挖矿。fikrimdir.com 不是网络的所有者，只是它的第一个节点。</p></div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-7"><i class="fa-brands fa-bitcoin text-brand-400 text-xl"></i><h3 class="mt-4 font-semibold text-white">Bitcoin 锚定</h3><p class="mt-2 text-slate-300 text-sm">每 36 个区块（约每 6 小时）通过 OpenTimestamps 将链状态锚定至 Bitcoin，使历史记录获得额外独立保障。</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= AĞ VE COİN ================= -->
+    <section class="py-16 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">想法网络与 telif coin</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">人们的想象、思考与表达（文字、影像、声音）以登记所有权的形式写入<strong>想法</strong>网络，由所有者密钥掌管，并以 <strong>telif</strong> 币流转。交易所代码为 <strong>TELIF</strong>。链上保存的是数字所有权与时间记录，并不替代法定版权，但能提供持久且可公开验证的“谁在何时最先登记”的证明。网络还拥有第二种代币：<strong>patent</strong>（代码 <strong>PATENT</strong>）。写入发明类想法会销毁 1 PATENT 作为申请费，并附带 20 年期限标记。如果你计划申请正式法定专利，请勿公开写入发明：公开披露可能破坏新颖性。期限标记并非法定保护期。</p>
+        </div>
+    </section>
+
+    <!-- ================= TELIF COIN ================= -->
+    <section id="fikir" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">telif coin</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">telif 是维护区块链安全的矿工所获得的奖励，也是承载与交易想法的计量单位。矿工奖励定期减半，降至 100 telif 后永久保持恒定；通胀率随时间趋近于零。约 5% 的初始份额分配给创始人并锁定 4 年，其余全部仅通过挖矿发行。其价值由市场决定，而非我们。</p>
+            <dl class="mt-10 grid sm:grid-cols-2 gap-4">
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">总供应量</dt><dd class="text-2xl font-bold text-navy-800">无上限（含尾部发行）</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">初始区块奖励</dt><dd class="text-2xl font-bold text-navy-800">47,500 TELIF</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">减半周期</dt><dd class="text-2xl font-bold text-navy-800">每 210,000 个区块</dd></div>
+                <div class="rounded-xl bg-slate-50 p-5"><dt class="text-sm text-slate-500">创始人份额</dt><dd class="text-2xl font-bold text-navy-800">固定数量，分 4 年解锁</dd></div>
+            </dl>
+            <p class="mt-6 text-sm text-slate-500">目标出块时间 10 分钟，采用 Argon2id（内存密集型）工作量证明。由于网络尚处于早期，初期出块间隔可能会长于目标值。</p>
+        </div>
+    </section>
+
+    <!-- ================= GÜVENLİK ================= -->
+    <section id="guvenlik" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">安全机制与诚实边界</h2>
+            <ul class="mt-8 space-y-4 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>每笔交易均使用 Ed25519 签名。你的私钥与助记词绝不会发送到我们的服务器。</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>PRIVATE 内容仅以密文形式写入链上；明文绝不经过服务器，也不记入任何日志。</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>区块与交易只增不减，不可修改亦不可删除。写入即永久，落笔前请审慎考虑。</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>一旦遗失助记词，任何人都无法访问你的想法与 telif，我们也无法为你找回。</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>网络尚新且矿工数量较少。对于高价值交易，建议等待更多区块确认。</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-1"></i><span>本系统仅提供<strong>链上所有权与时间记录</strong>，不能替代法定专利、版权登记或法律意义上的产权转让。</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>唯一官方网址为 fikrimdir.com。我们绝不会向你索要 24 个助记词或密码；任何索要者均为诈骗。请仅从<a class="text-brand-600 underline" href="/zh/indir.html">下载页面</a>获取软件并验证签名。</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= MADENCİLİK ================= -->
+    <section id="madencilik" class="py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">挖矿与你的第一枚 telif</h2>
+            <p class="mt-4 text-slate-600 text-lg font-serif">区块奖励是 telif 的唯一来源。找到区块的矿工会将区块奖励（当前为 47,500 TELIF）直接收入自己的地址，经过 100 个区块后即可花费。</p>
+            <ul class="mt-6 space-y-3 text-slate-700">
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>Argon2id 每次哈希尝试需要 16 MiB 内存，显卡与专用矿机并无优势。</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>小型想法（纯文字与小图）无需持有 telif；音频和视频片段则需支付少量手续费。</span></li>
+                <li class="flex gap-3"><i class="fa-solid fa-circle-check text-brand-600 mt-1"></i><span>节点与挖矿程序（<code>fkmd</code>）及命令行钱包（<code>fkm</code>）均在<a class="text-brand-600 underline" href="/zh/indir.html">下载页面</a>提供，支持 Linux、macOS 与 Windows。你的第一枚 telif 只能通过挖矿获得，不进行空投分发。</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= BELGELER ================= -->
+    <section id="belgeler" class="py-24 bg-slate-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight">技术文档</h2>
+            <div class="mt-8 grid sm:grid-cols-2 gap-6">
+                <a href="/zh/whitepaper.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">协议白皮书</h3><p class="mt-1 text-sm text-slate-600">协议规范、工作量证明、隐私、转让、Bitcoin 锚定与边界。所有规则尽在于此。</p></a>
+                <a href="/zh/whitepaper-telif.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">telif coin 白皮书</h3><p class="mt-1 text-sm text-slate-600">发行模型、尾部奖励、通胀率、ASERT 与安全性：附公式与图表。</p></a>
+                <a href="/zh/whitepaper-patent.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-file-lines text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">patent coin 白皮书</h3><p class="mt-1 text-sm text-slate-600">分资产守恒、申请费与销毁、期限标记与优先权：附公式与图表。</p></a>
+                <a href="/zh/kurucu-fikir.html" class="block rounded-2xl bg-white border border-slate-200 p-6 hover:border-brand-500 transition-colors"><i class="fa-solid fa-lightbulb text-brand-600 text-xl"></i><h3 class="mt-3 font-semibold text-navy-800">创始想法</h3><p class="mt-1 text-sm text-slate-600">fikrimdir 为何创立，以及链上的第一条想法。</p></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SSS ================= -->
+    <section id="sss" class="py-24 bg-white">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-navy-800 tracking-tight text-center">常见问题</h2>
+            <div class="mt-10 space-y-4">
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">所有人都能看到我的想法吗？</summary><p class="mt-3 text-slate-600">默认为 PRIVATE：链上仅存密文，只有持有密钥的你才能解密。若选择 PUBLIC，则所有人均可阅读。你可随时通过 REVEAL 将 PRIVATE 想法永久公开，但公开后无法重新加密。</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">写入区块链需要花钱吗？</summary><p class="mt-3 text-slate-600">写入小型想法（文字与小图，≤64 KiB）无需 telif，只需计算少量工作量证明（hashcash）。较大的音频、视频等媒体按字节支付 telif 手续费（例如 12 MB ≈ 0.12 TELIF），因为所有全节点都将永久保存它。</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">在哪里获取钱包？</summary><p class="mt-3 text-slate-600">可直接在浏览器的<a class="text-brand-600 underline" href="/zh/wallet.html">钱包页面</a>使用（密钥永不离开浏览器），或从<a class="text-brand-600 underline" href="/zh/indir.html">下载页面</a>获取命令行钱包（<code>fkm new</code>）。你可在<a class="text-brand-600 underline" href="/zh/explorer.html">区块浏览器</a>中随时查看链与地址状态。</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">如果 fikrimdir.com 关停了会怎样？</summary><p class="mt-3 text-slate-600">不会丢失任何数据：区块链完整复制在每一个运行节点的计算机上。网站只是观察网络的一扇窗口。</p></details>
+                <details class="rounded-xl border border-slate-200 p-5"><summary class="font-semibold text-navy-800 cursor-pointer">我可以参与挖矿吗？</summary><p class="mt-3 text-slate-600">可以，网络无需许可，无需任何人审批。由于采用内存密集型 Argon2id，普通 CPU 即可参与。前往<a class="text-brand-600 underline" href="/zh/indir.html">下载页面</a>获取程序，几条命令即可创建钱包并启动挖矿。</p></details>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="py-20 bg-gradient-to-r from-brand-600 to-violet-600">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">想法永存</h2>
+            <p class="mt-4 text-brand-50 text-lg">主网已上线。首批区块已经出块，创始想法已永久写入链上。</p>
+            <a href="/zh/explorer.html" class="inline-flex items-center gap-2 mt-8 bg-white text-brand-700 font-semibold px-8 py-4 rounded-xl shadow-xl transition-all hover:scale-105">
+                <i class="fa-solid fa-cubes"></i> 浏览区块链
+            </a>
+        </div>
+    </section>
+
+    </main>
+
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/zh/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="页脚导航"><a href="/zh/explorer.html">区块浏览器</a><a href="/zh/whitepaper.html">协议</a><a href="/zh/whitepaper-telif.html">telif</a><a href="/zh/whitepaper-patent.html">patent</a><a href="/zh/kurucu-fikir.html">创始想法</a><a href="/zh/indir.html">下载</a><a href="/zh/howto.html">使用指南</a><a href="/zh/wallet.html">钱包</a><a href="/zh/index.md" rel="alternate" type="text/markdown">Markdown</a><a href="/zh/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">源代码</a><a href="mailto:iletisim@fikrimdir.com">联系我们</a></nav>
+<nav class="sc-langs" aria-label="语言选择"><a href="/" hreflang="tr" lang="tr">Türkçe</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a><a href="/ar/" hreflang="ar" lang="ar">العربية</a><a href="/zh/" hreflang="zh" lang="zh">中文</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; 链上所有权与时间记录；并非法定版权或专利登记，亦不构成投资建议。</p></div></footer><!--/sc:footer-->
+
+    <script type="application/json" id="i18n">{"locale": "zh-CN", "copied": "已复制", "copyfail": "复制失败", "exp.reqfail": "请求失败 ({0})", "exp.waiting": "确认中", "exp.enough": "已确认", "exp.high": "高度安全", "exp.anchored": "已锚定至 Bitcoin", "exp.confs": "{0} 次确认", "exp.c.height": "高度", "exp.c.ideas": "想法", "exp.c.mempool": "待确认交易", "exp.c.peers": "节点", "exp.c.reward": "下一区块奖励", "exp.c.balance": "余额", "exp.c.pbalance": "patent 余额", "exp.th.output": "输出", "exp.th.value": "金额", "exp.th.idea": "想法", "exp.th.counter": "计数器", "exp.badid": "想法 ID 必须为 64 位十六进制字符", "exp.counter": "链上计数器", "exp.mode": "模式", "exp.revealed": "（已公开）", "exp.kind": "类型", "exp.kind.inv": "发明", "exp.kind.work": "作品", "exp.kind.term": "类型（期限标记：区块 {0}）", "exp.cblock": "内容区块", "exp.assurance": "安全保障", "exp.owner": "当前所有者（公钥）", "exp.meta": "音频：{0} · 图像：{1} · 引用：{2}", "exp.yes": "有", "exp.no": "无", "exp.audio": "收听音频", "exp.image": "打开图像", "exp.priv_rev": "该 PRIVATE 想法已公开，可使用钱包阅读正文（fkm show）。", "exp.priv": "PRIVATE 想法：内容仅可通过所有者密钥阅读。", "wal.running": "处理中…", "wal.img_big": "图像/视频超过 12 MiB 上限", "wal.audio_big": "音频超过 1 MiB 上限（含加密开销需略小于 1 MiB）", "wal.opened": "（已公开）", "wal.passshort": "密码至少需要 8 个字符", "wal.created": "钱包已创建：请立即将助记词抄写在纸上", "wal.confirm_forget": "确定从此浏览器删除加密钱包吗？若没有助记词，你将无法访问自己的想法与资产。", "wal.minted": "已发送 · 想法 ID：{0} · 交易：{1}", "wal.sent": "已发送：{0}", "wal.refs": "引用：{0}", "wal.note": "[备注]", "wal.revealed": "已公开", "wal.confirm_reveal": "公开操作不可撤销：该想法将对所有人可见。确定继续吗？", "wal.bid_ready": "报价已就绪：请发送给卖家", "wal.tx_ready": "交易已就绪：请发回给买家", "wal.badid": "请先输入有效的想法 ID", "wal.nopack": "无法获取证明包", "wal.pack_ok": "证明包已下载并在本页验证通过", "wal.verified": "验证通过", "wal.reward": "奖励"}</script>
+    <script src="/assets/js/main.js?v=9f15b971fe"></script>
+    <script src="/assets/js/lang.js?v=2947522c36"></script>
+</body>
+
+</html>

@@ -4,8 +4,8 @@
     'use strict';
 
     // Bu adresler aynı şablonu ve CSS'i paylaşır; ana sayfa, gezgin ve cüzdan kendi tasarımıyla tam yüklenir.
-    var DOC_RE = /^(?:\/(?:en|de|ru|ar))?\/(?:whitepaper|whitepaper-telif|whitepaper-patent|kurucu-fikir|indir|howto)\.html$|^(?:\/(?:en|de|ru|ar))?\/zincir$/;
-    function langOf(p) { var m = /^\/(en|de|ru|ar)(?:\/|$)/.exec(p); return m ? m[1] : 'tr'; }
+    var DOC_RE = /^(?:\/(?:en|de|ru|ar|zh))?\/(?:whitepaper|whitepaper-telif|whitepaper-patent|kurucu-fikir|indir|howto)\.html$|^(?:\/(?:en|de|ru|ar|zh))?\/zincir$/;
+    function langOf(p) { var m = /^\/(en|de|ru|ar|zh)(?:\/|$)/.exec(p); return m ? m[1] : 'tr'; }
     var T = {};
     try { T = JSON.parse(document.getElementById('i18n').textContent); } catch (e) { /* sözlük yoksa varsayılan */ }
 
@@ -29,7 +29,8 @@
         en: ['Live status', 'block #{b}', '{n} confirmations', 'counter {c}', 'Bitcoin anchor: block #{a}, confirmed in Bitcoin #{x}', 'Bitcoin anchor: block #{a} stamped, awaiting confirmation', 'Bitcoin anchor: not taken yet (every 36 blocks)', 'unavailable right now'],
         de: ['Live-Status', 'Block #{b}', '{n} Bestätigungen', 'Zähler {c}', 'Bitcoin-Anker: Block #{a}, bestätigt in Bitcoin #{x}', 'Bitcoin-Anker: Block #{a} gestempelt, Bestätigung ausstehend', 'Bitcoin-Anker: noch nicht gesetzt (alle 36 Blöcke)', 'derzeit nicht abrufbar'],
         ru: ['Текущее состояние', 'блок #{b}', '{n} подтверждений', 'счётчик {c}', 'якорь Bitcoin: блок #{a}, подтверждён в Bitcoin #{x}', 'якорь Bitcoin: блок #{a} проштампован, ждёт подтверждения', 'якорь Bitcoin: ещё не взят (каждые 36 блоков)', 'сейчас недоступно'],
-        ar: ['الحالة الحية', 'الكتلة #{b}', '{n} تأكيدات', 'العدّاد {c}', 'مرساة Bitcoin: الكتلة #{a}، مؤكدة في Bitcoin #{x}', 'مرساة Bitcoin: الكتلة #{a} مختومة، بانتظار التأكيد', 'مرساة Bitcoin: لم تؤخذ بعد (كل 36 كتلة)', 'غير متاح الآن']
+        ar: ['الحالة الحية', 'الكتلة #{b}', '{n} تأكيدات', 'العدّاد {c}', 'مرساة Bitcoin: الكتلة #{a}، مؤكدة في Bitcoin #{x}', 'مرساة Bitcoin: الكتلة #{a} مختومة، بانتظار التأكيد', 'مرساة Bitcoin: لم تؤخذ بعد (كل 36 كتلة)', 'غير متاح الآن'],
+        zh: ['实时状态', '区块 #{b}', '{n} 次确认', '计数器 {c}', 'Bitcoin 锚点：区块 #{a}，已在 Bitcoin #{x} 中确认', 'Bitcoin 锚点：区块 #{a} 已加盖时间戳，等待确认', 'Bitcoin 锚点：尚未锚定（每 36 个区块一次）', '暂时无法获取']
     };
     function fmt(t, v) { return t.replace(/\{(\w)\}/g, function (_, k) { return v[k]; }); }
     function getJSON(u) { return fetch(u, { credentials: 'omit' }).then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); }); }

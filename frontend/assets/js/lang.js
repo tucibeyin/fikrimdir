@@ -7,7 +7,8 @@
         en: ['This page is also available in English.', 'English'],
         de: ['Diese Seite gibt es auch auf Deutsch.', 'Deutsch'],
         ru: ['Эта страница есть и на русском языке.', 'Русский'],
-        ar: ['هذه الصفحة متاحة أيضاً بالعربية.', 'العربية']
+        ar: ['هذه الصفحة متاحة أيضاً بالعربية.', 'العربية'],
+        zh: ['本页面也提供中文版本。', '中文']
     };
     try { if (sessionStorage.getItem('fk.lang.dismiss')) { return; } } catch (e) { /* depolama kapalı */ }
     var cur = (document.documentElement.lang || 'tr').slice(0, 2);

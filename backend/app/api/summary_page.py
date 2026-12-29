@@ -140,7 +140,7 @@ async def chain_summary(
 @router.get("/{lang}/zincir", include_in_schema=False, dependencies=[Depends(read_limiter)])
 async def chain_summary_lang(
     request: Request,
-    lang: str = Path(pattern="^(en|de|ru|ar)$"),
+    lang: str = Path(pattern="^(en|de|ru|ar|zh)$"),
     chain: ChainService = Depends(get_chain_service),
     reader: AnchorReader = Depends(get_anchor_reader),
     settings: Settings = Depends(get_settings),

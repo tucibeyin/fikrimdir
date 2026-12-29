@@ -166,9 +166,11 @@ async def test_chain_summary_localized_routes(make_client, tmp_path):
     async with make_client(anchor_dir=str(tmp_path / "a"), site_shell_path=str(tmp_path / "yok.html")) as c:
         en = await c.get("/en/zincir")
         md = await c.get("/ru/zincir", headers={"Accept": "text/markdown"})
+        zh = await c.get("/zh/zincir")
         bad = await c.get("/fr/zincir")
     assert en.status_code == 200 and "Chain height: <strong>5</strong>" in en.text and "50.00 TELIF" in en.text
     assert md.status_code == 200 and "Высота цепочки" in md.text and "50,00 TELIF" in md.text
+    assert zh.status_code == 200 and "区块高度: <strong>5</strong>" in zh.text and "50.00 TELIF" in zh.text
     assert bad.status_code in (404, 422)
 
 

@@ -2,8 +2,8 @@
 """/zincir özetinin dil tablosu (tr kaynak; en, de, ru, ar). Anahtarlar tüm dillerde aynıdır (test denetler).
 Özel adlar (fikrimdir, telif, patent, TELIF, PATENT) çevrilmez. Sayı biçimi: (binlik ayraç, ondalık ayraç)."""
 
-LANGS = ("tr", "en", "de", "ru", "ar")
-NUMFMT = {"tr": (".", ","), "en": (",", "."), "de": (".", ","), "ru": ("\u00a0", ","), "ar": (",", ".")}
+LANGS = ("tr", "en", "de", "ru", "ar", "zh")
+NUMFMT = {"tr": (".", ","), "en": (",", "."), "de": (".", ","), "ru": ("\u00a0", ","), "ar": (",", "."), "zh": (",", ".")}
 
 STR: dict[str, dict[str, str]] = {
     "tr": {
@@ -60,5 +60,16 @@ STR: dict[str, dict[str, str]] = {
         "anchors": "مراسي بيتكوين (OpenTimestamps)", "h_block": "الكتلة", "h_status": "الحالة", "h_btc": "ارتفاع بيتكوين",
         "confirmed": "مؤكَّدة", "pending": "قيد الانتظار", "none": "لا توجد مراسٍ بعد (تُوضع أول مرساة عند الكتلة 36).",
         "foot": "المستكشف: {explorer} · الوثائق: {llms}",
+    },
+    "zh": {
+        "title": "fikrimdir 区块链：实时摘要", "updated": "更新时间",
+        "intro": "网络：想法（主网）。主币：telif (TELIF)，第二币种：patent (PATENT)。",
+        "intro_html": "本页面为无脚本可读摘要；交互版请访问<a href=\"{explorer}\">区块浏览器</a>。",
+        "height": "区块高度", "tip": "最新区块 ID", "ideas": "链上想法数量", "utxo": "未花费输出 (UTXO)",
+        "pool": "内存池：{m} 笔交易；已连接节点：{p}", "reward": "下一区块奖励", "blocks": "最新区块",
+        "h_height": "高度", "h_id": "区块 ID", "h_time": "时间", "h_txs": "交易数", "h_size": "大小（字节）",
+        "anchors": "Bitcoin 锚点 (OpenTimestamps)", "h_block": "区块", "h_status": "状态", "h_btc": "Bitcoin 高度",
+        "confirmed": "已确认", "pending": "等待中", "none": "暂无锚点（首个锚点将在第 36 个区块创建）。",
+        "foot": "浏览器：{explorer} · 文档：{llms}",
     },
 }

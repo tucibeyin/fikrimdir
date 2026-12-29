@@ -142,7 +142,7 @@ def charts_in(body: str) -> str:
     return re.sub(r"<p>@@CHART:([a-z0-9-]+)@@</p>", sub, body)
 
 
-THM_START = re.compile(r"^<p><strong>(Teorem|Tanım|Sonuç|Önerme|Lemma|Theorem|Definition|Corollary|Proposition|Satz|Definition|Korollar|Folgerung|Lemma|Теорема|Определение|Следствие|Утверждение|Лемма|مبرهنة|تعريف|نتيجة|قضية|لمّة)\b")
+THM_START = re.compile(r"^<p><strong>(?:(?:Teorem|Tanım|Sonuç|Önerme|Lemma|Theorem|Definition|Corollary|Proposition|Satz|Definition|Korollar|Folgerung|Lemma|Теорема|Определение|Следствие|Утверждение|Лемма|مبرهنة|تعريف|نتيجة|قضية|لمّة)\b|定理|定义|推论|命题|引理)")
 
 
 class _Top(HTMLParser):

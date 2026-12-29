@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>使用指南：写入、查询与验证想法 — fikrimdir</title>
+<meta name="description" content="本页面通过一个示例想法（文字 + 音频 + 视频片段）演示如何使用 fikrimdir 网络：如何读取、收听和查询想法；如何证明它确实记录在链上；如何写入你自己的诗、歌曲、影片或帖子；以及如何使用代币。">
+<link rel="canonical" href="https://fikrimdir.com/zh/howto.html">
+    <link rel="alternate" hreflang="tr" href="https://fikrimdir.com/howto.html">
+    <link rel="alternate" hreflang="en" href="https://fikrimdir.com/en/howto.html">
+    <link rel="alternate" hreflang="de" href="https://fikrimdir.com/de/howto.html">
+    <link rel="alternate" hreflang="ru" href="https://fikrimdir.com/ru/howto.html">
+    <link rel="alternate" hreflang="ar" href="https://fikrimdir.com/ar/howto.html">
+    <link rel="alternate" hreflang="zh" href="https://fikrimdir.com/zh/howto.html">
+    <link rel="alternate" hreflang="x-default" href="https://fikrimdir.com/howto.html">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="Fuli">
+<link rel="alternate" type="text/markdown" href="https://fikrimdir.com/zh/howto.md">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="fikrimdir">
+<meta property="og:title" content="使用指南：写入、查询与验证想法">
+<meta property="og:description" content="本页面通过一个示例想法（文字 + 音频 + 视频片段）演示如何使用 fikrimdir 网络：如何读取、收听和查询想法；如何证明它确实记录在链上；如何写入你自己的诗、歌曲、影片或帖子；以及如何使用代币。">
+<meta property="og:url" content="https://fikrimdir.com/zh/howto.html">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:locale:alternate" content="tr_TR">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:locale:alternate" content="ar_AR">
+<meta property="og:image" content="https://fikrimdir.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "使用指南：写入、查询与验证想法", "inLanguage": "zh", "datePublished": "2026-12-22", "dateModified": "2026-12-22", "url": "https://fikrimdir.com/zh/howto.html", "author": {"@type": "Person", "name": "Fuli"}, "publisher": {"@type": "Organization", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "image": "https://fikrimdir.com/og.png", "mainEntityOfPage": "https://fikrimdir.com/zh/howto.html", "isPartOf": {"@type": "WebSite", "name": "fikrimdir", "url": "https://fikrimdir.com"}, "associatedMedia": {"@type": "MediaObject", "contentUrl": "https://fikrimdir.com/zh/howto.md", "encodingFormat": "text/markdown"}, "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "fikrimdir", "item": "https://fikrimdir.com/zh/"}, {"@type": "ListItem", "position": 2, "name": "使用指南：写入、查询与验证想法", "item": "https://fikrimdir.com/zh/howto.html"}]}}</script>
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/chrome.css?v=2d10b2b614">
+<link rel="stylesheet" href="/assets/doc.css?v=8b4a99980e">
+
+</head>
+<body>
+<!--sc:header--><header class="sc-header"><div class="sc-in"><a class="sc-logo" href="/zh/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="主导航"><a href="/zh/howto.html">使用指南</a><a href="/zh/whitepaper.html">协议</a><a href="/zh/whitepaper-telif.html">telif</a><a href="/zh/whitepaper-patent.html">patent</a><a href="/zh/kurucu-fikir.html">创始想法</a><a href="/zh/indir.html">下载</a><a href="/zh/wallet.html">钱包</a><span class="sc-lang" role="group" aria-label="语言"><a href="/howto.html" hreflang="tr" lang="tr" title="Türkçe">TR</a><a href="/en/howto.html" hreflang="en" lang="en" title="English">EN</a><a href="/de/howto.html" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/ru/howto.html" hreflang="ru" lang="ru" title="Русский">RU</a><a href="/ar/howto.html" hreflang="ar" lang="ar" title="العربية">AR</a><a href="/zh/howto.html" hreflang="zh" lang="zh" title="中文" aria-current="true">ZH</a></span><a class="sc-cta" href="/zh/explorer.html">浏览区块链</a></nav></div></header><!--/sc:header-->
+<main class="doc">
+<article>
+<p class="sc-tools"><a href="/zh/howto.md" rel="alternate" type="text/markdown">Markdown</a><a href="/zh/llms.txt">LLM 摘要</a><button type="button" data-copy-md="/zh/howto.md">复制 Markdown</button></p>
+<p class="doc-notice">本页面为土耳其语原文的译文；若两者存在差异，以土耳其语原文为准。 <a href="/howto.html" hreflang="tr" lang="tr">土耳其语原文</a></p>
+<h1 id="使用指南写入查询与验证想法">使用指南：写入、查询与验证想法</h1>
+<p>本页面通过<strong>一个示例想法</strong>（文字 + 音频 + 视频片段）演示如何使用 fikrimdir 网络：如何读取、收听和查询想法；如何证明它确实记录在链上；如何写入你自己的诗、歌曲、影片或帖子；以及如何使用代币。</p>
+<h2 id="什么是想法">什么是想法</h2>
+<p>写入链上的每一条记录都是一个<strong>想法</strong>，其全部内容都保存在交易内部；不存在单独的文件服务器。</p>
+<table>
+<thead>
+<tr>
+<th>组成部分</th>
+<th>限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文本</td>
+<td>最多 10 KiB（UTF-8）</td>
+</tr>
+<tr>
+<td>公开备注</td>
+<td>最多 512 字节（即使是加密想法，该备注仍对所有人公开）</td>
+</tr>
+<tr>
+<td>图片或视频片段</td>
+<td>最大 12 MiB；支持 WebP、JPEG、PNG、GIF 或约 1 分钟的 WebM</td>
+</tr>
+<tr>
+<td>音频</td>
+<td>最大 1 MiB；支持 Ogg/Opus 或 WAV</td>
+</tr>
+<tr>
+<td>引用（<code>-ref</code>）</td>
+<td>最多指向 16 个其他想法；用于影片、系列作品、合集与引证</td>
+</tr>
+</tbody>
+</table>
+<p>每个想法都以两种模式之一写入。<strong>PUBLIC</strong> 想法对所有人公开：任何知道其 ID 的人都可以读取。<strong>PRIVATE</strong> 想法以加密形式写入（默认模式）：只有密钥持有者能够读取；如果所有者通过 <code>reveal</code> 将其公开，则所有人都可以查看。想法一经写入便无法删除或修改；如需更正，可写入一个新想法并引用旧想法。</p>
+<h2 id="它有什么用一个现实世界的例子">它有什么用？一个现实世界的例子</h2>
+<p>一位创作者在社交媒体上分享了一部一分钟的短片。三周后，平台以“版权侵权投诉”为由下架了该视频；另一个人用自己的账号、署上自己的名字上传了同一个视频。这位创作者手里有什么？文件确实在他的电脑上，但他没有任何中立证据可以证明“这是我在某年某月某日最先创作的”。</p>
+<p>如果这位创作者在分享之前就先把视频片段写入了链上，他就会拥有：</p>
+<ul>
+<li><strong>视频片段本身</strong>：独立于任何平台、无法删除地保存在链上。</li>
+<li><strong>写入时间</strong>：该记录进入的区块，以及其后追加并锚定到 Bitcoin 的区块。这一时间记录建立在数学之上，而非依赖我们的服务器。</li>
+<li><strong>写入所用密钥的归属</strong>：只有该密钥的持有者才能为这条记录签名。</li>
+<li><strong>证明包</strong>：发生争议时只需提交一个文件；对方可以在自己的电脑上用 <code>fkm verify-proof</code> 验证，无需信任我们。</li>
+</ul>
+<p>同样的逻辑也适用于其他场景：</p>
+<ul>
+<li><strong>歌曲、诗歌或照片</strong>：在公开发布前先写入链上，日后即可证明“我在那个日期就已经拥有它”。</li>
+<li><strong>商业秘密或发明</strong>：以 PRIVATE 模式写入；内容经过加密，无人能读，但其存在与时间已获证明。需要时再通过 <code>reveal</code> 公开。</li>
+<li><strong>买卖交易</strong>：所有权通过签名转让给他人，借助 <code>swap</code> 可按约定价格进行原子化交割。</li>
+<li><strong>合集与引证</strong>：一部影片可以用 <code>-ref</code> 指向多个片段，清晰呈现各部分归谁所有。</li>
+</ul>
+<p><strong>它不能做什么：</strong> 区块链无法证明一个想法具有<strong>原创性</strong>。如果有人抢在原作者之前，把别人影片中的一段剪辑写入链上，这并不会让他成为该片段的真正所有者；这只表明“我最先将这些比特写入了链上”。链上记录不授予法定著作权或专利权；它是有力的<strong>证据</strong>，最终裁决仍由法院作出。因此，最佳用法是在公开发布前先记录自己的作品。</p>
+<h2 id="示例在同一个想法中包含文字音频与视频片段">示例：在同一个想法中包含文字、音频与视频片段</h2>
+<p>本页面的示例是 <code>walk_away</code>：在一个想法中同时包含<strong>文字</strong>（拉丁文“lorem ipsum”占位文本）、<strong>音频</strong>（一段 110 秒的曲目）和<strong>画面</strong>（一段 11.7 秒的视频片段）。源文件为 <code>walk_away.mp3</code> 和 <code>walk_away.mp4</code>。由于链上仅接受 Ogg/Opus 或 WAV 音频以及 WebM 视频片段，因此需先进行格式转换：</p>
+<pre><code>ffmpeg -i walk_away.mp3 -c:a libopus -b:a 48k walk_away.ogg
+ffmpeg -i walk_away.mp4 -an -c:v libvpx-vp9 -b:v 300k walk_away.webm
+</code></pre>
+<p>转换后音频为 730 KB，视频片段为 779 KB（上限分别为 1 MiB 和 12 MiB）。由于该大小的交易超过了 64 KiB，需要支付<strong>手续费</strong>：每交易字节至少 1 个最小单位，即约 0.016 TELIF。文本保存在 <code>lorem.txt</code> 文件中：</p>
+<pre><code>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+</code></pre>
+<pre><code>fkm mint -public -fee 0.02 -note &quot;示例：文字 + 音频 + 视频片段&quot; -audio walk_away.ogg -image walk_away.webm &lt; lorem.txt
+</code></pre>
+<p>该命令会输出一个<strong>想法 ID</strong>。这个想法已经写入并打包进第 102 号区块；其 ID 为 <code>667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac</code>。下方内容直接从链上读取并播放：</p>
+<blockquote>
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+</blockquote>
+<video controls preload="metadata" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image#t=0.001"></video>
+
+<p><audio controls preload="none" src="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio"></audio></p>
+<ul>
+<li>文本：<a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text">/text</a></li>
+<li>视频片段：<a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/image">/image</a></li>
+<li>音频：<a href="/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/audio">/audio</a></li>
+</ul>
+<p>后续章节中的查询均以此想法为例。</p>
+<h2 id="查询通过浏览器命令行或你自己的节点">查询：通过浏览器、命令行或你自己的节点</h2>
+<p>读取数据不需要账号或密钥。公共 API 位于 <code>https://fikrimdir.com/api/v1</code>：</p>
+<table>
+<thead>
+<tr>
+<th>你想查询的内容</th>
+<th>接口路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>链状态（高度、想法数、对等节点）</td>
+<td><code>/chain/status</code></td>
+</tr>
+<tr>
+<td>某个区块及其交易</td>
+<td><code>/blocks/&lt;高度&gt;</code></td>
+</tr>
+<tr>
+<td>某个想法的记录（模式、计数器、所在区块）</td>
+<td><code>/fikirler/&lt;ID&gt;</code></td>
+</tr>
+<tr>
+<td>想法的内容（hex）及其包含的媒体类型</td>
+<td><code>/fikirler/&lt;ID&gt;/content</code></td>
+</tr>
+<tr>
+<td>PUBLIC 纯文本</td>
+<td><code>/fikirler/&lt;ID&gt;/text</code></td>
+</tr>
+<tr>
+<td>音频或图片/视频片段</td>
+<td><code>/fikirler/&lt;ID&gt;/audio</code>, <code>/fikirler/&lt;ID&gt;/image</code></td>
+</tr>
+<tr>
+<td>证明包</td>
+<td><code>/fikirler/&lt;ID&gt;/proof</code></td>
+</tr>
+<tr>
+<td>某个地址的余额与想法</td>
+<td><code>/addresses/&lt;fkm1… 地址&gt;</code></td>
+</tr>
+<tr>
+<td>Bitcoin 锚定记录</td>
+<td><code>/anchors</code></td>
+</tr>
+</tbody>
+</table>
+<p>示例：</p>
+<pre><code>curl https://fikrimdir.com/api/v1/chain/status
+curl https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/text
+</code></pre>
+<p><code>/content</code> 会以十六进制（hex）形式返回文本，并说明该想法是否包含音频、图片或引用。响应结构如下（较长字段已截断）：</p>
+<pre><code>{ &quot;mode&quot;: &quot;public&quot;, &quot;revealed&quot;: false, &quot;content_hash&quot;: &quot;1c81c608…&quot;, &quot;note&quot;: &quot;c396726e…&quot;,
+  &quot;content&quot;: &quot;4c6f72656d20697073756d20…&quot;, &quot;has_image&quot;: true, &quot;image_bytes&quot;: 779163,
+  &quot;has_audio&quot;: true, &quot;audio_bytes&quot;: 730381, &quot;refs&quot;: [] }
+</code></pre>
+<p>将十六进制转换为文本：</p>
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/content | jq -r .content | xxd -r -p
+</code></pre>
+<p>要查找某个区块中包含哪些想法，请查看 <code>/blocks/&lt;高度&gt;</code> 响应里交易输出中的 <code>fikir_id</code> 字段。响应中的金额均以最小单位表示：1 TELIF = 100,000,000 单位，因此区块奖励显示为 <code>4750000000000</code> 单位，即 47,500 TELIF。</p>
+<p>如果你不想信任公共 API，可以运行<strong>你自己的节点</strong>（见<a href="/zh/indir.html">下载</a>）：节点会自行下载并验证所有区块，并在本地通过 <code>127.0.0.1:7718</code> 响应查询。如果想在不运行节点的情况下试用，请在 <code>fkm</code> 命令中加上 <code>-rpc https://fikrimdir.com/api/rpc</code>（输出标签为土耳其语）：</p>
+<pre><code>fkm status -rpc https://fikrimdir.com/api/rpc
+yükseklik 75, fikir 1, mempool 0, eş 5
+</code></pre>
+<h2 id="验证这个想法真的在链上吗">验证：这个想法真的在链上吗</h2>
+<p><strong>证明包</strong>可以在不信任任何服务器的情况下证明某个想法已写入链上：其中包含该想法的交易、Merkle 路径、中间区块以及 Bitcoin 时间戳。将其下载并在你自己的电脑上验证：</p>
+<pre><code>curl -o proof.json https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac/proof
+fkm verify-proof proof.json
+</code></pre>
+<p>以下为该想法的真实输出（标签为土耳其语；该证明包是在覆盖此区块的 Bitcoin 锚定生成后下载的）。<code>çıpa</code>（锚定）一行表明，截至该区块的链状态已被盖戳锚定至 Bitcoin；使用 <code>ots verify</code> 可在 Bitcoin 网络上独立验证该时间戳。对于尚未完成锚定的新想法，这一行会显示“YOK”（无）：锚定每 36 个区块执行一次，确认需要数小时；之后重新下载证明包，其中就会包含该时间戳。即使没有锚定，链上证明（由工作量证明链接的区块）依然可以独立验证。</p>
+<pre><code>GEÇERLİ zincir kanıtı
+  fikir:   667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
+  kayıt:   YENİ fikir
+  işlem:   dc0ec98cf5c58d23479bef364f18c0bd98a97f2d25a271ab070dd291f3bcaef9
+  blok:    #102 f0107f7fc96510e29454dfc0d46aac8fc7a83b1d6f8ddb4d3d67384fa423015a (başlık zamanı 1797915199, madenci beyanı)
+  bağlı:   #108 çıpa bloğuna kadar 6 blok, her başlıkta Argon2id PoW doğrulandı
+  çıpa:    #108 (7e652a314183a173eaf3bf0e1f50dd87679bcbf9c829a238e325f256eb090d52) damgası Bitcoin #981148 içinde; doğrulamak için: ots verify
+</code></pre>
+<p class="live" data-live-idea="667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac"></p>
+
+<p>该命令不需要节点、不需要钱包，也不需要联网。它证明的是：这些比特是由该密钥写入其所在区块的，且包含该区块的链随后被盖上了 Bitcoin 时间戳。它不证明的是：该想法具有原创性或产生任何法定权利；链上仅呈现<strong>已记录的所有权与时间</strong>。浏览器钱包中也提供同样的功能：位于<a href="/zh/wallet.html">钱包</a>页面的“下载并验证证明包”。</p>
+<h2 id="所有权这个想法归谁所有">所有权：这个想法归谁所有？</h2>
+<p>每个想法的<strong>所有者</strong>都以公钥形式保存在记录中。要查询示例想法的所有者，并列出该所有者持有哪些想法：</p>
+<pre><code>curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+b561775533fba3bd05ca0273a5943858a28a0ba60709482b0486b70aa4d28319
+
+curl -s https://fikrimdir.com/api/v1/addresses/fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc | jq '.outputs[] | select(.fikir) | .fikir.id'
+</code></pre>
+<p>第一条命令返回 64 位<strong>公钥</strong>。同一公钥的人类可读形式即<strong>地址</strong>（<code>fkm1…</code>）：该想法的所有者是地址 <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code>。<code>/addresses/&lt;地址或公钥&gt;</code> 两种格式均可接受；响应会显示余额（TELIF 和 PATENT）以及该公钥名下的每一项输出，其中携带想法的输出会填充 <code>fikir</code> 字段。该地址是一个在网络中出块的矿工账户：矿工奖励与该想法存放在同一个地址中。区块浏览器中的<a href="/zh/explorer.html">地址查询</a>框也会显示同样的信息。</p>
+<p>所有权通过<strong>签名</strong>变更：只有密钥持有者可以用 <code>fkm transfer</code> 转让该想法，或用 <code>fkm reveal</code> 将其公开；转让后，<code>/fikirler/&lt;ID&gt;</code> 响应中的 <code>owner</code> 会变为新公钥，想法的计数器加一。使用 <code>fkm list</code> 可列出你钱包中的想法。这里的所有权并非法律意义上的权利，而是<strong>链上记录的所有权</strong>：只有密钥持有者才能更改该记录。</p>
+<h3 id="它存放在哪个钱包里">它存放在哪个钱包里？</h3>
+<p>要确认某个想法是否<strong>在你的钱包中</strong>，请获取你钱包的地址，并与该想法的所有者进行比对。钱包由 24 个单词派生出的密钥组成；想法归属于哪个密钥，就存放在持有该密钥的钱包中。</p>
+<pre><code>fkm addr                                                  # 你钱包的地址
+fkm list | grep 667ac34b6da59e89          # 该想法是否在此钱包中？
+curl -s https://fikrimdir.com/api/v1/fikirler/667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac | jq -r .owner
+curl -s https://fikrimdir.com/api/v1/addresses/$(fkm addr) | jq -r '.outputs[] | select(.fikir) | .fikir.id'   # 该地址持有的所有想法
+</code></pre>
+<p>如果该想法在当前钱包中，<code>fkm list</code> 会打印对应行，否则返回为空。若该想法的所有者是地址 <code>fkm1k4shw4fnlw3m6pw2qfe6t9pctz3g5zaxquy5s2cys6ms4fxjsvvshwk9pc</code>，且你的 <code>fkm addr</code> 输出也是这个地址，那么该想法就在你的钱包里。在浏览器钱包中，同样的信息显示在<a href="/zh/wallet.html">钱包</a>页面的“余额”区域：上方是你的地址，下方是你持有的想法列表（ID、模式、计数器）。如果不想打开钱包、只想查看某个地址的想法，可使用区块浏览器中的<a href="/zh/explorer.html">地址查询</a>框。</p>
+<h2 id="快速开始钱包与你的第一笔-telif">快速开始：钱包与你的第一笔 telif</h2>
+<ol>
+<li>从<a href="/zh/indir.html">下载</a>页面获取 <code>fkm</code> 程序并验证其校验和。</li>
+<li>创建钱包：<code>fkm new</code>。程序会提示设置口令，并输出<strong>24 词恢复助记词</strong>；请抄写在纸上并切勿向任何人泄露，我们也无法帮你找回。你的地址以 <code>fkm1…</code> 开头（可通过 <code>fkm addr</code> 查看）。</li>
+<li>如果你更倾向使用浏览器，<a href="/zh/wallet.html">钱包</a>页面可完成同样操作；密钥绝不会离开浏览器。</li>
+<li>查询余额：<code>fkm balance</code>。新钱包余额为空。</li>
+</ol>
+<p><strong>写入想法并不需要先拥有 telif：</strong> 文本和小型图片（交易大小不超过 64 KiB）只需完成少量工作量证明。音频、视频片段和大型图片则需要支付<strong>手续费</strong>：每交易字节至少 1 个最小单位，即 1 MiB 约 0.01 TELIF，12 MiB 约 0.13 TELIF。获取第一笔 telif 的方式是挖矿（<code>fkmd -mine</code>，见<a href="/zh/indir.html">下载</a>）；之后就可以发送代币了：</p>
+<pre><code>fkm pay fkm1…recipient 1.5
+fkm pay -asset patent fkm1…recipient 10
+</code></pre>
+<h2 id="写入想法四个示例">写入想法：四个示例</h2>
+<p>如果不加 <code>-public</code>，想法会以加密方式写入。以下示例均为 PUBLIC；写入的内容将永久保留，发送前请仔细核对。命令会输出一个<strong>想法 ID</strong>；所在区块被挖出后即告确定，随后即可通过上述地址读取。</p>
+<p><strong>1. 一首诗</strong>（纯文本；无需 telif）</p>
+<pre><code>fkm mint -public -note &quot;秋日小诗&quot; -text &quot;落叶飘零，唯我独留。&quot;
+</code></pre>
+<p>较长的诗可以从文件传入：<code>fkm mint -public -note "秋日小诗" &lt; poem.txt</code>（文本从标准输入读取）。</p>
+<p><strong>2. 一首歌</strong>（歌词 + 音频）</p>
+<p>先将音频转换为 Ogg/Opus 格式（需控制在 1 MiB 以内；约 1 分钟的音频使用 32 kb/s 即可）：</p>
+<pre><code>ffmpeg -i song.mp3 -t 60 -c:a libopus -b:a 32k song.ogg
+fkm mint -public -fee 0.02 -note &quot;歌曲，第 1 段&quot; -audio song.ogg &lt; lyrics.txt
+</code></pre>
+<p><strong>3. 一部影片的第一分钟</strong>（视频片段 + 引用）</p>
+<p>视频片段必须为 WebM 格式且不超过 12 MiB；请据此调整码率：</p>
+<pre><code>ffmpeg -i film.mp4 -t 60 -c:v libvpx-vp9 -b:v 1200k -c:a libopus -b:a 48k clip.webm
+fkm mint -public -fee 0.2 -note &quot;影片名称，第一分钟&quot; -image clip.webm -text &quot;导演手记与场景说明。&quot;
+</code></pre>
+<p>如果你将一部影片拆分为多个部分，每个部分都是独立的想法；最后一个想法通过 <code>-ref</code> 引用各个部分（最多 16 个）：<code>-ref id1,id2,…</code>。引用并不携带原内容，而是<strong>指向</strong>它。</p>
+<p><strong>4. 一条社交媒体帖子</strong>（图片 + 文字 + 引证）</p>
+<pre><code>fkm mint -public -fee 0.01 -note &quot;帖子，2026年12月22日&quot; -image post.webp -text &quot;帖子正文及其标签。&quot; -ref 667ac34b6da59e8952760dd8d001ec04b0bdc0dfc5494237130cc5c0114873ac
+</code></pre>
+<p>此示例通过 <code>-ref</code> 引用了此前写入的一个想法。将帖子写入链上可以证明你的帖子在当天、由该密钥创作并存在；即便平台封禁你的账号或删除帖子，这一事实也不会改变。</p>
+<p>你也可以在<a href="/zh/wallet.html">钱包</a>页面完成同样的操作：输入文字并选择你的图片、视频片段或音频文件；格式转换与 EXIF 清除均在浏览器内完成。</p>
+<h2 id="管理想法读取转让公开出售">管理想法：读取、转让、公开、出售</h2>
+<pre><code>fkm list                              # 钱包中的想法（ID、模式、计数器）
+fkm show &lt;想法ID&gt;                     # 输出文本；将图片和音频导出为文件
+fkm transfer &lt;想法ID&gt; fkm1…           # 将想法转让给另一个地址
+fkm reveal &lt;想法ID&gt;                   # 将 PRIVATE 想法对所有人公开（不可撤销）
+</code></pre>
+<p>出售想法可使用<strong>原子互换</strong>；要么双方同时成交，要么都不生效。由买家生成出价，卖家签名，买家完成交易：</p>
+<pre><code>fkm swap-bid &lt;想法ID&gt; 5                   # 买家：出价 5 TELIF（offer.json）
+fkm swap-accept offer.json                # 卖家：生成部分签名的交易（hex）
+fkm swap-finish offer.json seller.hex     # 买家：签名并广播
+</code></pre>
+<p>每个想法都有一个<strong>计数器</strong>；在转让、公开等操作时，链会将其加一。读取和收听不会改变计数器。</p>
+<h2 id="发明类想法与-patent-代币">发明类想法与 patent 代币</h2>
+<p><code>fkm mint -bulus …</code> 会将想法写入<strong>发明</strong>类别；该操作会销毁 1 PATENT 并附加一个 20 年期限标记。patent 和 telif 仅仅是计量单位名称：它们并不赋予法定专利或著作权登记。如果你正考虑提交正式专利申请，请勿将想法以 PUBLIC 模式写入；详情请参阅<a href="/zh/whitepaper-patent.html">patent 白皮书</a>。</p>
+<h2 id="坦诚的局限说明">坦诚的局限说明</h2>
+<ul>
+<li>写入的想法既无法删除也无法修改。PUBLIC 想法是所有人都能永久读取的记录。</li>
+<li>PRIVATE 想法的密钥由你自己保管：一旦丢失恢复助记词，任何人都无法访问该想法，我们也无法帮你找回。没有人会向你索要该助记词；任何索要者都是骗子。</li>
+<li>网络尚处早期阶段；初期出块时间可能长于目标值（10 分钟）。区块确认后，想法 ID 即告最终确定。</li>
+<li>链仅保存所有权与时间记录；并不判定想法的原创性或提供法律保护。</li>
+<li>问题与反馈：<a href="mailto:iletisim@fikrimdir.com">iletisim@fikrimdir.com</a>。源代码：<a href="https://github.com/tucibeyin/fikrimdir">GitHub</a>（MIT）。</li>
+</ul>
+</article>
+<script type="application/json" id="i18n">{"locale": "zh-CN", "copied": "已复制", "copyfail": "复制失败", "exp.reqfail": "请求失败 ({0})", "exp.waiting": "确认中", "exp.enough": "已确认", "exp.high": "高度安全", "exp.anchored": "已锚定至 Bitcoin", "exp.confs": "{0} 次确认", "exp.c.height": "高度", "exp.c.ideas": "想法", "exp.c.mempool": "待确认交易", "exp.c.peers": "节点", "exp.c.reward": "下一区块奖励", "exp.c.balance": "余额", "exp.c.pbalance": "patent 余额", "exp.th.output": "输出", "exp.th.value": "金额", "exp.th.idea": "想法", "exp.th.counter": "计数器", "exp.badid": "想法 ID 必须为 64 位十六进制字符", "exp.counter": "链上计数器", "exp.mode": "模式", "exp.revealed": "（已公开）", "exp.kind": "类型", "exp.kind.inv": "发明", "exp.kind.work": "作品", "exp.kind.term": "类型（期限标记：区块 {0}）", "exp.cblock": "内容区块", "exp.assurance": "安全保障", "exp.owner": "当前所有者（公钥）", "exp.meta": "音频：{0} · 图像：{1} · 引用：{2}", "exp.yes": "有", "exp.no": "无", "exp.audio": "收听音频", "exp.image": "打开图像", "exp.priv_rev": "该 PRIVATE 想法已公开，可使用钱包阅读正文（fkm show）。", "exp.priv": "PRIVATE 想法：内容仅可通过所有者密钥阅读。", "wal.running": "处理中…", "wal.img_big": "图像/视频超过 12 MiB 上限", "wal.audio_big": "音频超过 1 MiB 上限（含加密开销需略小于 1 MiB）", "wal.opened": "（已公开）", "wal.passshort": "密码至少需要 8 个字符", "wal.created": "钱包已创建：请立即将助记词抄写在纸上", "wal.confirm_forget": "确定从此浏览器删除加密钱包吗？若没有助记词，你将无法访问自己的想法与资产。", "wal.minted": "已发送 · 想法 ID：{0} · 交易：{1}", "wal.sent": "已发送：{0}", "wal.refs": "引用：{0}", "wal.note": "[备注]", "wal.revealed": "已公开", "wal.confirm_reveal": "公开操作不可撤销：该想法将对所有人可见。确定继续吗？", "wal.bid_ready": "报价已就绪：请发送给卖家", "wal.tx_ready": "交易已就绪：请发回给买家", "wal.badid": "请先输入有效的想法 ID", "wal.nopack": "无法获取证明包", "wal.pack_ok": "证明包已下载并在本页验证通过", "wal.verified": "验证通过", "wal.reward": "奖励"}</script>
+<script src="/assets/js/doc.js?v=0c1861344b"></script>
+<script src="/assets/js/lang.js?v=2947522c36"></script>
+</main>
+<!--sc:footer--><footer class="sc-footer"><div class="sc-in"><a class="sc-logo" href="/zh/"><span class="sc-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span class="sc-name">fikrim<b>dir</b></span></a>
+<nav class="sc-nav" aria-label="页脚导航"><a href="/zh/explorer.html">区块浏览器</a><a href="/zh/whitepaper.html">协议</a><a href="/zh/whitepaper-telif.html">telif</a><a href="/zh/whitepaper-patent.html">patent</a><a href="/zh/kurucu-fikir.html">创始想法</a><a href="/zh/indir.html">下载</a><a href="/zh/howto.html">使用指南</a><a href="/zh/wallet.html">钱包</a><a href="/zh/howto.md" rel="alternate" type="text/markdown">Markdown</a><a href="/zh/llms.txt">llms.txt</a><a href="https://github.com/tucibeyin/fikrimdir" rel="noopener">源代码</a><a href="mailto:iletisim@fikrimdir.com">联系我们</a></nav>
+<nav class="sc-langs" aria-label="语言选择"><a href="/howto.html" hreflang="tr" lang="tr">Türkçe</a><a href="/en/howto.html" hreflang="en" lang="en">English</a><a href="/de/howto.html" hreflang="de" lang="de">Deutsch</a><a href="/ru/howto.html" hreflang="ru" lang="ru">Русский</a><a href="/ar/howto.html" hreflang="ar" lang="ar">العربية</a><a href="/zh/howto.html" hreflang="zh" lang="zh">中文</a></nav>
+<p class="sc-note">&copy; 2026 fikrimdir &middot; 链上所有权与时间记录；并非法定版权或专利登记，亦不构成投资建议。</p></div></footer><!--/sc:footer-->
+</body>
+</html>
