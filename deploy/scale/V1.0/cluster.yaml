@@ -28,7 +28,7 @@ nodes:
       fkmd:    {unit: fkmd, p2p_listen: "0.0.0.0:7717", rpc_listen: "127.0.0.1:7718", role: seed1, memory_max: 300M, status: live}
       redis:   {unit: redis-fikrimdir,  socket: /run/redis-fikrimdir/redis.sock, acl_user: fikrimdir, memory_max: 128M}
       postgres: {db: fikrimdir, role: fikrimdir, host: 127.0.0.1, port: 5432}
-      nginx:   {site: /etc/nginx/sites-available/fikrimdir.com, deploy_script: /usr/local/sbin/fikrimdir-restart}
+      nginx:   {site: /etc/nginx/conf.d/fikrimdir/main.conf, conf_dir: /etc/nginx/conf.d/fikrimdir, deploy_script: /usr/local/sbin/fikrimdir-restart}
   node102:
     role: data-seed2-tier1
     wg_ip: 10.10.0.102

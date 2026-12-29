@@ -1,19 +1,99 @@
 #!/usr/bin/env bash
-# fikrimdir-restart — nodeDE'de fikrimdir için güvenli GitOps dağıtımı + otomatik geri alma
-# Kullanım: fikrimdir-restart [--force]     (tucibeyin olarak; systemctl/nginx için sudo kullanır)
-# Not: webroot'un sahibi tucibeyin olmalı (bootstrap_nodeDE.sh ayarlar).
+# fikrimdir-restart — nodeDE'de fikrimdir için güvenli GitOps dağıtımı + ADR-16 Nginx sync + otomatik geri alma
+# Kullanım: fikrimdir-restart [--force]     (tucibeyin, 2gai veya root olarak; systemctl/nginx için sudo destekler)
 set -euo pipefail
 
 WEBROOT="/var/www/fikrimdir.com"
+PROJECT="fikrimdir"
 REPO="git@github.com:tucibeyin/fikrimdir.git"
 BRANCH="main"
 HEALTH_URL="http://127.0.0.1:8210/api/health"
+SSL_CERT="/etc/letsencrypt/live/fikrimdir.com/fullchain.pem"
 LOG_TAG="[fikrimdir-restart]"
 log() { echo "$LOG_TAG $(date '+%Y-%m-%d %H:%M:%S') $*"; }
-# tucibeyin ve 2gai'nin her biri kendi GitHub anahtarıyla çeker; checkout ortak grupta (2gai, setgid, g+rw) olduğundan
-# betik iki kullanıcıyla da çalışır (CLAUDE.md, Deploy Workflow).
 umask 002
-g() { git -c safe.directory="$WEBROOT" "$@"; }
+
+RUN_SUDO=""
+[[ "$(id -u)" -ne 0 ]] && RUN_SUDO="sudo"
+
+g() {
+    if [[ "$(id -u)" -eq 0 ]]; then
+        sudo -Hu 2gai git -c safe.directory="$WEBROOT" -C "$WEBROOT" "$@"
+    else
+        git -c safe.directory="$WEBROOT" -C "$WEBROOT" "$@"
+    fi
+}
+
+# ADR-16 / teqlif standardı: proje kapsamlı conf.d/<proje>/*.conf senkronizasyonu (00-* atlanır, .bak + nginx -t atomik rollback)
+sync_nginx() {
+    local conf_root="$1"
+    local allowed_project="$2"
+    local src_dir="${conf_root}/${allowed_project}"
+    [[ -d "$src_dir" ]] || return 0
+    [[ "$allowed_project" == 00-* ]] && return 0
+
+    local dst_dir="/etc/nginx/conf.d/${allowed_project}"
+    $RUN_SUDO mkdir -p "$dst_dir"
+
+    local reloaded=""
+    local all_updated=() all_added=()
+
+    for live_conf in "$dst_dir"/*.conf; do
+        [[ -f "$live_conf" ]] || continue
+        local live_fname
+        live_fname="$(basename "$live_conf")"
+        if [[ ! -f "$src_dir/$live_fname" ]]; then
+            $RUN_SUDO cp -f "$live_conf" "${live_conf}.bak"
+            all_updated+=("$live_conf")
+            $RUN_SUDO rm -f "$live_conf"
+            log "Nginx config silindi (repo'da yok): ${allowed_project}/${live_fname}"
+            reloaded="yes"
+        fi
+    done
+
+    for conf in "$src_dir"/*.conf; do
+        [[ -f "$conf" ]] || continue
+        local fname dst
+        fname="$(basename "$conf")"
+        dst="$dst_dir/$fname"
+        if ! cmp -s "$conf" "$dst" 2>/dev/null; then
+            if [[ -f "$dst" ]]; then
+                $RUN_SUDO cp -f "$dst" "${dst}.bak"
+                all_updated+=("$dst")
+            else
+                all_added+=("$dst")
+            fi
+            $RUN_SUDO install -m 0644 -o root -g root "$conf" "$dst"
+            log "Nginx config güncellendi: ${allowed_project}/${fname}"
+            reloaded="yes"
+        fi
+    done
+
+    if [[ -n "$reloaded" ]]; then
+        if ! $RUN_SUDO systemctl is-active nginx >/dev/null 2>&1; then
+            log "Nginx durmuş — test ve reload atlandı"
+        elif $RUN_SUDO nginx -t >/dev/null 2>&1; then
+            $RUN_SUDO systemctl reload nginx
+            log "nginx reload tamamlandı"
+            local f
+            for f in ${all_updated[@]+"${all_updated[@]}"}; do
+                $RUN_SUDO rm -f "${f}.bak"
+            done
+        else
+            log "HATA: nginx -t başarısız — değişen dosyalar geri yükleniyor..."
+            local f
+            for f in ${all_updated[@]+"${all_updated[@]}"}; do
+                [[ -f "${f}.bak" ]] && { $RUN_SUDO cp -f "${f}.bak" "$f"; $RUN_SUDO rm -f "${f}.bak"; }
+            done
+            for f in ${all_added[@]+"${all_added[@]}"}; do
+                $RUN_SUDO rm -f "$f"
+            done
+            $RUN_SUDO nginx -t >/dev/null 2>&1 && $RUN_SUDO systemctl reload nginx || true
+            return 1
+        fi
+    fi
+    return 0
+}
 
 # 1. İlk kurulum
 if [[ ! -d "$WEBROOT/.git" ]]; then
@@ -36,13 +116,6 @@ if [[ -n "$(g status --porcelain)" ]]; then
     fi
 fi
 
-# 2b. GÜVENCE: webroot bir git checkout'udur. nginx kökü frontend/ olmalı (nginx-fikrimdir.conf); aksi halde
-#     deploy/, backend/, *.md (mimari, IP'ler) internetten okunabilir olur. Bu durumda dağıtım reddedilir.
-if ! grep -q 'fikrimdir-frontend-v1' /etc/nginx/sites-enabled/fikrimdir.com 2>/dev/null; then
-    log "HATA: canlı nginx'te frontend kökü işaretçisi (fikrimdir-frontend-v1) yok. Önce deploy/scale/V1.0/nginx-fikrimdir.conf'u uygulayın."
-    exit 1
-fi
-
 # 3. Güncelle (geri alma noktası kaydedilir)
 PREV="$(g rev-parse HEAD)"
 g fetch origin "$BRANCH"
@@ -57,10 +130,19 @@ rollback() {
     g reset --hard "$PREV"
     if (( HAS_APP )); then
         [[ -f backend/requirements.txt ]] && venv/bin/pip install -q -r backend/requirements.txt || true
-        sudo systemctl restart fikrimdir-api || true
+        $RUN_SUDO systemctl restart fikrimdir-api || true
     fi
     exit 1
 }
+
+# 3b. GÜVENCE: webroot bir git checkout'udur. nginx kökü frontend/ olmalı (fikrimdir-frontend-v1).
+CONF_ROOT="$WEBROOT/deploy/scale/V1.0/$(hostname -s)/resources/nginx/conf.d"
+CHECK_CONF="$CONF_ROOT/$PROJECT/main.conf"
+[[ -f "$CHECK_CONF" ]] || CHECK_CONF="/etc/nginx/conf.d/$PROJECT/main.conf"
+if ! grep -q 'fikrimdir-frontend-v1' "$CHECK_CONF" 2>/dev/null; then
+    log "HATA: nginx config içinde frontend kökü işaretçisi (fikrimdir-frontend-v1) yok ($CHECK_CONF)."
+    rollback
+fi
 
 # 4. Uygulama (yalnızca backend varsa). fkmd (zincir düğümü) burada yeniden BAŞLATILMAZ: ayrı yaşam döngüsü (§17).
 if (( HAS_APP )); then
@@ -69,16 +151,21 @@ if (( HAS_APP )); then
     if [[ -f backend/alembic.ini ]]; then
         (cd backend && set -a && source /etc/fikrimdir/fikrimdir.env && set +a && ../venv/bin/alembic upgrade head) || rollback
     fi
-    sudo systemctl restart fikrimdir-api || rollback
+    $RUN_SUDO systemctl restart fikrimdir-api || rollback
     ok=0; for _ in $(seq 1 20); do curl -fsS "$HEALTH_URL" >/dev/null 2>&1 && { ok=1; break; }; sleep 1; done
     (( ok )) || { log "sağlık kontrolü başarısız: $HEALTH_URL"; rollback; }
 fi
 
-# 5. nginx doğrula ve yeniden yükle
-if sudo nginx -t >/dev/null 2>&1; then
-    sudo systemctl reload nginx
+# 5. ADR-16 proje kapsamlı Nginx senkronizasyonu (SSL mevcutsa) + doğrula + reload
+if [[ -f "$SSL_CERT" ]]; then
+    sync_nginx "$CONF_ROOT" "$PROJECT" || rollback
+fi
+
+if $RUN_SUDO nginx -t >/dev/null 2>&1; then
+    $RUN_SUDO systemctl reload nginx
     log "nginx yeniden yüklendi."
 else
-    log "HATA: nginx config testi başarısız."; (( HAS_APP )) && rollback || exit 1
+    log "HATA: nginx config testi başarısız."
+    rollback
 fi
 log "Dağıtım başarıyla tamamlandı: $(g rev-parse --short HEAD)"
