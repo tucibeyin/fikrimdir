@@ -1,39 +1,49 @@
 # fikrimdir
 
-Fikirler için bir zincir. İzinsiz, proof-of-work tabanlı bir UTXO defteri: metin, görüntü, ses ve kısa video fikirler açık ya da şifreli yazılır, sahibinin anahtarında durur, devredilebilir.
+**English** · [Türkçe](docs/README.tr.md) · [Deutsch](docs/README.de.md) · [Русский](docs/README.ru.md) · [العربية](docs/README.ar.md) · [中文](docs/README.zh.md)
 
-- Site ve canlı gezgin: <https://fikrimdir.com>
-- Ağ **fikir**, coin **telif** (TELIF), ikinci coin **patent** (PATENT). Bunlar yalnızca birim adlarıdır; yasal telif hakkı ya da patent tescili vermez, yatırım tavsiyesi değildir.
-- Whitepaper'lar (matematiksel): [`docs/`](docs) ve <https://fikrimdir.com/whitepaper.html>
-- Yazılımı indirmek ve madenciliğe başlamak: <https://fikrimdir.com/indir.html> (özetler ed25519 ile imzalıdır)
+A blockchain for ideas. A permissionless, proof-of-work UTXO ledger: text, image, audio, and short video ideas are written publicly or encrypted, held under the owner's keys, and transferable without intermediaries.
 
-## Depo düzeni
+- Website & live explorer: <https://fikrimdir.com/en/>
+- Network: **fikir**, native coin: **telif** (`TELIF`), second coin: **patent** (`PATENT`). These are protocol unit names only; they do not grant legal copyright or patent registration and are not investment advice.
+- Whitepapers (mathematical): [`docs/`](docs) and <https://fikrimdir.com/en/whitepaper.html>
+- Downloads & mining guide: <https://fikrimdir.com/en/indir.html> (checksums are signed with `ed25519`)
 
-| Klasör | İçerik |
+## Repository layout
+
+| Directory | Contents |
 |---|---|
-| `chain/` | Go zincir kütüphanesi: konsensüs, UTXO ve fikir durumu, düğüm (`fkmd`), cüzdan ve komut satırı (`fkm`), tarayıcı cüzdanı (WASM) |
-| `backend/` | FastAPI: herkese açık `/api/v1`, cüzdan RPC vekili, Bitcoin çıpası (OpenTimestamps) |
-| `frontend/` | Statik site, gezgin ve tarayıcı cüzdanı |
-| `docs/` | Whitepaper kaynakları (Markdown + KaTeX) ve site derleme araçları |
-| `deploy/` | Kurulum, nginx, systemd ve izleme yapılandırmaları (referans) |
+| `chain/` | Go chain library: consensus, UTXO & idea state, node (`fkmd`), wallet & CLI (`fkm`), browser wallet (`WASM`) |
+| `backend/` | FastAPI: public `/api/v1`, wallet RPC proxy, Bitcoin anchoring (`OpenTimestamps`) |
+| `frontend/` | Static website, explorer, and browser wallet |
+| `docs/` | Whitepaper sources (Markdown + KaTeX) and static site build tools |
+| `deploy/` | Reference deployment, nginx, systemd, and monitoring configs |
 
-## Derleme ve test
+## Build and test
 
-```
+```bash
 cd chain
 go test ./... -race
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkmd ./cmd/fkmd
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o fkm  ./cmd/fkm
 ```
 
-Düğüm: `./fkmd -net mainnet -data ./veri -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717,45.146.252.165:7717 -mine -miner <fkm1… adresi>`
+Run a node / miner:
 
-Konsensüs kuralları [`docs/whitepaper.tr.md`](docs/whitepaper.tr.md) içindedir. Konsensüs koduna dokunan her değişiklik test vektörü ister ve sert çatal usulüyle yapılır.
+```bash
+./fkmd -net mainnet -data ./data \
+  -seeds 31.56.7.48:7717,62.105.221.41:7717,5.249.165.10:7717,45.146.252.165:7717 \
+  -checkpoints ./data/checkpoints.txt \
+  -checkpoints-url https://fikrimdir.com/api/v1/anchors/checkpoints \
+  -mine -miner <fkm1… address>
+```
 
-## Güvenlik
+Consensus rules are specified in [`docs/whitepaper.en.md`](docs/whitepaper.en.md) (authoritative Turkish text: [`docs/whitepaper.tr.md`](docs/whitepaper.tr.md)). Any change touching consensus code requires test vectors and follows hard-fork rules.
 
-Zafiyet bildirimi için [security.txt](https://fikrimdir.com/.well-known/security.txt) ya da iletisim@fikrimdir.com. Lütfen önce özel bildirin.
+## Security
 
-## Lisans
+To report a vulnerability, see [security.txt](https://fikrimdir.com/.well-known/security.txt) or email `iletisim@fikrimdir.com`. Please report privately first.
 
-MIT, bkz. [LICENSE](LICENSE).
+## License
+
+MIT — see [LICENSE](LICENSE).
