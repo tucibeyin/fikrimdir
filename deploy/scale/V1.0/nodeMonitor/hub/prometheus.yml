@@ -30,4 +30,5 @@ scrape_configs:
       - { targets: ['10.10.0.102:9100'], labels: { node: node102,     role: storage-media } }
       - { targets: ['10.10.0.103:9100'], labels: { node: node103,     role: storage-media } }
       - { targets: ['10.10.0.104:9100'], labels: { node: nodeD,       role: miner, miner: "true" } }
+      - { targets: ['10.10.0.105:9100'], labels: { node: nodeT,       role: compute } }
       - { targets: ['10.10.0.110:9100'], labels: { node: nodeM,       role: miner, miner: "true" } }
