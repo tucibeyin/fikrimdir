@@ -27,6 +27,7 @@ type Config struct {
 	Mine           bool
 	Logf           func(string, ...any)
 	MaxOut         int      // 0 = varsayılan
+	MaxIn          int      // 0 = varsayılan (maxInbound)
 	Workers        int      // madencilik iş parçacığı; 0 = tüm çekirdekler
 	MinerPub       [32]byte // ödülün gideceği adres (Mine açıksa zorunlu; özel anahtar düğümde bulunmaz)
 	MinerMsg       string   // COINBASE notu (≤ chain.MaxCoinbaseMsg bayt)
@@ -301,6 +302,9 @@ func prefix16(ip string) string {
 	if p4 := p.To4(); p4 != nil {
 		return string(p4[:2])
 	}
+	if len(p) == net.IPv6len {
+		return string(p[:4]) // IPv6: /32 bloğu
+	}
 	return ip
 }
 
@@ -310,21 +314,78 @@ func (n *Node) isBanned(a string) bool { return n.addrs.isBanned(ipOf(a)) }
 
 func (n *Node) removePeer(p *peer) { n.mu.Lock(); delete(n.peers, p); n.mu.Unlock() }
 
+// pickEvictionCandidate, gelen slotlar dolduğunda en kalabalık genel /16 grubundaki en yeni (en kısa ömürlü)
+// eşi seçer. Uzun ömürlü dürüst eşler korunur; çeşitliliği artırmıyorsa nil döner. n.mu tutulu çağrılır.
+func (n *Node) pickEvictionCandidate(incomingExempt bool, incomingPrefixCnt int) *peer {
+	groups := map[string][]*peer{}
+	for q := range n.peers {
+		if !q.inbound || exempt(q.conn.RemoteAddr().String()) {
+			continue
+		}
+		pf := prefix16(ipOf(q.conn.RemoteAddr().String()))
+		groups[pf] = append(groups[pf], q)
+	}
+	var bestGroup []*peer
+	var bestNewest time.Time
+	for _, grp := range groups {
+		newest := grp[0].connectedAt
+		for _, q := range grp[1:] {
+			if q.connectedAt.After(newest) {
+				newest = q.connectedAt
+			}
+		}
+		if len(grp) > len(bestGroup) || (len(grp) == len(bestGroup) && newest.After(bestNewest)) {
+			bestGroup = grp
+			bestNewest = newest
+		}
+	}
+	if len(bestGroup) == 0 {
+		return nil
+	}
+	// Muaf (WireGuard/yerel) eş her zaman genel bir eşin yerine girebilir; genel eş yalnız
+	// daha kalabalık bir /16 grubunu küçültüp çeşitliliği kesin artırıyorsa yer açabilir.
+	if !incomingExempt && len(bestGroup) <= incomingPrefixCnt+1 {
+		return nil
+	}
+	// Gruptaki en yeni (en düşük çalışma süreli) eşi düşür: eski dürüst bağlantılar korunur.
+	victim := bestGroup[0]
+	for _, q := range bestGroup[1:] {
+		if q.connectedAt.After(victim.connectedAt) {
+			victim = q
+		}
+	}
+	return victim
+}
+
 func (n *Node) addPeer(c net.Conn, inbound bool, addr string) *peer {
+	remote := c.RemoteAddr().String()
+	ip := ipOf(remote)
+	pf := prefix16(ip)
+	isExempt := exempt(remote)
+
+	var victim *peer
 	n.mu.Lock()
-	defer n.mu.Unlock()
-	cnt, ipCnt, outPrefix := 0, 0, 0
+	cnt, sameIP, samePrefix, outPrefix := 0, 0, 0, 0
 	for q := range n.peers {
 		if q.inbound == inbound {
 			cnt++
 		}
-		if prefix16(ipOf(q.conn.RemoteAddr().String())) == prefix16(ipOf(c.RemoteAddr().String())) && inbound && q.inbound {
-			ipCnt++
+		qRemote := q.conn.RemoteAddr().String()
+		qIP := ipOf(qRemote)
+		qPF := prefix16(qIP)
+		if inbound && q.inbound {
+			if qIP == ip {
+				sameIP++
+			}
+			if qPF == pf {
+				samePrefix++
+			}
 		}
 		if qa := q.getAddr(); qa != "" && qa == addr && !inbound {
+			n.mu.Unlock()
 			return nil
 		}
-		if !inbound && !q.inbound && prefix16(ipOf(q.conn.RemoteAddr().String())) == prefix16(ipOf(c.RemoteAddr().String())) {
+		if !inbound && !q.inbound && qPF == pf {
 			outPrefix++
 		}
 	}
@@ -334,14 +395,34 @@ func (n *Node) addPeer(c net.Conn, inbound bool, addr string) *peer {
 	}
 	if inbound {
 		max = maxInbound
+		if n.cfg.MaxIn > 0 {
+			max = n.cfg.MaxIn
+		}
 	}
-	// Giden bağlantılarda aynı /16'dan en çok bir eş: eclipse saldırısında tüm çıkış slotlarını tek bir
-	// alt ağın doldurması engellenir. Özel/loopback adresler (kendi WireGuard ağımız) muaftır.
-	if cnt >= max || (inbound && ipCnt >= 4) || (!inbound && !exempt(c.RemoteAddr().String()) && outPrefix >= 1) {
+	// Özel/loopback adresler (kendi WireGuard ağımız) /32 ve /16 kotalarından muaftır.
+	if inbound && !isExempt && (sameIP >= maxInboundPerIP || samePrefix >= maxInboundPerPrefix) {
+		n.mu.Unlock()
 		return nil
 	}
-	p := &peer{n: n, conn: c, addr: addr, inbound: inbound, out: make(chan *frame, 256), done: make(chan struct{})}
+	if !inbound && (cnt >= max || (!isExempt && outPrefix >= 1)) {
+		n.mu.Unlock()
+		return nil
+	}
+	if inbound && cnt >= max {
+		victim = n.pickEvictionCandidate(isExempt, samePrefix)
+		if victim == nil {
+			n.mu.Unlock()
+			return nil
+		}
+		delete(n.peers, victim)
+	}
+	p := &peer{n: n, conn: c, addr: addr, inbound: inbound, connectedAt: time.Now(), out: make(chan *frame, 256), done: make(chan struct{})}
 	n.peers[p] = struct{}{}
+	n.mu.Unlock()
+
+	if victim != nil {
+		victim.close()
+	}
 	return p
 }
 

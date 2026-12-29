@@ -23,8 +23,10 @@ const (
 	maxHeaders     = 500 // tek 'headers' yanıtındaki başlık sayısı (500×92 B ≈ 46 KB)
 	syncWindow     = 16  // aynı anda yolda tutulan gövde sayısı (headers-first eşitleme)
 	maxAddrs       = 100
-	maxInbound     = 64
-	maxOutbound    = 8
+	maxInbound          = 64
+	maxInboundPerIP     = 4 // tek bir genel IP (/32) için gelen üst sınır
+	maxInboundPerPrefix = 8 // tek bir genel /16 alt ağı (CGNAT/VPS bloğu) için gelen üst sınır
+	maxOutbound         = 8
 	maxOrphans     = 100
 	maxOrphanBytes = 48 << 20 // yetim tamponunun toplam üst sınırı (1 GB RAM'li düğümlerde güvenli)
 	banThreshold   = 100
@@ -79,13 +81,14 @@ func readFrame(r io.Reader, magic [5]byte) (*frame, error) {
 }
 
 type peer struct {
-	n       *Node
-	conn    net.Conn
-	addr    string // eşin dinleme adresi (biliniyorsa)
-	inbound bool
-	out     chan *frame
-	done    chan struct{}
-	once    sync.Once
+	n           *Node
+	conn        net.Conn
+	addr        string // eşin dinleme adresi (biliniyorsa)
+	inbound     bool
+	connectedAt time.Time
+	out         chan *frame
+	done        chan struct{}
+	once        sync.Once
 
 	mu       sync.Mutex
 	ban      int
