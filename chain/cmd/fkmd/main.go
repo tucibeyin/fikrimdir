@@ -27,7 +27,7 @@ func main() {
 	rpc := flag.String("rpc", "127.0.0.1:7718", "RPC adresi (yalnızca yerel)")
 	maxReorg := flag.Uint("maxreorg", 0, "kabul edilen en derin reorg (0 = varsayılan 144); uzun ağ bölünmesinden sonra birleşme için artırılabilir, bellek harcar")
 	ckpt := flag.String("checkpoints", "", "kontrol noktası dosyası (\"yükseklik blokKimliği\" satırları; yalnız Bitcoin'de onaylı çıpalardan üretilmelidir); bu noktalarla çelişen blok/dal reddedilir")
-	ckptURL := flag.String("checkpoints-url", "", "kontrol noktası kaynağı (https; 10 dk'da bir çekilir ve -checkpoints dosyasına yazılır; tablo yalnız büyüyebilir)")
+	ckptURL := flag.String("checkpoints-url", "", "kontrol noktası kaynağı (https; virgülle yedek adresler verilebilir; 10 dk'da bir çekilir ve -checkpoints dosyasına yazılır; tablo yalnız büyüyebilir)")
 	flag.Parse()
 
 	var p *chain.Params

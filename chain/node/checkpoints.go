@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/tucibeyin/fikrimdir/chain"
@@ -54,11 +55,33 @@ const (
 	checkpointMinDepth   = 6 // dışarıdan gelen yeni nokta, uçtan en az bu kadar derinde olmalı
 )
 
-// fetchCheckpoints, kontrol noktası kaynağından (https) tabloyu çeker ve yalnız GÜVENLİYSE dosyaya yazar:
-// biçim geçerli olmalı ve tablo yalnız büyümeli (mevcut hiçbir nokta kalkamaz ya da değişemez). Kaynak ele geçse bile
-// kimse mevcut kontrol noktasını silemez; zincirle çelişen yeni nokta ise SetCheckpoints'te reddedilir.
+// fetchCheckpoints, kontrol noktası kaynağından (https; virgülle ayrılmış birden fazla yedek adres verilebilir)
+// tabloyu çeker ve yalnız GÜVENLİYSE dosyaya yazar: biçim geçerli olmalı ve tablo yalnız büyümeli (mevcut hiçbir nokta
+// kalkamaz ya da değişemez). Kaynak ele geçse bile kimse mevcut kontrol noktasını silemez; zincirle çelişen yeni nokta
+// ise SetCheckpoints'te reddedilir. İlk kaynak başarısız olursa sıradaki yedek denenir.
 func (n *Node) fetchCheckpoints() error {
-	u, err := url.Parse(n.cfg.CheckpointURL)
+	var urls []string
+	for _, s := range strings.Split(n.cfg.CheckpointURL, ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			urls = append(urls, s)
+		}
+	}
+	if len(urls) == 0 {
+		return errors.New("kontrol noktası adresi boş")
+	}
+	var lastErr error
+	for _, rawURL := range urls {
+		if err := n.fetchCheckpointsFrom(rawURL); err != nil {
+			lastErr = err
+			continue
+		}
+		return nil
+	}
+	return lastErr
+}
+
+func (n *Node) fetchCheckpointsFrom(rawURL string) error {
+	u, err := url.Parse(rawURL)
 	if err != nil || (u.Scheme != "https" && u.Hostname() != "127.0.0.1") {
 		return errors.New("kontrol noktası adresi https olmalı")
 	}
@@ -68,7 +91,7 @@ func (n *Node) fetchCheckpoints() error {
 		}
 		return nil
 	}}
-	resp, err := cl.Get(n.cfg.CheckpointURL)
+	resp, err := cl.Get(rawURL)
 	if err != nil {
 		return err
 	}

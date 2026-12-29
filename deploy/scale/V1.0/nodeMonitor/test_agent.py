@@ -283,6 +283,36 @@ class HealthTest(unittest.TestCase):
         self.assertEqual(agent.oldest_pending_anchor(a, 1000), 100)
         self.assertEqual(agent.oldest_pending_anchor([], 1000), 0)
 
+    def test_miner_concentration_alert_and_hysteresis(self):
+        # Pencere dolmadan (60 blok altı) alarm yok ama metrik güncellenir
+        st = {"last_change": 0, "miners": {str(i): FOUNDER for i in range(1, 31)}}
+        agent.check_miners(st)
+        self.assertEqual(self.sent, [])
+        self.assertIn("fikrimdir_top_miner_share 1.0", agent.M.render())
+        self.assertIn("fikrimdir_distinct_miners 1", agent.M.render())
+
+        # 60 blokta %75 (45/60) -> uyarı gönderilir
+        st["miners"] = {str(i): (FOUNDER if i <= 45 else USER) for i in range(1, 61)}
+        agent.check_miners(st)
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("Madenci yoğunlaşması", self.sent[0])
+        self.assertIn("%75", self.sent[0])
+        # Tekrar gönderilmez
+        agent.check_miners(st)
+        self.assertEqual(len(self.sent), 1)
+
+        # %70 (42/60) -> histerezis aralığında (65-75), henüz düzeldi demez
+        st["miners"] = {str(i): (FOUNDER if i <= 42 else USER) for i in range(1, 61)}
+        agent.check_miners(st)
+        self.assertEqual(len(self.sent), 1)
+
+        # %60 (36/60) -> < %65, düzeldi mesajı gider
+        st["miners"] = {str(i): (FOUNDER if i <= 36 else (USER if i <= 50 else OTHER)) for i in range(1, 61)}
+        agent.check_miners(st)
+        self.assertEqual(len(self.sent), 2)
+        self.assertIn("dengelendi", self.sent[1])
+        self.assertIn("fikrimdir_distinct_miners 3", agent.M.render())
+
 
 if __name__ == "__main__":
     unittest.main()

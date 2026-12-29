@@ -35,6 +35,9 @@ SITE = os.environ.get("FKM_SITE", "https://fikrimdir.com/").rstrip("/") + "/"
 BACKUP_WAIT = int(os.environ.get("FKM_BACKUP_WAIT_S", "129600"))  # tier-2 yedek günlük (03:20 UTC); 36 saat geçerse uyar
 CERT_WARN_DAYS = int(os.environ.get("FKM_CERT_WARN_DAYS", "14"))  # Let's Encrypt 30 günde yeniler; 14 günün altı yenileme başarısızdır
 FREE_EXTRA_WARN = int(os.environ.get("FKM_FREE_EXTRA_WARN", "1"))  # ücretsiz işlem hashcash'i bu kadar bit yükselince uyar
+MINER_WINDOW = int(os.environ.get("FKM_MINER_WINDOW", "60"))       # madenci dağılımı penceresi (blok sayısı)
+MINER_WARN_PCT = int(os.environ.get("FKM_MINER_WARN_PCT", "75"))   # tek madenci payı bu yüzdeye çıkınca Telegram uyarısı
+MINER_CLEAR_PCT = int(os.environ.get("FKM_MINER_CLEAR_PCT", str(max(50, MINER_WARN_PCT - 10))))  # bu yüzdenin altında düzeldi
 SLOW_EVERY = int(os.environ.get("FKM_SLOW_S", "300"))             # çıpa ve site denetimi sıklığı
 STATE = os.environ.get("FKM_STATE", "/var/lib/fikrimdir-agent/state.json")
 COIN = 10**8
@@ -128,6 +131,7 @@ def health(st, s, now, extra=None):
     alarm(st, "free_busy", fx >= FREE_EXTRA_WARN,
           f"🟡 Ücretsiz işlem yoğunluğu yüksek: hashcash +{fx} bit istiyor (olası spam ya da yoğun kullanım). Blok 300 sonrası uyarlanabilir kural.",
           "🟢 Ücretsiz işlem yoğunluğu normale döndü.")
+    check_miners(st)
     if extra:
         age = extra["anchor_age"]
         M.set("fikrimdir_anchor_pending_age_seconds", age)
@@ -230,6 +234,8 @@ def describe_metrics():
         ("fikrimdir_last_block_age_seconds", "gauge", "Son bloğun yaşı (saniye)"),
         ("fikrimdir_chain_stalled", "gauge", "Zincir durma eşiğini aştı mı (1/0)"),
         ("fikrimdir_known_addresses", "gauge", "Görülen farklı adres sayısı"),
+        ("fikrimdir_top_miner_share", "gauge", "Son penceredeki (varsayılan 60 blok) en büyük tek madenci payı (0-1)"),
+        ("fikrimdir_distinct_miners", "gauge", "Son penceredeki (varsayılan 60 blok) benzersiz madenci sayısı"),
         ("fikrimdir_mempool_oldest_seconds", "gauge", "Mempool'da en uzun bekleyen işlemin süresi (sn)"),
         ("fikrimdir_anchor_pending_age_seconds", "gauge", "Onay bekleyen en eski Bitcoin çıpasının yaşı (sn)"),
         ("fikrimdir_backup_age_seconds", "gauge", "Son başarılı tier-2 yedeğin yaşı (sn)"),
@@ -249,12 +255,57 @@ def describe_metrics():
         M.inc("fikrimdir_events_total", 0, kind=kind)  # 0'dan başlat: increase()/rate() ilk olayı da görsün
 
 
+def block_miner(b):
+    """Bloğun coinbase ödül sahibi (yoksa None)."""
+    for tx in b.get("txs") or []:
+        if tx.get("coinbase") and tx.get("outputs"):
+            return tx["outputs"][0].get("owner")
+    return None
+
+
+def miner_stats(st):
+    """Son MINER_WINDOW bloktaki madenci dağılımı: (top_owner, top_count, total, distinct)."""
+    miners = st.get("miners") or {}
+    if not miners:
+        return None, 0, 0, 0
+    counts = {}
+    for owner in miners.values():
+        counts[owner] = counts.get(owner, 0) + 1
+    top_owner, top_count = max(counts.items(), key=lambda kv: (kv[1], kv[0]))
+    return top_owner, top_count, len(miners), len(counts)
+
+
+def check_miners(st):
+    """Madenci yoğunlaşması metriklerini yayınlar; tam pencere dolunca histerezisli Telegram uyarısı üretir."""
+    top_owner, top_count, total, distinct = miner_stats(st)
+    if total == 0:
+        return
+    share = top_count / total
+    pct = round(share * 100)
+    M.set("fikrimdir_top_miner_share", round(share, 4))
+    M.set("fikrimdir_distinct_miners", distinct)
+    if total < MINER_WINDOW:
+        return
+    if not st.get("miner_concentrated") and pct >= MINER_WARN_PCT:
+        if send(f"🟡 Madenci yoğunlaşması: son {total} bloğun {top_count} tanesi (%{pct}) tek adresten ({short(top_owner)}). Toplam {distinct} farklı madenci."):
+            st["miner_concentrated"] = True
+    elif st.get("miner_concentrated") and pct < MINER_CLEAR_PCT:
+        if send(f"🟢 Madenci dağılımı dengelendi: son {total} blokta en yüksek pay %{pct} ({distinct} farklı madenci)."):
+            st["miner_concentrated"] = False
+
+
 def remember(st, b):
-    """Bloğun kimliğini hatırlar; yalnız son ID_WINDOW blok tutulur."""
+    """Bloğun kimliğini ve madencisini hatırlar; yalnız son pencere tutulur."""
     ids = st.setdefault("ids", {})
     ids[str(b["height"])] = b["id"]
     for k in [k for k in ids if int(k) <= b["height"] - ID_WINDOW]:
         del ids[k]
+    m = block_miner(b)
+    if m:
+        miners = st.setdefault("miners", {})
+        miners[str(b["height"])] = m
+        for k in [k for k in miners if int(k) <= b["height"] - MINER_WINDOW]:
+            del miners[k]
 
 
 def block_id(h):
@@ -301,6 +352,9 @@ def detect_reorg(st, prev):
     if depth:
         for k in [k for k in ids if int(k) > h]:
             del ids[k]
+        miners = st.get("miners") or {}
+        for k in [k for k in miners if int(k) > h]:
+            del miners[k]
         st["height"] = h  # değişen blokların olayları yeni dalda yeniden taranır
     return depth
 
@@ -406,7 +460,23 @@ def step(st):
         st["height"] = seen
         save(st)
     st["owners"] = sorted(owners)
+    check_miners(st)
     publish_status(st, s, now)
+
+
+def backfill_miners(st):
+    """Eski state.json'dan yükseltmede son MINER_WINDOW bloğun madencilerini bir kez doldurur."""
+    h = st.get("height", 0)
+    if h <= 0 or "miners" in st:
+        return
+    st["miners"] = {}
+    for i in range(max(1, h - MINER_WINDOW + 1), h + 1):
+        try:
+            m = block_miner(get(f"/blocks/{i}"))
+            if m:
+                st["miners"][str(i)] = m
+        except Exception:
+            break
 
 
 def main():
@@ -417,6 +487,9 @@ def main():
         st, s, owners = seed()
         save(st)
         send(f"✅ fikrimdir-agent başladı. Yükseklik {s['height']}, bilinen adres {len(owners)}.")
+    elif "miners" not in st:
+        backfill_miners(st)
+        save(st)
     describe_metrics()
     serve(M, METRICS_HOST, METRICS_PORT)
     log(f"başladı: yükseklik {st['height']}, metrikler {METRICS_HOST}:{METRICS_PORT}")
