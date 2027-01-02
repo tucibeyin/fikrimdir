@@ -114,7 +114,7 @@ def health(st, s, now, extra=None):
     h = s["height"]
     idle = now - st["last_change"]
     alarm(st, "stall_warn", idle > STALL_WARN and idle <= STALL,
-          f"🟠 Blok {idle // 60} dakikadır gelmedi (yükseklik {h}); hedef 10 dk. Madencileri (nodeD, nodeM) kontrol edin.",
+          f"🟠 Blok {idle // 60} dakikadır gelmedi (yükseklik {h}); hedef 10 dk. Madencileri (node5, node6) kontrol edin.",
           f"🟢 Bloklar yeniden geliyor (yükseklik {h}).")
     low = s.get("peers", 99) <= 1
     st["peers_low_n"] = st.get("peers_low_n", 0) + 1 if low else 0
@@ -420,7 +420,7 @@ def step(st):
         return
     elif now - st["last_change"] > STALL and not st.get("stalled"):
         mins = (now - st["last_change"]) // 60
-        if send(f"🔴 Zincir {mins} dakikadır ilerlemiyor (yükseklik {h}). Madenci (nodeD) kontrol edilmeli."):
+        if send(f"🔴 Zincir {mins} dakikadır ilerlemiyor (yükseklik {h}). Madenciler (node5, node6) kontrol edilmeli."):
             st["stalled"] = True
 
     # eş yokluğu (5 ardışık ölçüm)
